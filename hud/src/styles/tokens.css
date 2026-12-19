@@ -1,0 +1,22 @@
+:root {
+  --bg: #0a0806;
+  --surface: #16110c;
+  --glass-bg: rgba(18, 13, 9, 0.78);
+  --edge-light: rgba(255, 194, 71, 0.28);
+  --primary: #ff6b1a;
+  --secondary: #ffc247;
+  --accent: #35e08a;
+  --alert: #ff3b3b;
+  --text: #f4ede4;
+  --muted: #9a9086;
+  --glow: rgba(255, 107, 26, 0.35);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --motion-fast: 150ms;
+  --motion-slow: 320ms;
+}

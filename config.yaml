@@ -5,6 +5,7 @@ assistant:
   followup_window_sec: 8.0
   default_language: auto  # auto | ml | en
   address_user_as_sir: false
+  dev_mode: false  # Set true only for debugging internals in UI/telemetry; default keeps internals hidden
 
 network:
   host: 127.0.0.1
@@ -66,12 +67,20 @@ alerts:
   vram_warn_percent: 92
 
 hud:
-  default_theme: FORGE  # FORGE | VIRIDIAN | CRIMSON
+  default_theme: FORGE  # FORGE | VIRIDIAN | CRIMSON | CONTRAST
   target_fps: 60
   hand_tracking_fps: 30
   holistic_parallax: true
   max_pixel_ratio: 1.5
   gestures_config: gestures.yaml
+  boot_sequence: true
+  ambient_idle_sec: 90
+  ui_sounds: true
+  reduce_motion: false
+  high_contrast: false
+  live_captions: true
+  privacy_screen: false
+  performance_governor: true
 
 memory:
   sqlite_path: data/oryon.db

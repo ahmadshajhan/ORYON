@@ -19,6 +19,7 @@ if str(_ROOT_DIR) not in sys.path:
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from audio.capture import AudioPipeline
@@ -26,6 +27,7 @@ from core.alerts import ProactiveAlertEngine
 from core.config import ROOT_DIR, load_config
 from core.harness import OryonHarness
 from core.memory import OryonMemory, nfc
+from core.privacy import sanitize_ui_payload, sanitize_ui_text
 from core.state import AssistantState, OryonStateMachine, TurnTimings
 from llm.client import OryonLLMClient
 from tools.builtin_tools import register_all_tools
@@ -63,7 +65,11 @@ class HarnessNoteRequest(BaseModel):
 
 class CompareRequest(BaseModel):
     prompt: str
-    models: list[str] = ["gemma4:e4b", "gemma4:e2b"]
+    models: list[str] | None = None
+
+
+def _is_dev_mode() -> bool:
+    return bool(load_config().get("assistant", {}).get("dev_mode", False))
 
 
 class OryonRuntime:
@@ -86,7 +92,8 @@ class OryonRuntime:
 
     async def _on_event(self, event: dict[str, Any]) -> None:
         dead: list[WebSocket] = []
-        payload = json.dumps(event, ensure_ascii=False)
+        safe_event = sanitize_ui_payload(event, dev_mode=_is_dev_mode())
+        payload = json.dumps(safe_event, ensure_ascii=False)
         for ws in list(self._ws_clients):
             try:
                 await ws.send_text(payload)
@@ -191,7 +198,7 @@ class OryonRuntime:
         timings.total_ms = (time.perf_counter() - t0) * 1000.0
         self.state.last_timings = timings
 
-        # Deterministic HUD scene fallback if Malayalam/English view command skipped hud_show
+        # Deterministic HUD scene / privacy fallback if view command skipped tool call
         if self.state.cancel_generation == cancel_gen and "hud_show" not in called_tools:
             low_in = clean_in.lower()
             if any(k in low_in for k in ("ഭൂമി", "earth")):
@@ -201,6 +208,12 @@ class OryonRuntime:
                 tgt = "Saturn" if ("saturn" in low_in or "ശനി" in low_in) else ""
                 await self.registry.execute("hud_show", {"scene": "solar", "target": tgt})
                 called_tools.add("hud_show")
+        if self.state.cancel_generation == cancel_gen and "hud_privacy" not in called_tools:
+            low_in = clean_in.lower()
+            if any(k in low_in for k in ("privacy screen", "privacy mode", "പ്രൈവസി")):
+                disable = any(k in low_in for k in ("off", "disable", "നിർത്ത"))
+                await self.registry.execute("hud_privacy", {"enabled": not disable})
+                called_tools.add("hud_privacy")
 
         if not full_reply.strip() and self.state.cancel_generation == cancel_gen and called_tools:
             if "hud_show" in called_tools:
@@ -270,17 +283,32 @@ def health() -> dict[str, Any]:
 
 @app.get("/api/state")
 def get_state() -> dict[str, Any]:
-    return {
+    cfg = load_config()
+    dev_mode = bool(cfg.get("assistant", {}).get("dev_mode", False))
+    hud_cfg = cfg.get("hud", {})
+    raw = {
         "assistant": "ORYON",
         "state": runtime.state.state.value,
         "scene": runtime.state.active_scene,
         "theme": runtime.state.active_theme,
         "language": runtime.state.language_override,
+        "privacy_screen": runtime.state.privacy_screen,
+        "dev_mode": dev_mode,
+        "hud_config": {
+            "boot_sequence": bool(hud_cfg.get("boot_sequence", True)),
+            "ambient_idle_sec": int(hud_cfg.get("ambient_idle_sec", 90)),
+            "ui_sounds": bool(hud_cfg.get("ui_sounds", True)),
+            "reduce_motion": bool(hud_cfg.get("reduce_motion", False)),
+            "high_contrast": bool(hud_cfg.get("high_contrast", False)),
+            "live_captions": bool(hud_cfg.get("live_captions", True)),
+            "performance_governor": bool(hud_cfg.get("performance_governor", True)),
+        },
         "timings": runtime.state.last_timings.to_dict(),
         "telemetry": get_system_telemetry(),
         "reminders": runtime.memory.list_reminders("pending"),
         "turns": runtime.memory.recent_turns(12),
     }
+    return sanitize_ui_payload(raw, dev_mode=dev_mode)
 
 
 @app.post("/api/chat")
@@ -341,11 +369,13 @@ def get_reminders() -> list[dict[str, Any]]:
 
 @app.get("/api/harness/memory")
 def get_harness_memory() -> dict[str, Any]:
-    return {
+    dev_mode = _is_dev_mode()
+    raw = {
         "harness_memory": runtime.memory.get_harness_memory(),
         "draft_memory": runtime.memory.list_drafts(limit=30),
         "audit_log": runtime.memory.list_audit(limit=30),
     }
+    return sanitize_ui_payload(raw, dev_mode=dev_mode)
 
 
 @app.post("/api/harness/memory")
@@ -356,13 +386,44 @@ def add_harness_memory(req: HarnessNoteRequest) -> dict[str, Any]:
 
 @app.post("/api/harness/compare")
 async def compare_models(req: CompareRequest) -> dict[str, Any]:
+    llm_cfg = load_config().get("llm", {})
+    models = req.models or [llm_cfg.get("model", "gemma4:e4b"), llm_cfg.get("fallback_model", "gemma4:e2b")]
     candidates = [
         (m, (lambda mdl=m: runtime.llm.complete_once(req.prompt, model_override=mdl)))
-        for m in req.models
+        for m in models
     ]
     res = await runtime.harness.compare_candidates(req.prompt, candidates)
-    await runtime.state.broadcast("harness_compare", res)
-    return res
+    safe_res = sanitize_ui_payload(res, dev_mode=_is_dev_mode())
+    await runtime.state.broadcast("harness_compare", safe_res)
+    return safe_res
+
+
+@app.get("/api/vision/wasm/{filename:path}")
+def vision_wasm_asset(filename: str) -> FileResponse:
+    wasm_dir = (ROOT_DIR / "hud" / "node_modules" / "@mediapipe" / "tasks-vision" / "wasm").resolve()
+    target = (wasm_dir / filename).resolve()
+    if not str(target).startswith(str(wasm_dir)) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Vision runtime asset not found")
+    media_type = "application/wasm" if target.suffix == ".wasm" else "application/javascript"
+    return FileResponse(target, media_type=media_type)
+
+
+@app.get("/api/vision/task/{kind}")
+def vision_task_asset(kind: str) -> FileResponse:
+    import urllib.request
+
+    urls = {
+        "hand": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        "face": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    }
+    if kind not in urls:
+        raise HTTPException(status_code=404, detail="Unknown vision task asset")
+    cache_dir = ROOT_DIR / "data" / "vision_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"{kind}_landmarker.task"
+    if not target.exists():
+        urllib.request.urlretrieve(urls[kind], target)
+    return FileResponse(target, media_type="application/octet-stream")
 
 
 @app.get("/api/memory/export")
@@ -396,10 +457,14 @@ async def ws_endpoint(ws: WebSocket) -> None:
                 )
             elif mtype == "set_theme":
                 th = str(msg.get("theme", "FORGE")).upper()
-                if th in ("FORGE", "VIRIDIAN", "CRIMSON"):
+                if th in ("FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"):
                     runtime.state.active_theme = th
                     runtime.memory.set_pref("theme", th)
                     await runtime.state.broadcast("hud_theme", {"theme": th})
+            elif mtype == "set_privacy":
+                enabled = bool(msg.get("enabled", True))
+                runtime.state.privacy_screen = enabled
+                await runtime.state.broadcast("privacy_screen", {"enabled": enabled})
             elif mtype == "set_scene":
                 sc = str(msg.get("scene", "core")).lower()
                 runtime.state.active_scene = sc

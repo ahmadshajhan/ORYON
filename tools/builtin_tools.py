@@ -190,14 +190,21 @@ def register_all_tools(
 
     @registry.register("hud_theme", tier=TIER_REVERSIBLE)
     async def hud_theme(theme: str = "FORGE") -> dict[str, Any]:
-        """Switch HUD color theme: FORGE | VIRIDIAN | CRIMSON (strictly no blue/purple)."""
+        """Switch HUD color theme: FORGE | VIRIDIAN | CRIMSON | CONTRAST (strictly no blue/purple)."""
         th = theme.upper().strip()
-        if th not in ("FORGE", "VIRIDIAN", "CRIMSON"):
+        if th not in ("FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"):
             th = "FORGE"
         state.active_theme = th
         memory.set_pref("theme", th)
         await state.broadcast("hud_theme", {"theme": th})
         return {"theme": th}
+
+    @registry.register("hud_privacy", tier=TIER_REVERSIBLE)
+    async def hud_privacy(enabled: bool = True) -> dict[str, Any]:
+        """Toggle Privacy Screen mode to blur sender names, subjects, and messages for screen sharing."""
+        state.privacy_screen = bool(enabled)
+        await state.broadcast("privacy_screen", {"enabled": state.privacy_screen})
+        return {"privacy_screen": state.privacy_screen}
 
     # ---- Math Lab Tools ----
     @registry.register("math_solve", tier=TIER_READ_ONLY)

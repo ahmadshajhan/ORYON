@@ -5,12 +5,9 @@ import {
   type NormalizedLandmark,
 } from "@mediapipe/tasks-vision";
 
-const WASM_CDN =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
-const HAND_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
-const FACE_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const VISION_WASM_PATH = "/api/vision/wasm";
+const HAND_MODEL_PATH = "/api/vision/task/hand";
+const FACE_MODEL_PATH = "/api/vision/task/face";
 
 const WRIST = 0;
 const THUMB_CMC = 1;
@@ -165,10 +162,10 @@ export class HolisticGestureTracker {
     this.video.srcObject = this.stream;
     await this.video.play();
 
-    const fileset = await FilesetResolver.forVisionTasks(WASM_CDN);
+    const fileset = await FilesetResolver.forVisionTasks(VISION_WASM_PATH);
     try {
       this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: "GPU" },
+        baseOptions: { modelAssetPath: HAND_MODEL_PATH, delegate: "GPU" },
         runningMode: "VIDEO",
         numHands: 2,
         minHandDetectionConfidence: 0.55,
@@ -177,7 +174,7 @@ export class HolisticGestureTracker {
       });
     } catch {
       this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: "CPU" },
+        baseOptions: { modelAssetPath: HAND_MODEL_PATH, delegate: "CPU" },
         runningMode: "VIDEO",
         numHands: 2,
       });
@@ -186,7 +183,7 @@ export class HolisticGestureTracker {
     // Optional Holistic Face parallax (fail gracefully if unavailable)
     try {
       this.faceLandmarker = await FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: "GPU" },
+        baseOptions: { modelAssetPath: FACE_MODEL_PATH, delegate: "GPU" },
         runningMode: "VIDEO",
         numFaces: 1,
       });
@@ -237,7 +234,7 @@ export class HolisticGestureTracker {
     this.rafId = requestAnimationFrame(this.loop);
 
     const now = performance.now();
-    // Cap vision inference at ~30 FPS so RTX 5050 stays cool alongside Ollama & TTS
+    // Cap vision inference at ~30 FPS so GPU stays cool alongside CORE & VOICE
     if (now - this.lastProcessMs < 32) return;
     if (!this.handLandmarker || this.video.readyState < 2) return;
     if (this.video.currentTime === this.lastVideoTime) return;

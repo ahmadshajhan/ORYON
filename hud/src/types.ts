@@ -1,5 +1,6 @@
 export type AssistantState = "SLEEP" | "LISTENING" | "THINKING" | "SPEAKING" | "FOLLOW_UP";
 export type HudScene = "core" | "earth" | "solar" | "model" | "math" | "telemetry" | "harness" | "alerts";
+export type RenderQuality = "HIGH" | "BALANCED" | "ECO";
 
 export interface TelemetrySnapshot {
   local_time: string;
@@ -18,13 +19,23 @@ export interface TelemetrySnapshot {
   };
   gpu: {
     available: boolean;
-    name?: string;
+    accelerator?: string;
     vram_used_mb?: number;
     vram_total_mb?: number;
     vram_percent?: number;
     gpu_util_percent?: number;
     temp_c?: number;
   };
+}
+
+export interface HudConfig {
+  boot_sequence: boolean;
+  ambient_idle_sec: number;
+  ui_sounds: boolean;
+  reduce_motion: boolean;
+  high_contrast: boolean;
+  live_captions: boolean;
+  performance_governor: boolean;
 }
 
 export interface TurnTimings {

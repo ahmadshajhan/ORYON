@@ -59,6 +59,7 @@ class OryonStateMachine:
         self.active_scene: str = "core"
         self.active_theme: str = "FORGE"
         self.language_override: str = "auto"
+        self.privacy_screen: bool = False
         self.cancel_generation: int = 0
         self._listeners: list[Callable[[dict[str, Any]], Awaitable[None]]] = []
         self.pending_confirmations: dict[str, PendingConfirmation] = {}

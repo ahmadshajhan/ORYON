@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -8,8 +8,10 @@ import type {
   AssistantState,
   ChatTurn,
   GestureTelemetry,
+  HudConfig,
   HudScene,
   MathPayload,
+  RenderQuality,
   TelemetrySnapshot,
   Tier2Confirm,
   TurnTimings,
@@ -28,6 +30,15 @@ import {
   Tier2Modal,
   TopBar,
 } from "./components/HudPanels";
+import {
+  BootSequenceOverlay,
+  CommandPalette,
+  GestureWizardModal,
+  IdleAmbientOverlay,
+  LiveCaptionsBar,
+  NotificationDrawer,
+} from "./components/Overlays";
+import { playUiSound } from "./utils/uiSounds";
 
 const SCENES: HudScene[] = ["core", "earth", "solar", "model", "math", "telemetry", "harness", "alerts"];
 
@@ -37,20 +48,22 @@ function CameraRig({
   rotDelta,
   zoomFactor,
   rollDelta,
+  reduceMotion,
 }: {
   yaw: number;
   pitch: number;
   rotDelta: React.MutableRefObject<{ theta: number; phi: number }>;
   zoomFactor: React.MutableRefObject<number>;
   rollDelta: React.MutableRefObject<number>;
+  reduceMotion: boolean;
 }) {
   const { camera } = useThree();
   const groupRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
-    // Apply holistic head parallax subtly to camera position
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, yaw * 0.65, 0.08);
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.35 - pitch * 0.45, 0.08);
+    const lerpAlpha = reduceMotion ? 0.02 : 0.08;
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, yaw * 0.65, lerpAlpha);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.35 - pitch * 0.45, lerpAlpha);
     if (Math.abs(zoomFactor.current - 1) > 0.001) {
       camera.position.z = THREE.MathUtils.clamp(camera.position.z * zoomFactor.current, 2.2, 16);
       zoomFactor.current = 1;
@@ -92,6 +105,27 @@ export function App() {
   const [inputText, setInputText] = useState("");
   const [mathData, setMathData] = useState<MathPayload | null>(null);
   const [tier2, setTier2] = useState<Tier2Confirm | null>(null);
+
+  const [devMode, setDevMode] = useState(false);
+  const [hudConfig, setHudConfig] = useState<HudConfig>({
+    boot_sequence: false,
+    ambient_idle_sec: 90,
+    ui_sounds: true,
+    reduce_motion: false,
+    high_contrast: false,
+    live_captions: true,
+    performance_governor: true,
+  });
+  const [showBoot, setShowBoot] = useState(false);
+  const [ambientOn, setAmbientOn] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [privacyScreen, setPrivacyScreen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [uiSounds, setUiSounds] = useState(true);
+  const [liveCaptions, setLiveCaptions] = useState(true);
   const [panelsVisible, setPanelsVisible] = useState(true);
   const [debugOn, setDebugOn] = useState(false);
   const [gesturesOn, setGesturesOn] = useState(false);
@@ -116,12 +150,25 @@ export function App() {
   const airCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const trackerRef = useRef<HolisticGestureTracker | null>(null);
   const prevAirPt = useRef<{ x: number; y: number } | null>(null);
+  const lastActivityRef = useRef<number>(Date.now());
+  const bootShownRef = useRef(false);
 
   const rotDelta = useRef({ theta: 0, phi: 0 });
   const zoomFactor = useRef(1);
   const rollDelta = useRef(0);
 
-  // Sync CSS variables to active theme
+  // Adaptive GPU/VRAM Performance Governor
+  const quality = useMemo<RenderQuality>(() => {
+    if (reduceMotion) return "ECO";
+    if (!hudConfig.performance_governor) return "HIGH";
+    const gpuUtil = telemetry?.gpu?.gpu_util_percent ?? 0;
+    const vramPct = telemetry?.gpu?.vram_percent ?? 0;
+    if (gpuUtil >= 85 || vramPct >= 92) return "ECO";
+    if (gpuUtil >= 55 || vramPct >= 82) return "BALANCED";
+    return "HIGH";
+  }, [reduceMotion, hudConfig.performance_governor, telemetry]);
+
+  // Sync CSS variables to active theme & reduce-motion preference
   useEffect(() => {
     const r = document.documentElement.style;
     r.setProperty("--bg", palette.bg);
@@ -144,6 +191,19 @@ export function App() {
         if (msg.scene) setScene(msg.scene);
         if (msg.telemetry) setTelemetry(msg.telemetry);
         if (msg.timings) setTimings(msg.timings);
+        if (typeof msg.privacy_screen === "boolean") setPrivacyScreen(msg.privacy_screen);
+        if (typeof msg.dev_mode === "boolean") setDevMode(msg.dev_mode);
+        if (msg.hud_config) {
+          setHudConfig(msg.hud_config);
+          setReduceMotion(Boolean(msg.hud_config.reduce_motion));
+          setUiSounds(Boolean(msg.hud_config.ui_sounds));
+          setLiveCaptions(Boolean(msg.hud_config.live_captions));
+          if (msg.hud_config.high_contrast) setThemeName("CONTRAST");
+          if (msg.hud_config.boot_sequence && !bootShownRef.current) {
+            bootShownRef.current = true;
+            setShowBoot(true);
+          }
+        }
       })
       .catch(() => {});
 
@@ -157,67 +217,78 @@ export function App() {
         if (!closed) timer = window.setTimeout(connect, 2000);
       };
       ws.onmessage = (ev) => {
-      const msg = JSON.parse(ev.data);
-      switch (msg.type) {
-        case "hello":
-          if (msg.theme && THEMES[msg.theme as ThemeName]) setThemeName(msg.theme);
-          if (msg.scene) setScene(msg.scene);
-          if (msg.telemetry) setTelemetry(msg.telemetry);
-          if (msg.timings) setTimings(msg.timings);
-          break;
-        case "state":
-          setAssistantState(msg.state);
-          break;
-        case "audio_level":
-          setAudioLevel(msg.level ?? 0);
-          break;
-        case "telemetry":
-          setTelemetry(msg);
-          break;
-        case "hud_theme":
-          if (THEMES[msg.theme as ThemeName]) setThemeName(msg.theme);
-          break;
-        case "hud_scene":
-          setScene(msg.scene);
-          setFocusTarget(msg.target ?? "");
-          break;
-        case "language":
-          setLanguage(msg.language);
-          break;
-        case "transcript_user":
-          setTurns((prev) => [...prev.slice(-30), { id: `${Date.now()}u`, role: "user", text: msg.text, ts: Date.now() }]);
-          setStreamingReply("");
-          break;
-        case "transcript_token":
-          setStreamingReply((prev) => prev + msg.text);
-          break;
-        case "transcript_done":
-          setStreamingReply("");
-          if (msg.text) {
-            setTurns((prev) => [...prev.slice(-30), { id: `${Date.now()}a`, role: "assistant", text: msg.text, ts: Date.now() }]);
-          }
-          if (msg.timings) setTimings(msg.timings);
-          break;
-        case "math_result":
-          setMathData(msg);
-          setScene("math");
-          break;
-        case "alert":
-          setAlerts((prev) => [
-            { id: `${Date.now()}-${Math.random()}`, level: msg.level ?? "info", title: msg.title, message: msg.message, ts: Date.now() },
-            ...prev.slice(0, 19),
-          ]);
-          break;
-        case "tier2_confirm":
-          setTier2({ action_id: msg.action_id, tool_name: msg.tool_name, args: msg.args, summary: msg.summary });
-          break;
-        case "stop_speech":
-        case "kill_switch":
-          setTier2(null);
-          setStreamingReply("");
-          break;
-      }
-    };
+        const msg = JSON.parse(ev.data);
+        switch (msg.type) {
+          case "hello":
+            if (msg.theme && THEMES[msg.theme as ThemeName]) setThemeName(msg.theme);
+            if (msg.scene) setScene(msg.scene);
+            if (msg.telemetry) setTelemetry(msg.telemetry);
+            if (msg.timings) setTimings(msg.timings);
+            if (typeof msg.privacy_screen === "boolean") setPrivacyScreen(msg.privacy_screen);
+            if (typeof msg.dev_mode === "boolean") setDevMode(msg.dev_mode);
+            break;
+          case "state":
+            setAssistantState(msg.state);
+            if (msg.state !== "SLEEP") {
+              lastActivityRef.current = Date.now();
+              setAmbientOn(false);
+            }
+            break;
+          case "audio_level":
+            setAudioLevel(msg.level ?? 0);
+            break;
+          case "telemetry":
+            setTelemetry(msg);
+            break;
+          case "hud_theme":
+            if (THEMES[msg.theme as ThemeName]) setThemeName(msg.theme);
+            break;
+          case "hud_scene":
+            setScene(msg.scene);
+            setFocusTarget(msg.target ?? "");
+            break;
+          case "privacy_screen":
+            setPrivacyScreen(Boolean(msg.enabled));
+            break;
+          case "language":
+            setLanguage(msg.language);
+            break;
+          case "transcript_user":
+            lastActivityRef.current = Date.now();
+            setAmbientOn(false);
+            setTurns((prev) => [...prev.slice(-30), { id: `${Date.now()}u`, role: "user", text: msg.text, ts: Date.now() }]);
+            setStreamingReply("");
+            break;
+          case "transcript_token":
+            setStreamingReply((prev) => prev + msg.text);
+            break;
+          case "transcript_done":
+            setStreamingReply("");
+            if (msg.text) {
+              setTurns((prev) => [...prev.slice(-30), { id: `${Date.now()}a`, role: "assistant", text: msg.text, ts: Date.now() }]);
+            }
+            if (msg.timings) setTimings(msg.timings);
+            break;
+          case "math_result":
+            setMathData(msg);
+            setScene("math");
+            break;
+          case "alert":
+            setAlerts((prev) => [
+              { id: `${Date.now()}-${Math.random()}`, level: msg.level ?? "info", title: msg.title, message: msg.message, ts: Date.now() },
+              ...prev.slice(0, 29),
+            ]);
+            break;
+          case "tier2_confirm":
+            setTier2({ action_id: msg.action_id, tool_name: msg.tool_name, args: msg.args, summary: msg.summary });
+            break;
+          case "stop_speech":
+          case "kill_switch":
+            setTier2(null);
+            setStreamingReply("");
+            break;
+        }
+      };
     };
     connect();
 
@@ -234,20 +305,66 @@ export function App() {
     }
   }, []);
 
-  // Keyboard shortcuts: D debug, G gestures, A air draw, Escape stop
+  // Track activity for ambient mode
+  useEffect(() => {
+    const touch = () => {
+      lastActivityRef.current = Date.now();
+      setAmbientOn(false);
+    };
+    window.addEventListener("mousemove", touch, { passive: true });
+    window.addEventListener("keydown", touch, { passive: true });
+    const timer = window.setInterval(() => {
+      const idleMs = Date.now() - lastActivityRef.current;
+      const limitMs = Math.max(20, hudConfig.ambient_idle_sec) * 1000;
+      if (idleMs > limitMs && assistantState === "SLEEP" && !paletteOpen && !wizardOpen && !tier2) {
+        setAmbientOn(true);
+      }
+    }, 5000);
+    return () => {
+      window.removeEventListener("mousemove", touch);
+      window.removeEventListener("keydown", touch);
+      window.clearInterval(timer);
+    };
+  }, [hudConfig.ambient_idle_sec, assistantState, paletteOpen, wizardOpen, tier2]);
+
+  // Global HUD keyboard shortcuts: Ctrl+K palette, Ctrl+Space PTT, Ctrl+Shift+X stop, D/G/A/P/F
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
+        e.preventDefault();
+        fetch("/api/ptt", { method: "POST" }).catch(() => {});
+        return;
+      }
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "x") {
+        e.preventDefault();
+        sendWs({ type: "emergency_stop" });
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "d" || e.key === "D") setDebugOn((v) => !v);
+      if (e.key === "d" || e.key === "D") {
+        if (devMode) setDebugOn((v) => !v);
+      }
       if (e.key === "g" || e.key === "G") setGesturesOn((v) => !v);
       if (e.key === "a" || e.key === "A") setAirDrawOn((v) => !v);
+      if (e.key === "p" || e.key === "P") {
+        setPrivacyScreen((v) => {
+          sendWs({ type: "set_privacy", enabled: !v });
+          return !v;
+        });
+      }
+      if (e.key === "f" || e.key === "F") setFocusMode((v) => !v);
       if (e.key === "Escape") sendWs({ type: "emergency_stop" });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sendWs]);
+  }, [sendWs, devMode]);
 
-  // MediaPipe Holistic / Hand Tracker lifecycle
+  // Spatial Vision Tracker lifecycle
   useEffect(() => {
     if (!gesturesOn) {
       trackerRef.current?.stop();
@@ -269,8 +386,7 @@ export function App() {
       onSwipeScene: (dir) => {
         setScene((cur) => {
           const idx = SCENES.indexOf(cur);
-          const next = SCENES[(idx + dir + SCENES.length) % SCENES.length];
-          return next;
+          return SCENES[(idx + dir + SCENES.length) % SCENES.length];
         });
       },
       onTogglePanels: () => setPanelsVisible((v) => !v),
@@ -279,7 +395,12 @@ export function App() {
         sendWs({ type: "confirm_latest", approved: true });
         setTier2(null);
       },
-      onDismissOverlay: () => setDebugOn(false),
+      onDismissOverlay: () => {
+        setDebugOn(false);
+        setPaletteOpen(false);
+        setWizardOpen(false);
+        setAlertsOpen(false);
+      },
       onHeadParallax: (yaw, pitch) => {
         setGestureStatus((s) => ({ ...s, holisticYaw: yaw, holisticPitch: pitch }));
       },
@@ -305,12 +426,18 @@ export function App() {
         }
         prevAirPt.current = { x, y };
       },
-      onStatus: (st) => setGestureStatus({ active: true, ...st }),
+      onStatus: (st) => {
+        if (st.hands > 0) {
+          lastActivityRef.current = Date.now();
+          setAmbientOn(false);
+        }
+        setGestureStatus({ active: true, ...st });
+      },
     });
     trackerRef.current = tracker;
     tracker.start().catch((err) => {
       setAlerts((prev) => [
-        { id: `${Date.now()}cam`, level: "warn", title: "Camera / MediaPipe", message: String(err), ts: Date.now() },
+        { id: `${Date.now()}cam`, level: "warn", title: "VISION // Camera Unavailable", message: String(err), ts: Date.now() },
         ...prev,
       ]);
       setGesturesOn(false);
@@ -326,11 +453,21 @@ export function App() {
     }
   }, [airDrawOn]);
 
+  const submitCommand = useCallback(
+    (txt: string) => {
+      const clean = txt.trim();
+      if (!clean) return;
+      playUiSound("click", themeName, uiSounds);
+      sendWs({ type: "chat", text: clean, language, speak: true });
+    },
+    [themeName, uiSounds, sendWs, language],
+  );
+
   const handleSend = () => {
     const txt = inputText.trim();
     if (!txt) return;
     setInputText("");
-    sendWs({ type: "chat", text: txt, language, speak: true });
+    submitCommand(txt);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -342,8 +479,11 @@ export function App() {
     }
   };
 
+  const latestCaption = streamingReply || (assistantState === "SPEAKING" ? turns[turns.length - 1]?.text ?? "" : "");
+
   return (
     <div
+      className={reduceMotion ? "reduce-motion" : ""}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
       style={{
@@ -356,10 +496,8 @@ export function App() {
         overflow: "hidden",
       }}
     >
-      {/* Hidden video element if debug overlay is closed */}
       {!debugOn && <video ref={videoRef} muted playsInline style={{ display: "none" }} />}
 
-      {/* Air-draw canvas layer */}
       <canvas
         ref={airCanvasRef}
         width={1280}
@@ -367,7 +505,6 @@ export function App() {
         style={{ position: "fixed", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 12 }}
       />
 
-      {/* Dwell Cursor Indicator */}
       {gestureStatus.cursor && (
         <div
           style={{
@@ -390,7 +527,7 @@ export function App() {
 
       {/* 3D Holographic Viewport */}
       <div style={{ position: "fixed", inset: 0, zIndex: 1 }}>
-        <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.35, 6.2], fov: 50 }}>
+        <Canvas dpr={quality === "ECO" ? 1 : [1, 1.5]} camera={{ position: [0, 0.35, 6.2], fov: 50 }}>
           <color attach="background" args={[palette.bg]} />
           <ambientLight intensity={0.4} />
           <CameraRig
@@ -399,6 +536,7 @@ export function App() {
             rotDelta={rotDelta}
             zoomFactor={zoomFactor}
             rollDelta={rollDelta}
+            reduceMotion={reduceMotion}
           />
           {scene === "earth" ? (
             <EarthHologramScene palette={palette} focusTarget={focusTarget} />
@@ -412,7 +550,7 @@ export function App() {
             <CoreReactorScene palette={palette} audioLevel={audioLevel} assistantState={assistantState} />
           )}
           <OrbitControls enableDamping dampingFactor={0.05} />
-          <WarmEffects intensity={0.7} />
+          <WarmEffects intensity={0.7} quality={quality} />
         </Canvas>
       </div>
 
@@ -421,38 +559,49 @@ export function App() {
         palette={palette}
         themeName={themeName}
         onThemeChange={(t) => {
+          playUiSound("click", t, uiSounds);
           setThemeName(t);
           sendWs({ type: "set_theme", theme: t });
         }}
         assistantState={assistantState}
         language={language}
         onLanguageChange={(l) => {
+          playUiSound("click", themeName, uiSounds);
           setLanguage(l);
           sendWs({ type: "set_language", language: l });
         }}
         telemetry={telemetry}
+        quality={quality}
         gesturesOn={gesturesOn}
         onToggleGestures={() => setGesturesOn((v) => !v)}
         airDrawOn={airDrawOn}
         onToggleAirDraw={() => setAirDrawOn((v) => !v)}
+        privacyScreen={privacyScreen}
+        onTogglePrivacy={() => {
+          playUiSound("chime", themeName, uiSounds);
+          setPrivacyScreen((v) => {
+            sendWs({ type: "set_privacy", enabled: !v });
+            return !v;
+          });
+        }}
+        focusMode={focusMode}
+        onToggleFocus={() => setFocusMode((v) => !v)}
+        alertsCount={alerts.length}
+        onToggleAlertsDrawer={() => setAlertsOpen((v) => !v)}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onOpenWizard={() => setWizardOpen(true)}
         debugOn={debugOn}
+        devMode={devMode}
         onToggleDebug={() => setDebugOn((v) => !v)}
-        onEmergencyStop={() => sendWs({ type: "emergency_stop" })}
+        onEmergencyStop={() => {
+          playUiSound("alert", themeName, uiSounds);
+          sendWs({ type: "emergency_stop" });
+        }}
       />
 
       {/* Side Panels */}
-      {panelsVisible && (
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: "space-between",
-            padding: 12,
-            gap: 12,
-            minHeight: 0,
-            pointerEvents: "none",
-          }}
-        >
+      {panelsVisible && !focusMode && (
+        <div className="hud-panels-wrap">
           <div style={{ pointerEvents: "auto", display: "flex", minHeight: 0 }}>
             <LeftTranscriptPanel
               palette={palette}
@@ -463,6 +612,7 @@ export function App() {
               onSend={handleSend}
               onPushToTalk={() => fetch("/api/ptt", { method: "POST" }).catch(() => {})}
               mathData={mathData}
+              privacyScreen={privacyScreen}
             />
           </div>
           <div style={{ pointerEvents: "auto", display: "flex", minHeight: 0 }}>
@@ -472,11 +622,12 @@ export function App() {
               telemetry={telemetry}
               timings={timings}
               alerts={alerts}
+              privacyScreen={privacyScreen}
               onRunCompare={async (prompt) => {
                 const res = await fetch("/api/harness/compare", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ prompt, models: ["gemma4:e4b", "gemma4:e2b"] }),
+                  body: JSON.stringify({ prompt }),
                 });
                 return res.json();
               }}
@@ -485,12 +636,15 @@ export function App() {
         </div>
       )}
 
+      {liveCaptions && <LiveCaptionsBar palette={palette} text={latestCaption} privacyScreen={privacyScreen} />}
+
       {/* Bottom Scene Dock */}
       <footer
         className="hud-panel"
         style={{
           display: "flex",
           justifyContent: "center",
+          flexWrap: "wrap",
           gap: 8,
           padding: "8px 14px",
           zIndex: 20,
@@ -503,6 +657,7 @@ export function App() {
             className="hud-btn hud-dwell-target"
             data-active={scene === s}
             onClick={() => {
+              playUiSound("click", themeName, uiSounds);
               setScene(s);
               sendWs({ type: "set_scene", scene: s });
             }}
@@ -515,7 +670,7 @@ export function App() {
         </button>
       </footer>
 
-      {debugOn && (
+      {devMode && debugOn && (
         <DebugOverlay
           palette={palette}
           gesture={gestureStatus}
@@ -530,9 +685,80 @@ export function App() {
           palette={palette}
           confirm={tier2}
           onDecision={(approved) => {
+            playUiSound(approved ? "confirm" : "alert", themeName, uiSounds);
             sendWs({ type: "confirm_action", action_id: tier2.action_id, approved });
             setTier2(null);
           }}
+        />
+      )}
+
+      {showBoot && (
+        <BootSequenceOverlay
+          palette={palette}
+          onDone={() => {
+            playUiSound("boot", themeName, uiSounds);
+            setShowBoot(false);
+          }}
+        />
+      )}
+
+      {ambientOn && (
+        <IdleAmbientOverlay
+          palette={palette}
+          privacyScreen={privacyScreen}
+          onWake={() => {
+            lastActivityRef.current = Date.now();
+            setAmbientOn(false);
+          }}
+        />
+      )}
+
+      {paletteOpen && (
+        <CommandPalette
+          palette={palette}
+          scenes={SCENES}
+          onClose={() => setPaletteOpen(false)}
+          onSelectScene={(s) => {
+            setScene(s);
+            sendWs({ type: "set_scene", scene: s });
+          }}
+          onSelectTheme={(t) => {
+            setThemeName(t);
+            sendWs({ type: "set_theme", theme: t });
+          }}
+          onRunCommand={submitCommand}
+          onTogglePrivacy={() => {
+            setPrivacyScreen((v) => {
+              sendWs({ type: "set_privacy", enabled: !v });
+              return !v;
+            });
+          }}
+          onToggleFocus={() => setFocusMode((v) => !v)}
+          onToggleReduceMotion={() => setReduceMotion((v) => !v)}
+          onToggleSounds={() => setUiSounds((v) => !v)}
+          onToggleCaptions={() => setLiveCaptions((v) => !v)}
+          onOpenWizard={() => setWizardOpen(true)}
+          onEnterAmbient={() => setAmbientOn(true)}
+        />
+      )}
+
+      {wizardOpen && (
+        <GestureWizardModal
+          palette={palette}
+          gesture={gestureStatus}
+          gesturesOn={gesturesOn}
+          onEnableGestures={() => setGesturesOn(true)}
+          onClose={() => setWizardOpen(false)}
+        />
+      )}
+
+      {alertsOpen && (
+        <NotificationDrawer
+          palette={palette}
+          alerts={alerts}
+          privacyScreen={privacyScreen}
+          onClear={() => setAlerts([])}
+          onClose={() => setAlertsOpen(false)}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-export type ThemeName = "FORGE" | "VIRIDIAN" | "CRIMSON";
+export type ThemeName = "FORGE" | "VIRIDIAN" | "CRIMSON" | "CONTRAST";
 
 export interface ThemePalette {
   name: ThemeName;
@@ -49,6 +49,18 @@ export const THEMES: Record<ThemeName, ThemePalette> = {
     text: "#F4EDE4",
     muted: "#9E8D8B",
     ringGlow: "rgba(255, 59, 59, 0.35)"
+  },
+  CONTRAST: {
+    name: "CONTRAST",
+    bg: "#000000",
+    surface: "#120F0A",
+    primary: "#FFA51F",
+    secondary: "#FFE566",
+    accent: "#4AF699",
+    alert: "#FF4D4D",
+    text: "#FFFFFF",
+    muted: "#D4CBC0",
+    ringGlow: "rgba(255, 165, 31, 0.55)"
   }
 };
 

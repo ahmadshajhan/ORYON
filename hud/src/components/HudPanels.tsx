@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import katex from "katex";
+import * as SymbolicRenderer from "katex";
 import type {
   AlertItem,
   AssistantState,
@@ -13,8 +13,8 @@ import type {
 } from "../types";
 import { getTimeGreeting, type ThemeName, type ThemePalette } from "../theme";
 
-export function KatexFormula({ latex }: { latex: string }) {
-  const html = katex.renderToString(latex, { throwOnError: false, displayMode: true });
+export function SymbolFormula({ latex }: { latex: string }) {
+  const html = SymbolicRenderer.renderToString(latex, { throwOnError: false, displayMode: true });
   return <div dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
@@ -26,11 +26,21 @@ interface TopBarProps {
   language: string;
   onLanguageChange: (l: string) => void;
   telemetry: TelemetrySnapshot | null;
+  quality: "HIGH" | "BALANCED" | "ECO";
   gesturesOn: boolean;
   onToggleGestures: () => void;
   airDrawOn: boolean;
   onToggleAirDraw: () => void;
+  privacyScreen: boolean;
+  onTogglePrivacy: () => void;
+  focusMode: boolean;
+  onToggleFocus: () => void;
+  alertsCount: number;
+  onToggleAlertsDrawer: () => void;
+  onOpenPalette: () => void;
+  onOpenWizard: () => void;
   debugOn: boolean;
+  devMode: boolean;
   onToggleDebug: () => void;
   onEmergencyStop: () => void;
 }
@@ -43,11 +53,21 @@ export function TopBar({
   language,
   onLanguageChange,
   telemetry,
+  quality,
   gesturesOn,
   onToggleGestures,
   airDrawOn,
   onToggleAirDraw,
+  privacyScreen,
+  onTogglePrivacy,
+  focusMode,
+  onToggleFocus,
+  alertsCount,
+  onToggleAlertsDrawer,
+  onOpenPalette,
+  onOpenWizard,
   debugOn,
+  devMode,
   onToggleDebug,
   onEmergencyStop,
 }: TopBarProps) {
@@ -113,17 +133,20 @@ export function TopBar({
             {telemetry?.gpu?.available ? `${telemetry.gpu.vram_used_mb}/${telemetry.gpu.vram_total_mb}MB` : "N/A"}
           </strong>
         </span>
+        <span>
+          GFX <strong style={{ color: palette.accent }}>{quality}</strong>
+        </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-        {(["FORGE", "VIRIDIAN", "CRIMSON"] as ThemeName[]).map((t) => (
+      <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap" }}>
+        {(["FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"] as ThemeName[]).map((t) => (
           <button
             key={t}
             className="hud-btn hud-dwell-target"
             data-active={themeName === t}
             onClick={() => onThemeChange(t)}
           >
-            {t}
+            {t === "CONTRAST" ? "HC" : t}
           </button>
         ))}
         {(["auto", "ml", "en"] as const).map((l) => (
@@ -137,14 +160,31 @@ export function TopBar({
           </button>
         ))}
         <button className="hud-btn hud-dwell-target" data-active={gesturesOn} onClick={onToggleGestures}>
-          {gesturesOn ? "HANDS ON" : "HANDS OFF"}
+          {gesturesOn ? "HANDS ON" : "HANDS"}
         </button>
         <button className="hud-btn hud-dwell-target" data-active={airDrawOn} onClick={onToggleAirDraw}>
-          AIR DRAW
+          DRAW
         </button>
-        <button className="hud-btn hud-dwell-target" data-active={debugOn} onClick={onToggleDebug}>
-          DEBUG (D)
+        <button className="hud-btn hud-dwell-target" data-active={privacyScreen} onClick={onTogglePrivacy}>
+          {privacyScreen ? "PRIVATE" : "PRIVACY"}
         </button>
+        <button className="hud-btn hud-dwell-target" data-active={focusMode} onClick={onToggleFocus}>
+          FOCUS
+        </button>
+        <button className="hud-btn hud-dwell-target" onClick={onToggleAlertsDrawer}>
+          ALERTS{alertsCount > 0 ? ` (${alertsCount})` : ""}
+        </button>
+        <button className="hud-btn hud-dwell-target" onClick={onOpenPalette}>
+          CMD (K)
+        </button>
+        <button className="hud-btn hud-dwell-target" onClick={onOpenWizard}>
+          GUIDE
+        </button>
+        {devMode && (
+          <button className="hud-btn hud-dwell-target" data-active={debugOn} onClick={onToggleDebug}>
+            DEV
+          </button>
+        )}
         <button className="hud-btn hud-btn-danger hud-dwell-target" onClick={onEmergencyStop}>
           STOP
         </button>
@@ -162,6 +202,7 @@ interface LeftTranscriptProps {
   onSend: () => void;
   onPushToTalk: () => void;
   mathData: MathPayload | null;
+  privacyScreen: boolean;
 }
 
 export function LeftTranscriptPanel({
@@ -173,10 +214,11 @@ export function LeftTranscriptPanel({
   onSend,
   onPushToTalk,
   mathData,
+  privacyScreen,
 }: LeftTranscriptProps) {
   return (
     <aside
-      className="hud-panel hud-bracket"
+      className="hud-panel hud-bracket hud-side-panel"
       style={{
         width: "clamp(250px, 24vw, 325px)",
         minWidth: 0,
@@ -203,10 +245,10 @@ export function LeftTranscriptPanel({
           }}
         >
           <div className="font-hud" style={{ fontSize: "10px", color: palette.accent, marginBottom: 4 }}>
-            MATH LAB // KATEX
+            MATH LAB // SYMBOLIC
           </div>
           <div style={{ fontSize: "0.78em" }}>
-            <KatexFormula latex={mathData.latex} />
+            <SymbolFormula latex={mathData.latex} />
           </div>
         </div>
       )}
@@ -227,7 +269,7 @@ export function LeftTranscriptPanel({
             <div className="font-hud" style={{ fontSize: "10px", color: t.role === "user" ? palette.accent : palette.secondary }}>
               {t.role === "user" ? "YOU" : "ORYON"}
             </div>
-            <div>{t.text}</div>
+            <div className={privacyScreen ? "privacy-blur" : ""}>{t.text}</div>
           </div>
         ))}
         {streamingReply && (
@@ -243,7 +285,7 @@ export function LeftTranscriptPanel({
             <div className="font-hud" style={{ fontSize: "10px", color: palette.secondary }}>
               ORYON (LIVE)
             </div>
-            <div>{streamingReply}</div>
+            <div className={privacyScreen ? "privacy-blur" : ""}>{streamingReply}</div>
           </div>
         )}
       </div>
@@ -285,6 +327,7 @@ interface RightVaultPanelProps {
   telemetry: TelemetrySnapshot | null;
   timings: TurnTimings;
   alerts: AlertItem[];
+  privacyScreen: boolean;
   onRunCompare: (prompt: string) => Promise<unknown>;
 }
 
@@ -294,6 +337,7 @@ export function RightVaultPanel({
   telemetry,
   timings,
   alerts,
+  privacyScreen,
   onRunCompare,
 }: RightVaultPanelProps) {
   const [fileQuery, setFileQuery] = useState("");
@@ -325,7 +369,7 @@ export function RightVaultPanel({
 
   return (
     <aside
-      className="hud-panel hud-bracket"
+      className="hud-panel hud-bracket hud-side-panel"
       style={{
         width: "clamp(250px, 24vw, 325px)",
         minWidth: 0,
@@ -339,7 +383,7 @@ export function RightVaultPanel({
     >
       <div className="font-hud" style={{ fontSize: "12px", color: palette.secondary }}>
         {scene === "harness"
-          ? "HARNESS & SKYDRIVE VAULT"
+          ? "HARNESS & LOCAL VAULT"
           : scene === "alerts"
             ? "ALERTS & TIMERS"
             : "SYSTEM TELEMETRY & ALERTS"}
@@ -373,11 +417,11 @@ export function RightVaultPanel({
         </div>
       </div>
 
-      {/* Harness & SkyDrive File Explorer */}
+      {/* Harness & Local File Explorer */}
       {scene === "harness" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div className="font-hud" style={{ fontSize: "11px", color: palette.accent }}>
-            DRAFT MEMORY MODEL COMPARISON
+            CANDIDATE STRATEGY COMPARISON
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <input
@@ -419,15 +463,15 @@ export function RightVaultPanel({
                 fontSize: "11px",
               }}
             >
-              <div className="font-mono-hud" style={{ color: d.selected ? palette.accent : palette.secondary }}>
+              <div className={`font-mono-hud ${privacyScreen ? "privacy-blur" : ""}`} style={{ color: d.selected ? palette.accent : palette.secondary }}>
                 {d.model_name} • {d.latency_ms}ms • score {d.score} {d.selected ? "★" : ""}
               </div>
-              <div style={{ color: palette.muted }}>{d.draft_text.slice(0, 120)}</div>
+              <div className={privacyScreen ? "privacy-blur" : ""} style={{ color: palette.muted }}>{d.draft_text.slice(0, 120)}</div>
             </div>
           ))}
 
           <div className="font-hud" style={{ fontSize: "11px", color: palette.secondary, marginTop: 6 }}>
-            SKYDRIVE LOCAL FILE VAULT
+            ORYON LOCAL FILE VAULT
           </div>
           <input
             value={fileQuery}
@@ -453,7 +497,7 @@ export function RightVaultPanel({
                   justifyContent: "space-between",
                 }}
               >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 220 }}>
+                <span className={privacyScreen ? "privacy-blur" : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 220 }}>
                   {f.name}
                 </span>
                 <span style={{ color: palette.muted }}>{f.size_kb} KB</span>
@@ -472,9 +516,9 @@ export function RightVaultPanel({
           {[
             ["Wake -> Listen", timings.wake_ms, 500],
             ["VAD End-of-Speech", timings.vad_ms, 800],
-            ["STT Transcribe", timings.stt_ms, 1000],
-            ["LLM First Token", timings.llm_ttft_ms, 1500],
-            ["TTS First Chunk", timings.tts_first_chunk_ms, 1500],
+            ["EARS Transcribe", timings.stt_ms, 1000],
+            ["CORE First Token", timings.llm_ttft_ms, 1500],
+            ["VOICE First Chunk", timings.tts_first_chunk_ms, 1500],
             ["End-to-End Total", timings.total_ms, 3000],
           ].map(([label, val, target]) => {
             const num = Number(val);
@@ -519,7 +563,7 @@ export function RightVaultPanel({
               <div className="font-hud" style={{ fontSize: "10px", color: palette.secondary }}>
                 {a.title}
               </div>
-              <div>{a.message}</div>
+              <div className={privacyScreen ? "privacy-blur" : ""}>{a.message}</div>
             </div>
           ))
         )}
@@ -623,11 +667,11 @@ export function DebugOverlay({
         />
       </div>
       <div className="font-mono-hud" style={{ fontSize: "11px", lineHeight: 1.5 }}>
-        <div style={{ color: palette.secondary }}>MP HOLISTIC / HANDS DEBUG</div>
+        <div style={{ color: palette.secondary }}>VISION // HAND & HEAD TELEMETRY</div>
         <div>Hands: {gesture.hands} | Mode: {gesture.mode} | Vision FPS: {gesture.fps}</div>
         <div>Head Parallax: yaw={gesture.holisticYaw.toFixed(2)} pitch={gesture.holisticPitch.toFixed(2)}</div>
-        <div>Wake: {timings.wake_ms}ms | VAD: {timings.vad_ms}ms | STT: {timings.stt_ms}ms</div>
-        <div>LLM TTFT: {timings.llm_ttft_ms}ms | TTS Chunk: {timings.tts_first_chunk_ms}ms | Total: {timings.total_ms}ms</div>
+        <div>Wake: {timings.wake_ms}ms | VAD: {timings.vad_ms}ms | EARS: {timings.stt_ms}ms</div>
+        <div>CORE TTFT: {timings.llm_ttft_ms}ms | VOICE Chunk: {timings.tts_first_chunk_ms}ms | Total: {timings.total_ms}ms</div>
       </div>
     </div>
   );
