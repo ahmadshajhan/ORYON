@@ -15,7 +15,7 @@
 - `silero-vad==6.3`, `openwakeword==0.6.0`, `onnxruntime==1.32.0`
 - `sounddevice==0.5.6`, `soundfile==0.14.0`
 - `psutil==7.2.2`, `nvidia-ml-py==13.620.70`
-- `pywin32==312`, `pywinauto==0.6.9`, `pystray==0.19.5`, `pytest==9.2.0`
+- `pywin32==312`, `pywinauto==0.6.9`, `pystray==0.19.5`, `keyring==25.7.0`, `cryptography==51.0.1`, `pytest==9.2.0`
 
 ## STT Environment (`.venvs/stt`)
 - `torch==2.11.0+cpu`, `torchaudio==2.11.0+cpu` (pinned for `torch.jit.load` in `IndicConformer`)

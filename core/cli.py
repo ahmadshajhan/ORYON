@@ -30,6 +30,9 @@ def main() -> int:
     mem.add_argument("action", choices=["export", "delete"])
     mem.add_argument("--out", default="data/oryon_memory_export.json")
 
+    svc = sub.add_parser("service", help="Manage Linux systemd --user / Windows autostart registration")
+    svc.add_argument("action", choices=["install", "remove", "status"])
+
     args = parser.parse_args()
 
     if args.cmd == "doctor":
@@ -57,6 +60,19 @@ def main() -> int:
             return 0
         m.delete_all()
         print("Cleared ORYON local SQLite memory (default aliases preserved).")
+        return 0
+
+    if args.cmd == "service":
+        from audio.hotkeys import detect_hotkey_capability, install_systemd_user_service
+        from scripts.oryon_tray import set_autostart
+
+        if args.action == "status":
+            print(json.dumps(detect_hotkey_capability(), indent=2))
+            return 0
+        if args.action == "install":
+            print(json.dumps(set_autostart(True) or install_systemd_user_service(True), indent=2))
+            return 0
+        print(json.dumps(set_autostart(False) or install_systemd_user_service(False), indent=2))
         return 0
 
     return 0

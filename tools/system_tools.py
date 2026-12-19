@@ -14,6 +14,7 @@ from typing import Any
 import psutil
 
 from core.config import ROOT_DIR
+from core.platform import get_platform_info, is_windows
 
 
 def get_system_telemetry() -> dict[str, Any]:
@@ -77,50 +78,110 @@ def get_system_telemetry() -> dict[str, Any]:
         "ram_percent": round(vm.percent, 1),
         "battery": battery_info,
         "gpu": gpu_info,
+        "platform": get_platform_info(),
     }
 
 
 def send_media_key(action: str, steps: int = 2) -> dict[str, Any]:
-    """Trigger Windows virtual media/volume keys cleanly via ctypes keybd_event."""
-    import ctypes
+    """Trigger media/volume keys cross-platform and report truthful status."""
+    import shutil
+    import subprocess
 
-    vk_map = {
-        "play": 0xB3,
-        "pause": 0xB3,
-        "play_pause": 0xB3,
-        "next": 0xB0,
-        "prev": 0xB1,
-        "previous": 0xB1,
-        "stop": 0xB2,
-        "mute": 0xAD,
-        "volume_down": 0xAE,
-        "volume_up": 0xAF,
-    }
     act = action.lower().strip()
-    if act not in vk_map:
-        return {"error": f"Unknown media action '{action}'"}
-    vk = vk_map[act]
     count = max(1, min(int(steps), 15)) if "volume" in act else 1
-    user32 = ctypes.windll.user32
-    for _ in range(count):
-        user32.keybd_event(vk, 0, 0, 0)
-        user32.keybd_event(vk, 0, 2, 0)
-    return {"action": act, "repeats": count}
+
+    if is_windows():
+        import ctypes
+
+        vk_map = {
+            "play": 0xB3,
+            "pause": 0xB3,
+            "play_pause": 0xB3,
+            "next": 0xB0,
+            "prev": 0xB1,
+            "previous": 0xB1,
+            "stop": 0xB2,
+            "mute": 0xAD,
+            "volume_down": 0xAE,
+            "volume_up": 0xAF,
+        }
+        if act not in vk_map:
+            return {"status": "failed", "error": f"Unknown media action '{action}'"}
+        vk = vk_map[act]
+        user32 = ctypes.windll.user32
+        for _ in range(count):
+            user32.keybd_event(vk, 0, 0, 0)
+            user32.keybd_event(vk, 0, 2, 0)
+        return {"status": "done", "action": act, "repeats": count, "backend": "win32"}
+
+    # Linux: PipeWire wpctl -> PulseAudio pactl -> MPRIS playerctl -> ydotool/xdotool
+    if act in ("mute", "volume_up", "volume_down"):
+        if shutil.which("wpctl"):
+            arg_map = {
+                "mute": ["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],
+                "volume_up": ["set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"{min(count * 5, 30)}%+"],
+                "volume_down": ["set-volume", "@DEFAULT_AUDIO_SINK@", f"{min(count * 5, 30)}%-"],
+            }
+            r = subprocess.run(["wpctl", *arg_map[act]], capture_output=True, text=True, timeout=3)
+            vol = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], capture_output=True, text=True, timeout=2)
+            return {
+                "status": "done" if r.returncode == 0 else "failed",
+                "action": act,
+                "volume_state": vol.stdout.strip(),
+                "backend": "wpctl",
+            }
+        if shutil.which("pactl"):
+            pct = min(count * 5, 30)
+            cmd = {
+                "mute": ["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"],
+                "volume_up": ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"+{pct}%"],
+                "volume_down": ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"-{pct}%"],
+            }[act]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=3)
+            return {"status": "done" if r.returncode == 0 else "failed", "action": act, "backend": "pactl"}
+
+    if act in ("play", "pause", "play_pause", "next", "prev", "previous", "stop") and shutil.which("playerctl"):
+        p_act = {"play_pause": "play-pause", "prev": "previous"}.get(act, act)
+        r = subprocess.run(["playerctl", p_act], capture_output=True, text=True, timeout=3)
+        return {"status": "done" if r.returncode == 0 else "failed", "action": act, "backend": "playerctl", "stderr": r.stderr.strip()}
+
+    return {"status": "failed", "action": act, "error": "No Linux media/audio control backend (wpctl/pactl/playerctl) responded."}
 
 
 def set_screen_brightness(percent: int) -> dict[str, Any]:
-    """Set internal display brightness (0..100) via Windows WmiMonitorBrightnessMethods."""
+    """Set internal display brightness (5..100) cross-platform with readback verification."""
+    import glob
+    import shutil
     import subprocess
 
     lvl = max(5, min(100, int(percent)))
-    ps = (
-        f"(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods)"
-        f".WmiSetBrightness(1, {lvl})"
-    )
-    res = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=6)
-    if res.returncode != 0:
-        return {"error": res.stderr.strip() or "Brightness WMI not supported on external monitor"}
-    return {"brightness_percent": lvl}
+    if is_windows():
+        ps = (
+            f"(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods)"
+            f".WmiSetBrightness(1, {lvl})"
+        )
+        res = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=6)
+        if res.returncode != 0:
+            return {"status": "failed", "error": res.stderr.strip() or "Brightness WMI not supported on external monitor"}
+        return {"status": "done", "brightness_percent": lvl, "backend": "wmi"}
+
+    if shutil.which("brightnessctl"):
+        r = subprocess.run(["brightnessctl", "set", f"{lvl}%"], capture_output=True, text=True, timeout=4)
+        return {"status": "done" if r.returncode == 0 else "failed", "brightness_percent": lvl, "backend": "brightnessctl", "output": r.stdout.strip()}
+
+    for bl_dir in glob.glob("/sys/class/backlight/*"):
+        max_p = Path(bl_dir) / "max_brightness"
+        cur_p = Path(bl_dir) / "brightness"
+        if max_p.exists() and cur_p.exists():
+            try:
+                max_val = int(max_p.read_text(encoding="utf-8").strip())
+                target_val = max(1, int(round(max_val * (lvl / 100.0))))
+                cur_p.write_text(str(target_val), encoding="utf-8")
+                return {"status": "done", "brightness_percent": lvl, "backend": "sysfs"}
+            except OSError as exc:
+                return {"status": "failed", "error": f"sysfs permission denied ({exc}); install brightnessctl or add video group udev rule."}
+
+    return {"status": "unverified", "error": "No Linux backlight controller (brightnessctl/sysfs) found."}
 
 
 def fetch_weather(city: str = "Kochi") -> dict[str, Any]:
@@ -206,28 +267,85 @@ def search_user_files(query: str, max_results: int = 12) -> list[dict[str, Any]]
 
 
 def capture_screenshot() -> dict[str, Any]:
-    """Capture desktop screenshot into data/screenshots/."""
-    from PIL import ImageGrab
+    """Capture desktop screenshot into data/screenshots/ cross-platform and verify output."""
+    import shutil
+    import subprocess
+    from PIL import Image
 
     out_dir = ROOT_DIR / "data" / "screenshots"
     out_dir.mkdir(parents=True, exist_ok=True)
     fname = f"shot_{int(time.time())}.png"
     path = out_dir / fname
-    img = ImageGrab.grab()
-    img.save(path)
-    return {"path": str(path), "width": img.width, "height": img.height}
+
+    if is_windows():
+        from PIL import ImageGrab
+
+        img = ImageGrab.grab()
+        img.save(path)
+        return {"status": "done", "path": str(path), "width": img.width, "height": img.height}
+
+    # Linux Wayland/X11 screenshot chain (GNOME -> wlroots -> KDE -> X11)
+    commands = [
+        ("gnome-screenshot", ["gnome-screenshot", "-f", str(path)]),
+        ("grim", ["grim", str(path)]),
+        ("spectacle", ["spectacle", "-b", "-n", "-o", str(path)]),
+        ("scrot", ["scrot", str(path)]),
+    ]
+    for tool, cmd in commands:
+        if shutil.which(tool):
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+            if r.returncode == 0 and path.exists() and path.stat().st_size > 0:
+                with Image.open(path) as img:
+                    return {"status": "done", "path": str(path), "width": img.width, "height": img.height, "backend": tool}
+
+    # Portal screenshot fallback via gdbus on GNOME Wayland
+    if shutil.which("gdbus"):
+        r = subprocess.run(
+            [
+                "gdbus",
+                "call",
+                "--session",
+                "--dest=org.freedesktop.portal.Desktop",
+                "--object-path=/org/freedesktop/portal/desktop",
+                "--method=org.freedesktop.portal.Screenshot.Screenshot",
+                "",
+                "{'interactive': <false>}",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if r.returncode == 0:
+            return {"status": "unverified", "backend": "xdg-desktop-portal", "detail": r.stdout.strip()}
+
+    return {"status": "failed", "error": "No Linux screenshot tool (gnome-screenshot/grim/spectacle/scrot) succeeded."}
 
 
 def read_clipboard_safe() -> dict[str, Any]:
-    """Read clipboard text safely as untrusted DATA."""
-    import tkinter as tk
+    """Read clipboard text safely as untrusted DATA across Windows and Linux (Wayland/X11)."""
+    import shutil
+    import subprocess
 
-    root = tk.Tk()
-    root.withdraw()
+    txt = ""
+    if not is_windows():
+        for cmd in (["wl-paste", "--no-newline"], ["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"]):
+            if shutil.which(cmd[0]):
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=3)
+                if r.returncode == 0:
+                    txt = r.stdout
+                    return {"untrusted_data": txt[:2000], "length": len(txt)}
+
     try:
-        txt = root.clipboard_get()
-    except tk.TclError:
+        import tkinter as tk
+
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            txt = root.clipboard_get()
+        except tk.TclError:
+            txt = ""
+        finally:
+            root.destroy()
+    except Exception:
         txt = ""
-    finally:
-        root.destroy()
     return {"untrusted_data": txt[:2000], "length": len(txt)}

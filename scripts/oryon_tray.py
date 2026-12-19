@@ -1,19 +1,23 @@
-"""ORYON Windows System Tray, Auto-Start Registration, and Global Hotkeys (Ctrl+Space & Ctrl+Shift+X)."""
+"""ORYON System Tray, Cross-Platform Auto-Start, and Global Hotkeys."""
 
 from __future__ import annotations
 
-import os
 import sys
 import threading
 import urllib.request
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from audio.hotkeys import install_systemd_user_service, run_global_hotkey_listener  # noqa: E402
+from core.platform import is_windows, open_uri_or_path  # noqa: E402
 
 
-def set_autostart(enabled: bool) -> None:
-    if os.name != "nt":
-        return
+def set_autostart(enabled: bool) -> dict[str, object]:
+    if not is_windows():
+        return install_systemd_user_service(enable=enabled)
     import winreg
 
     key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -26,6 +30,7 @@ def set_autostart(enabled: bool) -> None:
                 winreg.DeleteValue(k, "ORYON")
             except FileNotFoundError:
                 pass
+    return {"status": "done", "enabled": enabled}
 
 
 def _post(path: str) -> None:
@@ -37,28 +42,7 @@ def _post(path: str) -> None:
 
 
 def run_hotkey_loop() -> None:
-    """Register Win32 global hotkeys: Ctrl+Space (barge-in/PTT) and Ctrl+Shift+X (kill switch)."""
-    import ctypes
-    from ctypes import wintypes
-
-    user32 = ctypes.windll.user32
-    MOD_CONTROL = 0x0002
-    MOD_SHIFT = 0x0004
-    VK_SPACE = 0x20
-    VK_X = 0x58
-
-    user32.RegisterHotKey(None, 1, MOD_CONTROL, VK_SPACE)
-    user32.RegisterHotKey(None, 2, MOD_CONTROL | MOD_SHIFT, VK_X)
-
-    msg = wintypes.MSG()
-    while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) != 0:
-        if msg.message == 0x0312:  # WM_HOTKEY
-            if msg.wParam == 1:
-                _post("/api/ptt")
-            elif msg.wParam == 2:
-                _post("/api/kill_switch")
-        user32.TranslateMessage(ctypes.byref(msg))
-        user32.DispatchMessageW(ctypes.byref(msg))
+    run_global_hotkey_listener()
 
 
 def run_tray() -> None:
@@ -79,7 +63,7 @@ def run_tray() -> None:
     threading.Thread(target=run_hotkey_loop, daemon=True).start()
 
     def open_hud(_icon, _item) -> None:
-        os.startfile("http://127.0.0.1:5173")
+        open_uri_or_path("http://127.0.0.1:5173")
 
     def toggle_autostart_on(_icon, _item) -> None:
         set_autostart(True)
@@ -90,13 +74,14 @@ def run_tray() -> None:
     def quit_tray(icon, _item) -> None:
         icon.stop()
 
+    autostart_label = "Enable Windows Auto-Start" if is_windows() else "Enable systemd User Auto-Start"
     menu = pystray.Menu(
-        pystray.MenuItem("Open ORYON HUD", open_hud, default=True),
+        pystray.MenuItem("Open HUD", open_hud, default=True),
         pystray.MenuItem("Emergency Stop (Ctrl+Shift+X)", kill_all),
-        pystray.MenuItem("Enable Windows Auto-Start", toggle_autostart_on),
+        pystray.MenuItem(autostart_label, toggle_autostart_on),
         pystray.MenuItem("Quit Tray", quit_tray),
     )
-    pystray.Icon("ORYON", img, "ORYON AI Assistant", menu).run()
+    pystray.Icon("ORYON", img, "ORYON Assistant", menu).run()
 
 
 if __name__ == "__main__":

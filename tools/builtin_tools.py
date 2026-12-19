@@ -84,10 +84,10 @@ def register_all_tools(
 
     @registry.register("open_app", tier=TIER_REVERSIBLE)
     def open_app(app_name: str) -> dict[str, Any]:
-        """Open a Windows application, UWP app, or shortcut by English or Malayalam name."""
+        """Open a desktop application or shortcut cross-platform by English or Malayalam name."""
         resolved = resolve_app_target(app_name, memory)
-        launch_target(resolved["target"])
-        return {"opened": resolved["name"], "target": resolved["target"], "kind": resolved["kind"]}
+        launch_res = launch_target(resolved["target"])
+        return {"opened": resolved["name"], "target": resolved["target"], "kind": resolved["kind"], **launch_res}
 
     @registry.register("close_app", tier=TIER_REVERSIBLE)
     def close_app(app_name: str) -> dict[str, Any]:
@@ -139,14 +139,16 @@ def register_all_tools(
         """Open a non-executable document, image, or folder by path."""
         import os
         from pathlib import Path
+        from core.platform import is_windows, open_uri_or_path
 
         p = Path(path)
         if not p.exists():
-            return {"error": f"Path not found: {path}"}
-        if p.suffix.lower() in {".exe", ".bat", ".cmd", ".ps1", ".vbs", ".msi"}:
-            return {"error": "Executable files require manual launch."}
-        os.startfile(str(p))
-        return {"opened": str(p)}
+            return {"status": "failed", "error": f"Path not found: {path}"}
+        if p.suffix.lower() in {".exe", ".bat", ".cmd", ".ps1", ".vbs", ".msi", ".sh", ".appimage", ".run", ".desktop"}:
+            return {"status": "failed", "error": "Executable files require manual launch."}
+        if not is_windows() and p.is_file() and os.access(p, os.X_OK):
+            return {"status": "failed", "error": "Executable file bit set; manual launch required."}
+        return {"opened": str(p), **open_uri_or_path(str(p))}
 
     @registry.register("set_timer", tier=TIER_REVERSIBLE)
     async def set_timer(seconds: int, label: str = "Timer") -> dict[str, Any]:

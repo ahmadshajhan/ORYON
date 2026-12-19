@@ -8,6 +8,7 @@ from typing import Any, Awaitable, Callable
 
 from core.config import load_config
 from core.memory import OryonMemory
+from core.platform import is_linux, send_desktop_notification
 from core.state import OryonStateMachine
 from tools.system_tools import get_system_telemetry
 
@@ -44,6 +45,9 @@ class ProactiveAlertEngine:
 
     async def _emit_alert(self, level: str, title: str, message: str, speak: bool = False) -> None:
         await self.state.broadcast("alert", {"level": level, "title": title, "message": message})
+        if is_linux() and level in ("warn", "critical"):
+            urg = "critical" if level == "critical" else "normal"
+            send_desktop_notification(f"ORYON: {title}", message, urgency=urg)
         if speak and self.speak_fn is not None:
             try:
                 await self.speak_fn(message)

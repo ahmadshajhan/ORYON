@@ -17,7 +17,7 @@ if (-not (Test-Path ".venvs\core\Scripts\python.exe")) {
     uv venv .venvs\core --python 3.12
 }
 uv pip install --python .venvs\core\Scripts\python.exe --index-url https://download.pytorch.org/whl/cu128 torch torchaudio
-uv pip install --link-mode=copy --python .venvs\core\Scripts\python.exe fastapi "uvicorn[standard]" websockets httpx pydantic pyyaml psutil nvidia-ml-py sympy numpy sounddevice soundfile pillow pywin32 pywinauto silero-vad openwakeword pystray pytest
+uv pip install --link-mode=copy --python .venvs\core\Scripts\python.exe fastapi "uvicorn[standard]" websockets httpx pydantic pyyaml psutil nvidia-ml-py sympy numpy sounddevice soundfile pillow keyring cryptography pywin32 pywinauto silero-vad openwakeword pystray pytest
 
 if (-not (Test-Path ".venvs\tts-indicf5\Scripts\python.exe")) {
     uv venv .venvs\tts-indicf5 --python 3.12

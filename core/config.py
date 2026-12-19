@@ -29,19 +29,9 @@ def load_gestures_config() -> dict[str, Any]:
     return load_yaml(GESTURES_PATH)
 
 
-def get_hf_token() -> str | None:
-    """Return HF_TOKEN from process env or Windows User Environment without logging it."""
-    tok = os.environ.get("HF_TOKEN")
-    if tok:
-        return tok.strip()
-    if os.name == "nt":
-        try:
-            import winreg
+from core.platform import get_secret
 
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as key:
-                val, _ = winreg.QueryValueEx(key, "HF_TOKEN")
-                if isinstance(val, str) and val.strip():
-                    return val.strip()
-        except OSError:
-            pass
-    return None
+
+def get_hf_token() -> str | None:
+    """Return HF_TOKEN from env, Secret Service keyring, or Windows User Env without logging it."""
+    return get_secret("HF_TOKEN", env_var="HF_TOKEN", check_windows_registry=True)

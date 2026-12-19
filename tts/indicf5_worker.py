@@ -47,12 +47,13 @@ def _ensure_hf_token() -> None:
         tok = get_hf_token()
         if tok:
             os.environ["HF_TOKEN"] = tok
-    local_ff = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "FFmpeg"
-    if local_ff.exists():
-        for exe in local_ff.rglob("ffmpeg.exe"):
-            if str(exe.parent) not in os.environ.get("PATH", ""):
-                os.environ["PATH"] = f"{exe.parent};{os.environ.get('PATH', '')}"
-            break
+    if sys.platform == "win32":
+        local_ff = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "FFmpeg"
+        if local_ff.exists():
+            for exe in local_ff.rglob("ffmpeg.exe"):
+                if str(exe.parent) not in os.environ.get("PATH", ""):
+                    os.environ["PATH"] = f"{exe.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+                break
 
 
 def _patch_torchaudio_load() -> None:

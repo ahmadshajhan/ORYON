@@ -105,8 +105,8 @@ class TTSRouter:
                     first_chunk_ms = (time.perf_counter() - t0) * 1000.0
                 await self.play_wav_bytes(wav_bytes, cancel_gen)
             except Exception as exc:
-                # Non-blocking fallback to Windows SAPI if voice workers aren't booted yet
-                await self._windows_sapi_fallback(seg_text)
+                # Non-blocking fallback if voice workers aren't booted yet
+                await self._offline_tts_fallback(seg_text)
                 if first_chunk_ms == 0.0:
                     first_chunk_ms = (time.perf_counter() - t0) * 1000.0
                 await self.state.broadcast("tts_fallback", {"error": str(exc)})
@@ -116,12 +116,28 @@ class TTSRouter:
         return first_chunk_ms
 
     @staticmethod
-    async def _windows_sapi_fallback(text: str) -> None:
+    async def _offline_tts_fallback(text: str) -> None:
+        import shutil
+        import sys
+
         safe = text.replace('"', " ").replace("'", " ")
-        cmd = f'Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak("{safe}")'
-        proc = await asyncio.create_subprocess_exec(
-            "powershell", "-NoProfile", "-Command", cmd,
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
-        )
-        await proc.wait()
+        if sys.platform == "win32":
+            cmd = f'Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak("{safe}")'
+            proc = await asyncio.create_subprocess_exec(
+                "powershell", "-NoProfile", "-Command", cmd,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            await proc.wait()
+            return
+        for tool in ("spd-say", "espeak-ng", "espeak"):
+            exe = shutil.which(tool)
+            if exe:
+                args = [exe, safe] if tool != "spd-say" else [exe, "--wait", safe]
+                proc = await asyncio.create_subprocess_exec(
+                    *args,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL,
+                )
+                await proc.wait()
+                return

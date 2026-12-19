@@ -20,6 +20,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from core.config import load_config  # noqa: E402
 from core.memory import OryonMemory  # noqa: E402
+from core.platform import find_binary  # noqa: E402
 from core.state import OryonStateMachine  # noqa: E402
 from llm.client import OryonLLMClient  # noqa: E402
 from tools.builtin_tools import register_all_tools  # noqa: E402
@@ -27,9 +28,7 @@ from tools.registry import ToolRegistry  # noqa: E402
 
 
 def _ollama_exe() -> str:
-    return shutil.which("ollama") or str(
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
-    )
+    return find_binary("ollama") or "ollama"
 
 
 def _gpu_vram_mb() -> float:

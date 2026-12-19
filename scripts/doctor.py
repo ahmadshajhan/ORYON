@@ -15,6 +15,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from core.config import get_hf_token, load_config  # noqa: E402
+from core.platform import find_binary, get_platform_info, is_linux, is_windows  # noqa: E402
 
 
 def _result(label: str, ok: bool, detail: str) -> bool:
@@ -45,8 +46,8 @@ def check_torch_cuda() -> bool:
 
 
 def check_ollama() -> tuple[bool, bool]:
-    ollama_bin = shutil.which("ollama") or str(Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe")
-    if not Path(ollama_bin).exists() and not shutil.which("ollama"):
+    ollama_bin = find_binary("ollama")
+    if not ollama_bin:
         _result("Ollama CLI", False, "ollama binary not found")
         _result("Ollama GPU Load", False, "skipped")
         return False, False
@@ -61,6 +62,43 @@ def check_ollama() -> tuple[bool, bool]:
     return ok_ver, on_gpu
 
 
+def check_linux_platform() -> None:
+    info = get_platform_info()
+    _result(
+        "Platform / Session",
+        True,
+        f"{info.get('distro')} | kernel={info.get('kernel')} | session={info.get('session_type')} | desktop={info.get('desktop')} | audio={info.get('audio_server')}",
+    )
+    if is_linux():
+        nv = subprocess.run(
+            ["nvidia-smi", "--query-gpu=driver_version,name", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if nv.returncode == 0 and nv.stdout.strip():
+            line = nv.stdout.strip().splitlines()[0]
+            ver_str = line.split(",")[0].strip()
+            try:
+                major = int(ver_str.split(".")[0])
+            except ValueError:
+                major = 0
+            ok_drv = major >= 570
+            _result(
+                "NVIDIA Driver (Blackwell)",
+                ok_drv,
+                f"{line} ({'R570+ OK' if ok_drv else 'upgrade to nvidia-driver-580-open for RTX 5050'})",
+            )
+        from audio.hotkeys import detect_hotkey_capability
+
+        hk = detect_hotkey_capability()
+        _result(
+            "Linux Automation / Hotkeys",
+            True,
+            f"evdev_ready={hk.get('evdev_ready')} portal_shortcuts={hk.get('wayland_global_shortcuts_portal')} gio={bool(shutil.which('gio'))} wpctl={bool(shutil.which('wpctl'))}",
+        )
+
+
 def check_http_health(label: str, url: str, headers: dict[str, str] | None = None) -> bool:
     try:
         req = urllib.request.Request(url, headers=headers or {})
@@ -71,13 +109,9 @@ def check_http_health(label: str, url: str, headers: dict[str, str] | None = Non
 
 
 def check_ffmpeg() -> bool:
-    ff = shutil.which("ffmpeg")
+    ff = find_binary("ffmpeg")
     if not ff:
-        local_ff = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "FFmpeg"
-        found = list(local_ff.rglob("ffmpeg.exe")) if local_ff.exists() else []
-        ff = str(found[0]) if found else None
-    if not ff:
-        return _result("FFmpeg", False, "ffmpeg.exe not found on PATH")
+        return _result("FFmpeg", False, "ffmpeg binary not found on PATH")
     out = subprocess.run([ff, "-version"], capture_output=True, text=True, timeout=5)
     first = (out.stdout or "").splitlines()[0] if out.stdout else "ok"
     return _result("FFmpeg", out.returncode == 0, first)
@@ -108,23 +142,30 @@ def check_audio_cam() -> None:
     except Exception as exc:
         _result("Microphone", False, str(exc))
 
-    try:
-        ps = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", "(Get-PnpDevice -Class Camera -Status OK -ErrorAction SilentlyContinue).FriendlyName"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        cams = [line.strip() for line in ps.stdout.splitlines() if line.strip()]
-        _result("Camera", len(cams) > 0, ", ".join(cams) if cams else "none detected")
-    except Exception as exc:
-        _result("Camera", False, str(exc))
+    if is_windows():
+        try:
+            ps = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", "(Get-PnpDevice -Class Camera -Status OK -ErrorAction SilentlyContinue).FriendlyName"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            cams = [line.strip() for line in ps.stdout.splitlines() if line.strip()]
+            _result("Camera", len(cams) > 0, ", ".join(cams) if cams else "none detected")
+        except Exception as exc:
+            _result("Camera", False, str(exc))
+    else:
+        import glob
+
+        devs = sorted(glob.glob("/dev/video*"))
+        _result("Camera", len(devs) > 0, ", ".join(devs) if devs else "no /dev/video* nodes detected")
 
 
 def main() -> int:
     cfg = load_config().get("network", {})
     host = cfg.get("host", "127.0.0.1")
     print("=== ORYON DOCTOR ===")
+    check_linux_platform()
     results = [
         check_torch_cuda(),
         check_ffmpeg(),

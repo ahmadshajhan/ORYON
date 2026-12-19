@@ -1,20 +1,24 @@
-"""Windows installed-app discovery, fuzzy Malayalam/English matching, and window control."""
+"""Cross-platform installed-app discovery (.desktop / Flatpak / Snap on Linux; Start Menu / UWP on Windows) and window control."""
 
 from __future__ import annotations
 
+import configparser
 import difflib
 import json
 import os
+import shlex
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from core.memory import OryonMemory, nfc
+from core.platform import get_platform_info, is_linux, is_windows, open_uri_or_path
 
 
 _APP_CACHE: list[dict[str, str]] | None = None
 
-BUILTIN_LAUNCHERS: dict[str, str] = {
+BUILTIN_LAUNCHERS_WIN: dict[str, str] = {
     "youtube": "https://www.youtube.com",
     "whatsapp": "whatsapp:",
     "chrome": "chrome.exe",
@@ -29,16 +33,83 @@ BUILTIN_LAUNCHERS: dict[str, str] = {
     "vscode": "code",
 }
 
+BUILTIN_LAUNCHERS_LINUX: dict[str, str] = {
+    "youtube": "https://www.youtube.com",
+    "whatsapp": "https://web.whatsapp.com",
+    "chrome": "google-chrome",
+    "chromium": "chromium",
+    "firefox": "firefox",
+    "edge": "microsoft-edge",
+    "notepad": "gnome-text-editor",
+    "calc": "gnome-calculator",
+    "calculator": "gnome-calculator",
+    "files": "nautilus",
+    "explorer": "nautilus",
+    "settings": "gnome-control-center",
+    "terminal": "gnome-terminal",
+    "vscode": "code",
+}
 
-def discover_windows_apps(refresh: bool = False) -> list[dict[str, str]]:
-    """Enumerate Start Menu shortcuts and UWP StartApps via PowerShell."""
-    global _APP_CACHE
-    if _APP_CACHE is not None and not refresh:
-        return _APP_CACHE
 
+def parse_desktop_file(path: Path) -> dict[str, str] | None:
+    """Parse a Freedesktop .desktop file cleanly without failing on localized keys."""
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        cp.read(path, encoding="utf-8")
+    except Exception:
+        return None
+    if not cp.has_section("Desktop Entry"):
+        return None
+    entry = cp["Desktop Entry"]
+    if entry.get("NoDisplay", "false").strip().lower() == "true":
+        return None
+    if entry.get("Hidden", "false").strip().lower() == "true":
+        return None
+    if entry.get("Type", "Application").strip() != "Application":
+        return None
+    name = entry.get("Name", "").strip()
+    exec_line = entry.get("Exec", "").strip()
+    if not name or not exec_line:
+        return None
+    # Strip field codes (%u, %f, %U, %F, %i, %c, %k)
+    cleaned_exec = " ".join(tok for tok in shlex.split(exec_line) if not tok.startswith("%"))
+    return {
+        "name": name,
+        "target": str(path),
+        "desktop_id": path.name,
+        "exec": cleaned_exec,
+        "kind": "desktop",
+    }
+
+
+def _discover_linux_apps() -> list[dict[str, str]]:
     apps: list[dict[str, str]] = []
     seen: set[str] = set()
+    app_dirs = [
+        Path.home() / ".local" / "share" / "applications",
+        Path("/usr/local/share/applications"),
+        Path("/usr/share/applications"),
+        Path.home() / ".local" / "share" / "flatpak" / "exports" / "share" / "applications",
+        Path("/var/lib/flatpak/exports/share/applications"),
+        Path("/var/lib/snapd/desktop/applications"),
+    ]
+    for d in app_dirs:
+        if not d.exists():
+            continue
+        for df in d.rglob("*.desktop"):
+            parsed = parse_desktop_file(df)
+            if not parsed:
+                continue
+            key = parsed["name"].lower()
+            if key not in seen:
+                seen.add(key)
+                apps.append(parsed)
+    return apps
 
+
+def _discover_win_apps() -> list[dict[str, str]]:
+    apps: list[dict[str, str]] = []
+    seen: set[str] = set()
     try:
         ps = subprocess.run(
             ["powershell", "-NoProfile", "-Command", "Get-StartApps | ConvertTo-Json -Compress"],
@@ -71,9 +142,20 @@ def discover_windows_apps(refresh: bool = False) -> list[dict[str, str]]:
             if name and name.lower() not in seen:
                 seen.add(name.lower())
                 apps.append({"name": name, "target": str(lnk), "kind": "lnk"})
-
-    _APP_CACHE = apps
     return apps
+
+
+def discover_desktop_apps(refresh: bool = False) -> list[dict[str, str]]:
+    """Enumerate installed apps cross-platform (Start Menu/UWP on Windows; .desktop/Flatpak/Snap on Linux)."""
+    global _APP_CACHE
+    if _APP_CACHE is not None and not refresh:
+        return _APP_CACHE
+    _APP_CACHE = _discover_win_apps() if is_windows() else _discover_linux_apps()
+    return _APP_CACHE
+
+
+# Backward-compatible alias for Phase 1 callers
+discover_windows_apps = discover_desktop_apps
 
 
 def resolve_app_target(query: str, memory: OryonMemory) -> dict[str, Any]:
@@ -84,10 +166,11 @@ def resolve_app_target(query: str, memory: OryonMemory) -> dict[str, Any]:
             q = alias_row["target"].lower()
             break
 
-    if q in BUILTIN_LAUNCHERS:
-        return {"name": q, "target": BUILTIN_LAUNCHERS[q], "kind": "builtin"}
+    builtins = BUILTIN_LAUNCHERS_WIN if is_windows() else BUILTIN_LAUNCHERS_LINUX
+    if q in builtins:
+        return {"name": q, "target": builtins[q], "kind": "builtin"}
 
-    apps = discover_windows_apps()
+    apps = discover_desktop_apps()
     names = [a["name"] for a in apps]
     lower_map = {a["name"].lower(): a for a in apps}
 
@@ -108,45 +191,126 @@ def resolve_app_target(query: str, memory: OryonMemory) -> dict[str, Any]:
         for r in memory.list_aliases("app"):
             if r["alias"] == alias_hits[0]:
                 t = r["target"].lower()
-                if t in BUILTIN_LAUNCHERS:
-                    return {"name": t, "target": BUILTIN_LAUNCHERS[t], "kind": "builtin"}
+                if t in builtins:
+                    return {"name": t, "target": builtins[t], "kind": "builtin"}
                 if t in lower_map:
                     return lower_map[t]
 
     return {"name": query, "target": query, "kind": "raw"}
 
 
-def launch_target(target: str) -> None:
-    if target.startswith(("http://", "https://", "whatsapp:", "ms-settings:", "shell:")):
-        os.startfile(target)
-        return
-    try:
-        os.startfile(target)
-    except OSError:
-        subprocess.Popen(["cmd", "/c", "start", "", target], shell=False)
+def launch_target(target: str) -> dict[str, Any]:
+    """Launch a resolved app, desktop entry, binary, or URI cross-platform and report truthful status."""
+    if is_windows():
+        res = open_uri_or_path(target)
+        if res.get("status") != "done":
+            try:
+                subprocess.Popen(["cmd", "/c", "start", "", target], shell=False)
+                return {"status": "unverified", "target": target, "backend": "cmd_start"}
+            except Exception as exc:
+                return {"status": "failed", "target": target, "error": str(exc)}
+        return res
+
+    # Linux path
+    if target.startswith(("http://", "https://", "mailto:", "file://")):
+        return open_uri_or_path(target)
+
+    if target.endswith(".desktop") and Path(target).exists():
+        if shutil.which("gio"):
+            proc = subprocess.Popen(["gio", "launch", target], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
+            try:
+                rc = proc.wait(timeout=0.7)
+                return {"status": "done" if rc == 0 else "failed", "target": target, "backend": "gio_launch"}
+            except subprocess.TimeoutExpired:
+                return {"status": "unverified", "target": target, "backend": "gio_launch"}
+        if shutil.which("gtk-launch"):
+            proc = subprocess.Popen(["gtk-launch", Path(target).name], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
+            try:
+                rc = proc.wait(timeout=0.7)
+                return {"status": "done" if rc == 0 else "failed", "target": target, "backend": "gtk-launch"}
+            except subprocess.TimeoutExpired:
+                return {"status": "unverified", "target": target, "backend": "gtk-launch"}
+
+    exe = shutil.which(target)
+    if exe:
+        try:
+            proc = subprocess.Popen([exe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return {"status": "done" if proc.poll() is None else "failed", "target": target, "pid": proc.pid, "backend": "exec"}
+        except Exception as exc:
+            return {"status": "failed", "target": target, "error": str(exc)}
+
+    if shutil.which("gtk-launch") and not os.path.sep in target:
+        try:
+            proc = subprocess.Popen(["gtk-launch", target], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
+            rc = proc.wait(timeout=0.8)
+            if rc == 0:
+                return {"status": "done", "target": target, "backend": "gtk-launch"}
+        except subprocess.TimeoutExpired:
+            return {"status": "unverified", "target": target, "backend": "gtk-launch"}
+        except Exception:
+            pass
+
+    return open_uri_or_path(target)
 
 
 def _is_oryon_hud_title(title: str) -> bool:
     t = title.lower()
-    return "oryon hud" in t or "oryon —" in t
+    return "oryon hud" in t or "oryon —" in t or "oryon core" in t
 
 
 def focus_window_by_title(title_query: str) -> dict[str, Any]:
-    try:
-        from pywinauto import Desktop
+    """Focus a non-HUD window on Windows or Linux X11; report honest status on Wayland."""
+    if is_windows():
+        try:
+            from pywinauto import Desktop
 
-        windows = Desktop(backend="uia").windows()
-        q = title_query.lower().strip()
-        for w in windows:
-            title = w.window_text() or ""
-            if _is_oryon_hud_title(title):
-                continue
-            if q in title.lower():
-                w.set_focus()
-                return {"focused": title}
-        return {"error": f"No matching non-HUD window found for '{title_query}'"}
-    except Exception as exc:
-        return {"error": str(exc)}
+            windows = Desktop(backend="uia").windows()
+            q = title_query.lower().strip()
+            for w in windows:
+                title = w.window_text() or ""
+                if _is_oryon_hud_title(title):
+                    continue
+                if q in title.lower():
+                    w.set_focus()
+                    return {"status": "done", "focused": title}
+            return {"status": "failed", "error": f"No matching non-HUD window found for '{title_query}'"}
+        except Exception as exc:
+            return {"status": "failed", "error": str(exc)}
+
+    info = get_platform_info()
+    sess = info.get("session_type", "unknown")
+    if sess == "x11":
+        if shutil.which("wmctrl"):
+            r = subprocess.run(["wmctrl", "-a", title_query], capture_output=True, text=True, timeout=4)
+            if r.returncode == 0:
+                if shutil.which("xdotool"):
+                    chk = subprocess.run(["xdotool", "getactivewindow", "getwindowname"], capture_output=True, text=True, timeout=2)
+                    active = chk.stdout.strip()
+                    status = "done" if title_query.lower() in active.lower() else "unverified"
+                    return {"status": status, "focused": active or title_query, "backend": "wmctrl"}
+                return {"status": "unverified", "focused": title_query, "backend": "wmctrl"}
+        if shutil.which("xdotool"):
+            r = subprocess.run(
+                ["xdotool", "search", "--name", title_query, "windowactivate"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+            )
+            if r.returncode == 0:
+                return {"status": "done", "focused": title_query, "backend": "xdotool"}
+        return {"status": "failed", "session": "x11", "error": f"Window '{title_query}' not found or wmctrl/xdotool not installed."}
+
+    # Wayland compositor restriction (e.g., Ubuntu GNOME Wayland)
+    return {
+        "status": "unverified",
+        "session": sess,
+        "desktop": info.get("desktop"),
+        "error": (
+            f"{info.get('desktop', 'Wayland')} ({sess}) restricts cross-window focus from external apps. "
+            "Use GNOME Overview (Super key), grant compositor Window Calls/RemoteDesktop permission, "
+            "or switch to an X11 session at login for full window automation."
+        ),
+    }
 
 
 def close_app_by_name(app_name: str) -> dict[str, Any]:
@@ -154,7 +318,7 @@ def close_app_by_name(app_name: str) -> dict[str, Any]:
 
     q = app_name.lower().strip()
     if "oryon" in q:
-        return {"error": "Refusing to close ORYON itself."}
+        return {"status": "failed", "error": "Refusing to close ORYON itself."}
     closed: list[str] = []
     for proc in psutil.process_iter(["pid", "name"]):
         try:
@@ -164,51 +328,83 @@ def close_app_by_name(app_name: str) -> dict[str, Any]:
                 closed.append(f"{proc.info['name']}({proc.info['pid']})")
         except Exception:
             pass
-    return {"closed": closed, "count": len(closed)}
+    return {"status": "done" if closed else "failed", "closed": closed, "count": len(closed)}
 
 
 def apply_window_layout(title_query: str, layout: str) -> dict[str, Any]:
     """Arrange a non-HUD window: left | right | maximize | minimize | restore."""
-    try:
-        import win32con
-        import win32gui
-        import ctypes
+    if is_windows():
+        try:
+            import win32con
+            import win32gui
+            import ctypes
 
-        user32 = ctypes.windll.user32
-        sw = user32.GetSystemMetrics(0)
-        sh = user32.GetSystemMetrics(1)
-        q = title_query.lower().strip()
-        matched: list[int] = []
+            user32 = ctypes.windll.user32
+            sw = user32.GetSystemMetrics(0)
+            sh = user32.GetSystemMetrics(1)
+            q = title_query.lower().strip()
+            matched: list[int] = []
 
-        def enum_cb(hwnd: int, _: Any) -> None:
-            if not win32gui.IsWindowVisible(hwnd):
-                return
-            title = win32gui.GetWindowText(hwnd) or ""
-            if _is_oryon_hud_title(title):
-                return
-            if q in title.lower():
-                matched.append(hwnd)
+            def enum_cb(hwnd: int, _: Any) -> None:
+                if not win32gui.IsWindowVisible(hwnd):
+                    return
+                title = win32gui.GetWindowText(hwnd) or ""
+                if _is_oryon_hud_title(title):
+                    return
+                if q in title.lower():
+                    matched.append(hwnd)
 
-        win32gui.EnumWindows(enum_cb, None)
-        if not matched:
-            return {"error": f"Window '{title_query}' not found."}
+            win32gui.EnumWindows(enum_cb, None)
+            if not matched:
+                return {"status": "failed", "error": f"Window '{title_query}' not found."}
 
-        hwnd = matched[0]
-        mode = layout.lower().strip()
+            hwnd = matched[0]
+            mode = layout.lower().strip()
+            if mode == "maximize":
+                win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
+            elif mode == "minimize":
+                win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
+            elif mode == "restore":
+                win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+            elif mode == "left":
+                win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+                win32gui.MoveWindow(hwnd, 0, 0, sw // 2, sh - 48, True)
+            elif mode == "right":
+                win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+                win32gui.MoveWindow(hwnd, sw // 2, 0, sw // 2, sh - 48, True)
+            else:
+                return {"status": "failed", "error": f"Unsupported layout: {layout}"}
+            return {"status": "done", "window": win32gui.GetWindowText(hwnd), "layout": mode}
+        except Exception as exc:
+            return {"status": "failed", "error": str(exc)}
+
+    info = get_platform_info()
+    sess = info.get("session_type", "unknown")
+    mode = layout.lower().strip()
+    if sess == "x11" and shutil.which("wmctrl"):
         if mode == "maximize":
-            win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
-        elif mode == "minimize":
-            win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
+            r = subprocess.run(["wmctrl", "-r", title_query, "-b", "add,maximized_vert,maximized_horz"], capture_output=True, text=True, timeout=4)
         elif mode == "restore":
-            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-        elif mode == "left":
-            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-            win32gui.MoveWindow(hwnd, 0, 0, sw // 2, sh - 48, True)
-        elif mode == "right":
-            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-            win32gui.MoveWindow(hwnd, sw // 2, 0, sw // 2, sh - 48, True)
+            r = subprocess.run(["wmctrl", "-r", title_query, "-b", "remove,maximized_vert,maximized_horz"], capture_output=True, text=True, timeout=4)
+        elif mode in ("left", "right") and shutil.which("xdotool"):
+            geom = subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True, text=True, timeout=2)
+            parts = geom.stdout.strip().split()
+            sw, sh = (int(parts[0]), int(parts[1])) if len(parts) == 2 else (1920, 1080)
+            x = 0 if mode == "left" else sw // 2
+            subprocess.run(["wmctrl", "-r", title_query, "-b", "remove,maximized_vert,maximized_horz"], capture_output=True, timeout=2)
+            r = subprocess.run(["wmctrl", "-r", title_query, "-e", f"0,{x},0,{sw // 2},{sh - 48}"], capture_output=True, text=True, timeout=4)
+        elif mode == "minimize" and shutil.which("xdotool"):
+            r = subprocess.run(["xdotool", "search", "--name", title_query, "windowminimize"], capture_output=True, text=True, timeout=4)
         else:
-            return {"error": f"Unsupported layout: {layout}"}
-        return {"window": win32gui.GetWindowText(hwnd), "layout": mode}
-    except Exception as exc:
-        return {"error": str(exc)}
+            return {"status": "failed", "session": "x11", "error": f"Unsupported layout '{layout}' or missing xdotool."}
+        return {"status": "done" if r.returncode == 0 else "failed", "window": title_query, "layout": mode, "backend": "wmctrl"}
+
+    return {
+        "status": "unverified",
+        "session": sess,
+        "desktop": info.get("desktop"),
+        "error": (
+            f"Wayland session ({info.get('desktop')}) does not allow arbitrary external window tiling without compositor permission. "
+            "Switch to X11 session at login if full window tiling via voice is required."
+        ),
+    }
