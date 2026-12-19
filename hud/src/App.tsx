@@ -22,6 +22,13 @@ import { EarthHologramScene } from "./scenes/EarthHologramScene";
 import { SolarSystemScene } from "./scenes/SolarSystemScene";
 import { ModelLabScene } from "./scenes/ModelLabScene";
 import { MathLabScene } from "./scenes/MathLabScene";
+import { NeuralLabScene, type SelectedNeuralEntity } from "./scenes/NeuralLabScene";
+import { NeuralLabPanel } from "./components/NeuralLabPanel";
+import { MailFlowScene, type MailFlowState } from "./scenes/MailFlowScene";
+import { MailFlowPanel } from "./components/MailFlowPanel";
+import type { DatasetId } from "./neural/datasets";
+import type { ActivationType, SerializedNetwork } from "./neural/mlpEngine";
+import type { NeuralSnapshot, WorkerRequest } from "./neural/neuralWorker";
 import { WarmEffects } from "./components/WarmEffects";
 import {
   DebugOverlay,
@@ -40,7 +47,7 @@ import {
 } from "./components/Overlays";
 import { playUiSound } from "./utils/uiSounds";
 
-const SCENES: HudScene[] = ["core", "earth", "solar", "model", "math", "telemetry", "harness", "alerts"];
+const SCENES: HudScene[] = ["core", "earth", "solar", "model", "math", "neural", "mail", "telemetry", "harness", "alerts"];
 
 function CameraRig({
   yaw,
@@ -132,6 +139,24 @@ export function App() {
   const [gesturesOn, setGesturesOn] = useState(false);
   const [airDrawOn, setAirDrawOn] = useState(false);
   const [glbUrl, setGlbUrl] = useState<string | null>(null);
+  const [neuralSnap, setNeuralSnap] = useState<NeuralSnapshot | null>(null);
+  const [lossHistory, setLossHistory] = useState<number[]>([]);
+  const [neuralSelected, setNeuralSelected] = useState<SelectedNeuralEntity | null>(null);
+  const [showGradients, setShowGradients] = useState(false);
+  const [connectMode, setConnectMode] = useState(false);
+  const [flyMode, setFlyMode] = useState(false);
+  const [clusterZoom, setClusterZoom] = useState(true);
+  const [gradCheckText, setGradCheckText] = useState("");
+  const [benchText, setBenchText] = useState("");
+  const [explainText, setExplainText] = useState("");
+  const [digitProbs, setDigitProbs] = useState<number[] | null>(null);
+  const [mailState, setMailState] = useState<MailFlowState | null>(null);
+  const [selectedMailStage, setSelectedMailStage] = useState("");
+  const [rewireDraft, setRewireDraft] = useState<{ category: string; currentLevel: string } | null>(null);
+  const neuralWorkerRef = useRef<Worker | null>(null);
+  const pendingExportActionRef = useRef<"json" | "py" | null>(null);
+  const sceneRef = useRef<HudScene>("core");
+  const tier2Ref = useRef<Tier2Confirm | null>(null);
   const [gestureStatus, setGestureStatus] = useState<GestureTelemetry>({
     active: false,
     hands: 0,
@@ -168,6 +193,91 @@ export function App() {
     if (gpuUtil >= 55 || vramPct >= 82) return "BALANCED";
     return "HIGH";
   }, [reduceMotion, hudConfig.performance_governor, telemetry]);
+
+  useEffect(() => {
+    sceneRef.current = scene;
+  }, [scene]);
+
+  useEffect(() => {
+    tier2Ref.current = tier2;
+  }, [tier2]);
+
+  const ensureNeuralWorker = useCallback(() => {
+    if (neuralWorkerRef.current) return neuralWorkerRef.current;
+    const worker = new Worker(new URL("./neural/neuralWorker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (ev) => {
+      const msg = ev.data;
+      if (msg.type === "snapshot") {
+        const snap = msg.snapshot as NeuralSnapshot;
+        setNeuralSnap(snap);
+        if (snap.stepCount === 0) {
+          setLossHistory([]);
+        } else {
+          setLossHistory((prev) => [...prev.slice(-119), snap.metrics.loss]);
+        }
+      } else if (msg.type === "grad_check_result") {
+        const r = msg.report;
+        setGradCheckText(
+          `GRAD CHECK ${r.passed ? "PASS" : "WARN"} | maxRel=${Number(r.maxRelError).toExponential(2)} | weights=${r.checkedWeights} biases=${r.checkedBiases}`
+        );
+      } else if (msg.type === "benchmark_5k_result") {
+        setBenchText(
+          `5K BENCH: ${msg.nodes} neurons, ${msg.edges} edges | step=${msg.stepMs} ms | loss=${Number(msg.loss).toFixed(4)}`
+        );
+      } else if (msg.type === "predict_probe_result") {
+        setDigitProbs(msg.output as number[]);
+      } else if (msg.type === "export_json_result") {
+        const netData = msg.data as SerializedNetwork;
+        const mode = pendingExportActionRef.current;
+        pendingExportActionRef.current = null;
+        if (mode === "py") {
+          fetch("/api/neural/export", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ network: netData, datasetId: neuralSnap?.datasetId ?? "xor" }),
+          })
+            .then((r) => r.text())
+            .then((pyCode) => {
+              const blob = new Blob([pyCode], { type: "text/x-python" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = "oryon_neural_model.py";
+              a.click();
+            })
+            .catch(() => {});
+        } else {
+          const blob = new Blob([JSON.stringify(netData, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "oryon_neural_model.json";
+          a.click();
+        }
+      }
+    };
+    worker.postMessage({ type: "init", datasetId: "xor" } satisfies WorkerRequest);
+    neuralWorkerRef.current = worker;
+    return worker;
+  }, [neuralSnap?.datasetId]);
+
+  const dispatchNeuralCmd = useCallback(
+    (cmd: WorkerRequest) => {
+      const w = ensureNeuralWorker();
+      w.postMessage(cmd);
+    },
+    [ensureNeuralWorker]
+  );
+
+  const refreshMailState = useCallback(() => {
+    fetch("/api/mail/status")
+      .then((r) => r.json())
+      .then((d) => setMailState((prev) => ({ ...(prev ?? {}), ...d })))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (scene === "neural") ensureNeuralWorker();
+    if (scene === "mail") refreshMailState();
+  }, [scene, ensureNeuralWorker, refreshMailState]);
 
   // Sync CSS variables to active theme & reduce-motion preference
   useEffect(() => {
@@ -274,6 +384,22 @@ export function App() {
             setMathData(msg);
             setScene("math");
             break;
+          case "neural_action": {
+            const w = ensureNeuralWorker();
+            setScene("neural");
+            if (msg.dataset) w.postMessage({ type: "set_dataset", datasetId: msg.dataset as DatasetId });
+            if (msg.activation) w.postMessage({ type: "set_params", params: { activation: msg.activation as ActivationType["valueOf"] extends never ? never : "tanh" | "relu" | "leaky_relu" | "sigmoid" } });
+            if (msg.learning_rate && Number(msg.learning_rate) > 0) w.postMessage({ type: "set_params", params: { learningRate: Number(msg.learning_rate) } });
+            if (msg.action === "add_layer") w.postMessage({ type: "add_layer", size: Number(msg.layer_size) || 8 });
+            if (msg.action === "remove_layer") w.postMessage({ type: "remove_layer" });
+            if (msg.action === "play") w.postMessage({ type: "set_running", running: true });
+            if (msg.action === "pause") w.postMessage({ type: "set_running", running: false });
+            if (msg.action === "step") w.postMessage({ type: "step", steps: 1 });
+            if (msg.action === "reset") w.postMessage({ type: "reset" });
+            if (msg.action === "toggle_gradients") setShowGradients((v) => !v);
+            if (msg.action === "benchmark") w.postMessage({ type: "benchmark_5k" });
+            break;
+          }
           case "alert":
             setAlerts((prev) => [
               { id: `${Date.now()}-${Math.random()}`, level: msg.level ?? "info", title: msg.title, message: msg.message, ts: Date.now() },
@@ -288,6 +414,13 @@ export function App() {
             break;
           case "mail_auto_cancelled":
             setAutoSendBanner(null);
+            break;
+          case "mail_stage":
+            setMailState((prev) => (prev ? { ...prev, activeStage: String(msg.stage ?? "") } : prev));
+            if (sceneRef.current === "mail") refreshMailState();
+            break;
+          case "mail_rules_updated":
+            refreshMailState();
             break;
           case "stop_speech":
           case "kill_switch":
@@ -397,8 +530,20 @@ export function App() {
         });
       },
       onTogglePanels: () => setPanelsVisible((v) => !v),
-      onEmergencyStop: () => sendWs({ type: "emergency_stop" }),
+      onEmergencyStop: () => {
+        if (sceneRef.current === "neural" && neuralWorkerRef.current) {
+          neuralWorkerRef.current.postMessage({ type: "set_running", running: false });
+        }
+        sendWs({ type: "emergency_stop" });
+      },
       onConfirmTier2: () => {
+        if (!tier2Ref.current && sceneRef.current === "neural" && neuralWorkerRef.current) {
+          setNeuralSnap((cur) => {
+            neuralWorkerRef.current?.postMessage({ type: "set_running", running: !(cur?.running ?? false) });
+            return cur;
+          });
+          return;
+        }
         sendWs({ type: "confirm_latest", approved: true });
         setTier2(null);
       },
@@ -553,6 +698,33 @@ export function App() {
             <ModelLabScene palette={palette} glbUrl={glbUrl} />
           ) : scene === "math" ? (
             <MathLabScene palette={palette} mathData={mathData} />
+          ) : scene === "neural" ? (
+            <NeuralLabScene
+              palette={palette}
+              snapshot={neuralSnap}
+              showGradients={showGradients}
+              connectMode={connectMode}
+              flyMode={flyMode}
+              clusterZoom={clusterZoom}
+              reduceMotion={reduceMotion}
+              selected={neuralSelected}
+              onSelect={setNeuralSelected}
+              onConnectPair={(srcGlobal, dstGlobal) =>
+                dispatchNeuralCmd({ type: "toggle_edge", srcGlobal, dstGlobal })
+              }
+              onSetWeight={(edgeIndex, weight, recordUndo) =>
+                dispatchNeuralCmd({ type: "set_weight", edgeIndex, weight, recordUndo })
+              }
+            />
+          ) : scene === "mail" ? (
+            <MailFlowScene
+              palette={palette}
+              mailState={mailState}
+              privacyScreen={privacyScreen}
+              reduceMotion={reduceMotion}
+              onSelectCategoryRewire={(category, currentLevel) => setRewireDraft({ category, currentLevel })}
+              onSelectStageNode={setSelectedMailStage}
+            />
           ) : (
             <CoreReactorScene palette={palette} audioLevel={audioLevel} assistantState={assistantState} />
           )}
@@ -623,22 +795,121 @@ export function App() {
             />
           </div>
           <div style={{ pointerEvents: "auto", display: "flex", minHeight: 0 }}>
-            <RightVaultPanel
-              palette={palette}
-              scene={scene}
-              telemetry={telemetry}
-              timings={timings}
-              alerts={alerts}
-              privacyScreen={privacyScreen}
-              onRunCompare={async (prompt) => {
-                const res = await fetch("/api/harness/compare", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ prompt }),
-                });
-                return res.json();
-              }}
-            />
+            {scene === "neural" ? (
+              <aside
+                className="hud-panel hud-bracket hud-side-panel"
+                style={{
+                  width: "clamp(260px, 25vw, 340px)",
+                  minWidth: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  padding: 12,
+                  gap: 10,
+                  zIndex: 15,
+                  overflowY: "auto",
+                }}
+              >
+                <NeuralLabPanel
+                  palette={palette}
+                  snapshot={neuralSnap}
+                  lossHistory={lossHistory}
+                  selected={neuralSelected}
+                  showGradients={showGradients}
+                  onToggleGradients={() => setShowGradients((v) => !v)}
+                  connectMode={connectMode}
+                  onToggleConnectMode={() => setConnectMode((v) => !v)}
+                  flyMode={flyMode}
+                  onToggleFlyMode={() => setFlyMode((v) => !v)}
+                  clusterZoom={clusterZoom}
+                  onToggleClusterZoom={() => setClusterZoom((v) => !v)}
+                  gradCheckText={gradCheckText}
+                  benchText={benchText}
+                  explainText={explainText}
+                  digitProbs={digitProbs}
+                  privacyScreen={privacyScreen}
+                  onWorkerCmd={dispatchNeuralCmd}
+                  onRunExplain={() => {
+                    if (!neuralSnap) return;
+                    setExplainText("Analyzing exact network telemetry...");
+                    fetch("/api/neural/explain", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        language,
+                        metrics: {
+                          ...neuralSnap.metrics,
+                          layers: neuralSnap.layers,
+                          learningRate: neuralSnap.params.learningRate,
+                          activation: neuralSnap.params.activation,
+                          outputActivation: neuralSnap.params.outputActivation,
+                          optimizer: neuralSnap.params.optimizer,
+                          lossFn: neuralSnap.params.loss,
+                          datasetId: neuralSnap.datasetId,
+                        },
+                      }),
+                    })
+                      .then((r) => r.json())
+                      .then((d) => setExplainText(String(d.explanation ?? "")))
+                      .catch(() => setExplainText("Explain service unavailable."));
+                  }}
+                  onExportPython={() => {
+                    pendingExportActionRef.current = "py";
+                    dispatchNeuralCmd({ type: "export_json" });
+                  }}
+                  onDownloadJson={() => {
+                    pendingExportActionRef.current = "json";
+                    dispatchNeuralCmd({ type: "export_json" });
+                  }}
+                  onPredictDigitVec={(vec) => dispatchNeuralCmd({ type: "predict_probe", input: vec })}
+                />
+              </aside>
+            ) : scene === "mail" ? (
+              <aside
+                className="hud-panel hud-bracket hud-side-panel"
+                style={{
+                  width: "clamp(260px, 25vw, 340px)",
+                  minWidth: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  padding: 12,
+                  gap: 10,
+                  zIndex: 15,
+                  overflowY: "auto",
+                }}
+              >
+                <MailFlowPanel
+                  palette={palette}
+                  mailState={mailState}
+                  privacyScreen={privacyScreen}
+                  selectedStage={selectedMailStage}
+                  rewireDraft={rewireDraft}
+                  onClearRewire={() => setRewireDraft(null)}
+                  onRefreshMail={refreshMailState}
+                  onOpenTriageInNeuralLab={(net) => {
+                    setScene("neural");
+                    sendWs({ type: "set_scene", scene: "neural" });
+                    dispatchNeuralCmd({ type: "load_json", data: net });
+                  }}
+                />
+              </aside>
+            ) : (
+              <RightVaultPanel
+                palette={palette}
+                scene={scene}
+                telemetry={telemetry}
+                timings={timings}
+                alerts={alerts}
+                privacyScreen={privacyScreen}
+                onRunCompare={async (prompt) => {
+                  const res = await fetch("/api/harness/compare", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ prompt }),
+                  });
+                  return res.json();
+                }}
+              />
+            )}
           </div>
         </div>
       )}

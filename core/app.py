@@ -19,7 +19,7 @@ if str(_ROOT_DIR) not in sys.path:
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from audio.capture import AudioPipeline
@@ -33,9 +33,17 @@ from llm.client import OryonLLMClient
 from mail.oauth import auth_status
 from mail.pipeline import MailPipeline
 from mail.policy import load_mail_rules, save_mail_rules
+from mail.triage_net import TriageNet
 from mail.watcher import GmailHistoryWatcher
+from neural.engine_bridge import (
+    GROUNDED_EXPLAIN_SYSTEM_PROMPT,
+    build_grounded_explain_prompt,
+    generate_pytorch_script,
+    train_python_steps,
+)
 from tools.builtin_tools import register_all_tools
 from tools.mail_tools import register_mail_tools
+from tools.neural_tools import register_neural_tools
 from tools.registry import ToolRegistry
 from tools.system_tools import get_system_telemetry, search_user_files
 from tts.router import TTSRouter
@@ -88,6 +96,9 @@ class OryonRuntime:
         self.llm = OryonLLMClient(self.memory, self.state, self.registry)
         self.mail_pipeline = MailPipeline(self.memory, self.state, self.llm)
         register_mail_tools(self.registry, self.mail_pipeline)
+        register_neural_tools(self.registry, self.state, llm_client=self.llm)
+        saved_triage = json.loads(self.memory.get_mail_kv("triage_weights", "{}") or "{}")
+        self.triage_net = TriageNet(state=saved_triage or None)
         self.mail_watcher = GmailHistoryWatcher(self.memory, self.state, self.mail_pipeline, speak_fn=self.speak_alert)
         self.alerts = ProactiveAlertEngine(self.memory, self.state, speak_fn=self.speak_alert)
         self.audio = AudioPipeline(self.state, on_utterance=self._on_voice_utterance)
@@ -222,6 +233,35 @@ class OryonRuntime:
             elif any(k in low_in for k in ("neural lab", "ന്യൂറൽ ലാബ്")):
                 await self.registry.execute("hud_show", {"scene": "neural", "target": ""})
                 called_tools.add("hud_show")
+        if self.state.cancel_generation == cancel_gen and "neural_command" not in called_tools:
+            low_in = clean_in.lower()
+            m_layer = re.search(r"add (?:a )?hidden layer(?: with)?\s*(\d+|eight|six|four|ten|twelve)?\s*(?:neurons?)?", low_in)
+            word_nums = {"four": 4, "six": 6, "eight": 8, "ten": 10, "twelve": 12}
+            if m_layer:
+                raw_n = (m_layer.group(1) or "8").strip()
+                sz = int(raw_n) if raw_n.isdigit() else word_nums.get(raw_n, 8)
+                await self.registry.execute("neural_command", {"action": "add_layer", "layer_size": sz})
+                called_tools.add("neural_command")
+            elif "train on the spiral" in low_in or "train spiral" in low_in:
+                await self.registry.execute("neural_command", {"action": "play", "dataset": "spiral"})
+                called_tools.add("neural_command")
+            elif "use relu" in low_in:
+                await self.registry.execute("neural_command", {"action": "set_activation", "activation": "relu"})
+                called_tools.add("neural_command")
+            elif "use tanh" in low_in:
+                await self.registry.execute("neural_command", {"action": "set_activation", "activation": "tanh"})
+                called_tools.add("neural_command")
+            elif "use sigmoid" in low_in:
+                await self.registry.execute("neural_command", {"action": "set_activation", "activation": "sigmoid"})
+                called_tools.add("neural_command")
+            elif "show gradients" in low_in or "ഗ്രേഡിയന്" in low_in:
+                await self.registry.execute("neural_command", {"action": "toggle_gradients"})
+                called_tools.add("neural_command")
+        if self.state.cancel_generation == cancel_gen and "mail_check_unread" not in called_tools:
+            low_in = clean_in.lower()
+            if any(k in low_in for k in ("പുതിയ മെയിൽ", "പുതിയ മെയിലുകൾ", "unread email", "check unread mail")):
+                await self.registry.execute("mail_check_unread", {})
+                called_tools.add("mail_check_unread")
         if self.state.cancel_generation == cancel_gen and "hud_privacy" not in called_tools:
             low_in = clean_in.lower()
             if any(k in low_in for k in ("privacy screen", "privacy mode", "പ്രൈവസി")):
@@ -236,6 +276,8 @@ class OryonRuntime:
                     "solar": "സൗരയൂഥം",
                     "core": "കോർ",
                     "math": "ഗണിത ലാബ്",
+                    "neural": "ന്യൂറൽ ലാബ്",
+                    "mail": "മെയിൽ ഫ്ലോ",
                     "telemetry": "ടെലിമെട്രി",
                     "harness": "ഹാർനസ്",
                 }.get(self.state.active_scene, self.state.active_scene)
@@ -453,6 +495,60 @@ def delete_memory() -> dict[str, Any]:
     return {"ok": True}
 
 
+@app.post("/api/neural/export")
+def export_neural_pytorch_script(payload: dict[str, Any]) -> PlainTextResponse:
+    """Export the active Neural Lab DAG MLP as a standalone runnable PyTorch script."""
+    net_json = payload.get("network") or payload
+    dataset_id = str(payload.get("datasetId", "xor"))
+    script = generate_pytorch_script(net_json, dataset_id=dataset_id)
+    return PlainTextResponse(
+        script,
+        media_type="text/x-python",
+        headers={"Content-Disposition": 'attachment; filename="oryon_neural_model.py"'},
+    )
+
+
+@app.post("/api/neural/train_python")
+def train_neural_python_bridge(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run CPU-safe PyTorch training parity steps on serialized Neural Lab weights."""
+    net_json = payload.get("network")
+    inputs = payload.get("inputs") or []
+    targets = payload.get("targets") or []
+    steps = int(payload.get("steps", 10))
+    if not net_json or not inputs or not targets:
+        raise HTTPException(status_code=400, detail="network, inputs, and targets are required")
+    return train_python_steps(net_json, inputs, targets, steps=steps)
+
+
+@app.post("/api/neural/explain")
+async def explain_neural_state(payload: dict[str, Any]) -> dict[str, Any]:
+    """Generate a strictly grounded explanation from exact serialized Neural Lab telemetry."""
+    metrics = payload.get("metrics") or payload
+    language = str(payload.get("language", runtime.state.language_override or "en"))
+    prompt = build_grounded_explain_prompt(metrics, language=language)
+    dev_mode = _is_dev_mode()
+    try:
+        raw = await runtime.llm.complete_isolated_no_tools(GROUNDED_EXPLAIN_SYSTEM_PROMPT, prompt)
+        return {"ok": True, "explanation": sanitize_ui_text(raw.strip(), dev_mode=dev_mode)}
+    except Exception:
+        # Offline grounded deterministic summary built strictly from provided numbers
+        acc_pct = float(metrics.get("accuracy", 0.0)) * 100.0
+        loss_v = float(metrics.get("loss", 0.0))
+        gn = float(metrics.get("gradNorm", 0.0))
+        step_n = int(metrics.get("step", 0))
+        layers = metrics.get("layers", [])
+        grad_note = (
+            "Gradients are near zero, suggesting saturation or convergence."
+            if gn < 0.005
+            else "Gradient magnitude is active and updating parameters."
+        )
+        fallback = (
+            f"At step {step_n} across layers {layers}, loss is {loss_v:.4f} with {acc_pct:.1f}% accuracy "
+            f"and gradient L2 norm {gn:.4f}. {grad_note}"
+        )
+        return {"ok": True, "explanation": sanitize_ui_text(fallback, dev_mode=dev_mode), "offline_fallback": True}
+
+
 @app.get("/api/mail/status")
 def mail_status() -> dict[str, Any]:
     dev_mode = _is_dev_mode()
@@ -505,6 +601,53 @@ async def mail_rewire_rule(payload: dict[str, Any]) -> dict[str, Any]:
 
     # Require Tier 2 confirmation unless confirmed directly via UI modal
     return await _apply() if payload.get("confirmed") else {"requires_confirm": True, "category": category, "level": level}
+
+
+@app.post("/api/mail/triage/train")
+def mail_triage_train(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Train the local advisory Triage Net on owner feedback stored in SQLite/payload."""
+    data = payload or {}
+    examples = data.get("examples")
+    if not examples:
+        raw_fb = runtime.memory.get_mail_kv("triage_examples", "[]")
+        examples = json.loads(raw_fb or "[]")
+        if not examples:
+            # Bootstrap examples cleanly from local defaults so dry training is immediately testable
+            examples = [
+                {
+                    "message": {
+                        "from_addr": "team@company.example",
+                        "subject": "Quick sync tomorrow?",
+                        "body_clean": "Are you free at 10am?",
+                        "auth_results": "pass",
+                    },
+                    "labels": {"meeting_ack": True, "personal": True},
+                },
+                {
+                    "message": {
+                        "from_addr": "digest@news.example",
+                        "subject": "Monthly digest",
+                        "body_clean": "Click to unsubscribe",
+                        "list_unsubscribe": "<mailto:unsub@news.example>",
+                        "auth_results": "pass",
+                    },
+                    "labels": {"newsletter": True},
+                },
+            ]
+    res = runtime.triage_net.train_examples(examples, epochs=int(data.get("epochs", 12)))
+    runtime.memory.set_mail_kv("triage_weights", json.dumps(runtime.triage_net.to_state_dict()))
+    return res
+
+
+@app.post("/api/mail/triage/predict")
+def mail_triage_predict(payload: dict[str, Any]) -> dict[str, Any]:
+    return runtime.triage_net.predict(payload)
+
+
+@app.get("/api/mail/triage/export_neural")
+def mail_triage_export_neural() -> dict[str, Any]:
+    """Export Triage Net weights in Neural Lab JSON schema for live 3D inspection."""
+    return runtime.triage_net.to_neural_lab_json()
 
 
 @app.websocket("/ws")
