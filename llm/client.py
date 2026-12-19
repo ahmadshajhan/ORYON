@@ -202,3 +202,27 @@ class OryonLLMClient:
             resp.raise_for_status()
             data = resp.json()
             return nfc((data.get("message") or {}).get("content", ""))
+
+    async def complete_isolated_no_tools(self, system_prompt: str, user_prompt: str, model_override: str | None = None) -> str:
+        """Isolated single-shot LLM call with ZERO tools for untrusted email summarization/drafting."""
+        cfg = self._cfg()
+        llm_cfg = cfg.get("llm", {})
+        ollama_url = cfg.get("network", {}).get("ollama_url", "http://127.0.0.1:11434").rstrip("/")
+        model = model_override or llm_cfg.get("model", "gemma4:e4b")
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            resp = await client.post(
+                f"{ollama_url}/api/chat",
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": nfc(user_prompt)},
+                    ],
+                    "stream": False,
+                    "think": False,
+                    "options": {"num_ctx": int(llm_cfg.get("num_ctx", 4096)), "temperature": 0.25},
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return nfc((data.get("message") or {}).get("content", ""))

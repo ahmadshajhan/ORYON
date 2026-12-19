@@ -30,7 +30,12 @@ from core.memory import OryonMemory, nfc
 from core.privacy import sanitize_ui_payload, sanitize_ui_text
 from core.state import AssistantState, OryonStateMachine, TurnTimings
 from llm.client import OryonLLMClient
+from mail.oauth import auth_status
+from mail.pipeline import MailPipeline
+from mail.policy import load_mail_rules, save_mail_rules
+from mail.watcher import GmailHistoryWatcher
 from tools.builtin_tools import register_all_tools
+from tools.mail_tools import register_mail_tools
 from tools.registry import ToolRegistry
 from tools.system_tools import get_system_telemetry, search_user_files
 from tts.router import TTSRouter
@@ -81,6 +86,9 @@ class OryonRuntime:
         self.tts = TTSRouter(self.state)
         register_all_tools(self.registry, self.memory, self.state, speak_callback=self.speak_alert)
         self.llm = OryonLLMClient(self.memory, self.state, self.registry)
+        self.mail_pipeline = MailPipeline(self.memory, self.state, self.llm)
+        register_mail_tools(self.registry, self.mail_pipeline)
+        self.mail_watcher = GmailHistoryWatcher(self.memory, self.state, self.mail_pipeline, speak_fn=self.speak_alert)
         self.alerts = ProactiveAlertEngine(self.memory, self.state, speak_fn=self.speak_alert)
         self.audio = AudioPipeline(self.state, on_utterance=self._on_voice_utterance)
         self.session_id = uuid.uuid4().hex[:10]
@@ -208,6 +216,12 @@ class OryonRuntime:
                 tgt = "Saturn" if ("saturn" in low_in or "ശനി" in low_in) else ""
                 await self.registry.execute("hud_show", {"scene": "solar", "target": tgt})
                 called_tools.add("hud_show")
+            elif any(k in low_in for k in ("mail flow", "മെയിൽ ഫ്ലോ")):
+                await self.registry.execute("hud_show", {"scene": "mail", "target": ""})
+                called_tools.add("hud_show")
+            elif any(k in low_in for k in ("neural lab", "ന്യൂറൽ ലാബ്")):
+                await self.registry.execute("hud_show", {"scene": "neural", "target": ""})
+                called_tools.add("hud_show")
         if self.state.cancel_generation == cancel_gen and "hud_privacy" not in called_tools:
             low_in = clean_in.lower()
             if any(k in low_in for k in ("privacy screen", "privacy mode", "പ്രൈവസി")):
@@ -257,10 +271,12 @@ runtime = OryonRuntime()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     runtime._bg_tasks.append(asyncio.create_task(runtime.alerts.start()))
+    runtime._bg_tasks.append(asyncio.create_task(runtime.mail_watcher.start()))
     if os.environ.get("ORYON_ENABLE_MIC", "0") == "1":
         runtime._bg_tasks.append(asyncio.create_task(runtime.audio.start()))
     yield
     runtime.alerts.stop()
+    runtime.mail_watcher.stop()
     runtime.audio.stop()
     for t in runtime._bg_tasks:
         t.cancel()
@@ -435,6 +451,60 @@ def export_memory() -> dict[str, Any]:
 def delete_memory() -> dict[str, Any]:
     runtime.memory.delete_all()
     return {"ok": True}
+
+
+@app.get("/api/mail/status")
+def mail_status() -> dict[str, Any]:
+    dev_mode = _is_dev_mode()
+    cfg = load_config().get("mail", {})
+    raw = {
+        "auth": auth_status(),
+        "mode": cfg.get("mode", "drafts"),
+        "paused": runtime.mail_pipeline.paused,
+        "needs_reauth": runtime.mail_watcher.needs_reauth,
+        "pending_auto_sends": list(runtime.mail_pipeline.pending_auto_meta.values()),
+        "rules": load_mail_rules(),
+        "events": runtime.memory.list_mail_events(limit=40),
+    }
+    return sanitize_ui_payload(raw, dev_mode=dev_mode)
+
+
+@app.post("/api/mail/poll")
+async def mail_poll_now() -> dict[str, Any]:
+    return await runtime.mail_watcher.poll_once()
+
+
+@app.post("/api/mail/cancel")
+async def mail_cancel_auto(action_id: str | None = None) -> dict[str, Any]:
+    return await runtime.mail_pipeline.cancel_auto_send(action_id)
+
+
+@app.post("/api/mail/pause")
+def mail_set_pause(paused: bool = True) -> dict[str, Any]:
+    runtime.mail_pipeline.paused = paused
+    return {"paused": runtime.mail_pipeline.paused}
+
+
+@app.post("/api/mail/rules/rewire")
+async def mail_rewire_rule(payload: dict[str, Any]) -> dict[str, Any]:
+    """Tier-2 gated update of category autonomy level in mail_rules.yaml."""
+    category = str(payload.get("category", "")).strip().lower()
+    level = str(payload.get("level", "")).strip().upper()
+    if not category or level not in ("L0", "L1", "L2", "L3", "L4"):
+        raise HTTPException(status_code=400, detail="Valid category and autonomy level (L0-L4) required")
+
+    async def _apply() -> dict[str, Any]:
+        rules = load_mail_rules()
+        cats = dict(rules.get("category_levels") or {})
+        old_level = cats.get(category, rules.get("default_level", "L2"))
+        cats[category] = level
+        rules["category_levels"] = cats
+        save_mail_rules(rules)
+        await runtime.state.broadcast("mail_rules_updated", {"category": category, "old_level": old_level, "new_level": level})
+        return {"ok": True, "category": category, "old_level": old_level, "new_level": level}
+
+    # Require Tier 2 confirmation unless confirmed directly via UI modal
+    return await _apply() if payload.get("confirmed") else {"requires_confirm": True, "category": category, "level": level}
 
 
 @app.websocket("/ws")

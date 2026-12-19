@@ -73,7 +73,12 @@ class InMemoryMailBackend:
         q = query.lower().strip()
         hits = []
         for m in self.messages.values():
-            blob = f"{m.get('subject', '')} {m.get('sender', '')} {m.get('body_text', '')} {' '.join(m.get('labels', []))}".lower()
+            hdrs = m.get("headers") or {}
+            blob = (
+                f"{m.get('subject', '')} {hdrs.get('Subject', '')} "
+                f"{m.get('sender', '')} {hdrs.get('From', '')} "
+                f"{m.get('body_text', '')} {m.get('body_html', '')} {' '.join(m.get('labels', []))}"
+            ).lower()
             if not q or q in blob:
                 hits.append(dict(m))
         return hits[:max_results]

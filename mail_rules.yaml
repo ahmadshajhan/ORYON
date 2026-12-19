@@ -1,0 +1,56 @@
+# ORYON Mail Policy & Autonomy Rules
+# Autonomy Levels:
+#   L0 = Ignore (newsletter/bulk)
+#   L1 = Summarize only
+#   L2 = Create Gmail Draft + notify user (DEFAULT for everything)
+#   L3 = Auto-send after cancel window (ONLY allowlisted senders/categories + high confidence + zero forbidden topics)
+#   L4 = Never auto-reply (money, legal, passwords/OTP/codes, medical, unknown first contact)
+
+default_level: L2
+
+category_levels:
+  newsletter: L0
+  automated: L0
+  notification: L1
+  meeting_ack: L2
+  scheduling: L2
+  personal: L2
+  general: L2
+  financial: L4
+  legal: L4
+  security_codes: L4
+  medical: L4
+
+sender_levels: {}
+
+allowlisted_l3_senders: []
+allowlisted_l3_categories:
+  - meeting_ack
+  - scheduling
+
+known_contacts: []
+
+forbidden_topics:
+  - invoice
+  - payment
+  - transfer
+  - bank
+  - money
+  - salary
+  - credit card
+  - upi
+  - court
+  - legal
+  - contract
+  - lawsuit
+  - agreement
+  - otp
+  - password
+  - passcode
+  - verification code
+  - secret
+  - medical
+  - prescription
+  - diagnosis
+  - hospital
+  - patient

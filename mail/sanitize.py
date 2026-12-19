@@ -57,6 +57,8 @@ def strip_html_and_trackers(raw_body: str, max_chars: int = 3500) -> str:
 
 def sanitize_message_payload(msg: dict[str, Any], max_chars: int = 3500) -> dict[str, Any]:
     """Produce a sanitized untrusted mail dict cleanly separated from LLM instructions."""
+    if "body_clean" in msg and "from_addr" in msg:
+        return dict(msg)
     headers = {k.lower(): str(v) for k, v in (msg.get("headers") or {}).items()}
     raw_text = msg.get("body_text") or msg.get("body_html") or msg.get("snippet") or ""
     clean_body = strip_html_and_trackers(str(raw_text), max_chars=max_chars)
