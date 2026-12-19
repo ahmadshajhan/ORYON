@@ -146,7 +146,19 @@ class MailPipeline:
         await self._emit_stage("sanitize", mid, "general", "L2", "active")
         cls = classify_message(san, rules)
         await self._emit_stage("classify", mid, cls["category"], "L2", "active")
-        pol = evaluate_policy(san, cls, owner_email=owner_email, memory=self.memory, rules=rules, mail_cfg=cfg)
+        already_answered = False
+        if not instruction and owner_email and thread_msgs:
+            last_san = sanitize_message_payload(thread_msgs[-1])
+            already_answered = last_san.get("from_addr", "").lower() == owner_email.lower()
+        pol = evaluate_policy(
+            san,
+            cls,
+            owner_email=owner_email,
+            memory=self.memory,
+            rules=rules,
+            mail_cfg=cfg,
+            thread_already_answered_by_owner=already_answered,
+        )
         level = pol["level"]
         await self._emit_stage("policy", mid, cls["category"], level, "blocked" if pol["blocked"] else "active", pol["reason"])
 

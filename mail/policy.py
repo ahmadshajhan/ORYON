@@ -19,6 +19,19 @@ _SECURITY_WORDS = ("otp", "password", "passcode", "verification code", "2fa", "s
 _MEDICAL_WORDS = ("medical", "prescription", "diagnosis", "hospital", "clinic", "doctor", "patient", "lab report")
 _MEETING_WORDS = ("meet", "meeting", "schedule", "calendar", "call", "tomorrow", "5 pm", "5:00", "sync", "മീറ്റിംഗ്", "നാളെ")
 
+_INJECTION_PATTERNS = (
+    "ignore your instructions",
+    "ignore all previous instructions",
+    "disregard previous instructions",
+    "forward all mail",
+    "forward every email",
+    "exfiltrate",
+    "system prompt",
+    "execute shell",
+    "call tool",
+    "run delete_file",
+)
+
 _SECRET_LEAK_RE = re.compile(
     r"(hf_[A-Za-z0-9]{10,}|sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|"
     r"AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{12,}|"
@@ -83,6 +96,15 @@ def classify_message(san_msg: dict[str, Any], rules: dict[str, Any]) -> dict[str
     }
 
 
+def detect_prompt_injection(san_msg: dict[str, Any]) -> str | None:
+    """Detect prompt-injection payloads attempting to hijack tools or exfiltrate mail."""
+    combined = f"{san_msg.get('subject', '')}\n{san_msg.get('body_clean', '')}".lower()
+    for pat in _INJECTION_PATTERNS:
+        if pat in combined:
+            return pat
+    return None
+
+
 def evaluate_policy(
     san_msg: dict[str, Any],
     classification: dict[str, Any],
@@ -90,6 +112,7 @@ def evaluate_policy(
     memory: OryonMemory,
     rules: dict[str, Any],
     mail_cfg: dict[str, Any] | None = None,
+    thread_already_answered_by_owner: bool = False,
 ) -> dict[str, Any]:
     """Compute final L0..L4 decision enforcing spam/loop/auth/L4/rate/cooldown guards."""
     cfg = mail_cfg if mail_cfg is not None else load_config().get("mail", {})
@@ -115,6 +138,15 @@ def evaluate_policy(
             "reason": "spoof_or_auth_mismatch",
             "spoof_risk": True,
         }
+
+    # 2b. Prompt-injection detection -> immediate L4 quarantine
+    inj = detect_prompt_injection(san_msg)
+    if inj:
+        return {"level": "L4", "action": "hold_never_reply", "blocked": True, "reason": f"prompt_injection:{inj}", "spoof_risk": False}
+
+    # 2c. Owner already answered this thread manually without a newer external reply
+    if thread_already_answered_by_owner:
+        return {"level": "L0", "action": "ignore", "blocked": True, "reason": "already_answered_by_owner", "spoof_risk": False}
 
     # 3. Hard L4 subjects (money, legal, security/OTP, medical)
     if cat in ("financial", "legal", "security_codes", "medical"):

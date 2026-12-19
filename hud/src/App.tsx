@@ -105,6 +105,7 @@ export function App() {
   const [inputText, setInputText] = useState("");
   const [mathData, setMathData] = useState<MathPayload | null>(null);
   const [tier2, setTier2] = useState<Tier2Confirm | null>(null);
+  const [autoSendBanner, setAutoSendBanner] = useState<{ action_id: string; recipient: string; subject: string; delay_sec: number } | null>(null);
 
   const [devMode, setDevMode] = useState(false);
   const [hudConfig, setHudConfig] = useState<HudConfig>({
@@ -281,6 +282,12 @@ export function App() {
             break;
           case "tier2_confirm":
             setTier2({ action_id: msg.action_id, tool_name: msg.tool_name, args: msg.args, summary: msg.summary });
+            break;
+          case "mail_auto_window":
+            setAutoSendBanner({ action_id: msg.action_id, recipient: msg.recipient, subject: msg.subject, delay_sec: msg.delay_sec });
+            break;
+          case "mail_auto_cancelled":
+            setAutoSendBanner(null);
             break;
           case "stop_speech":
           case "kill_switch":
@@ -678,6 +685,37 @@ export function App() {
           videoRef={videoRef}
           debugCanvasRef={debugCanvasRef}
         />
+      )}
+
+      {autoSendBanner && (
+        <div
+          className="hud-panel hud-bracket"
+          style={{
+            position: "fixed",
+            bottom: 98,
+            left: "50%",
+            transform: "translateX(-50%)",
+            padding: "8px 14px",
+            zIndex: 45,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            borderColor: palette.secondary,
+          }}
+        >
+          <span className={`font-mono-hud ${privacyScreen ? "privacy-blur" : ""}`} style={{ fontSize: 12 }}>
+            AUTO-SEND ({autoSendBanner.delay_sec}s): {autoSendBanner.recipient} — {autoSendBanner.subject}
+          </span>
+          <button
+            className="hud-btn hud-btn-danger"
+            onClick={() => {
+              fetch(`/api/mail/cancel?action_id=${encodeURIComponent(autoSendBanner.action_id)}`, { method: "POST" }).catch(() => {});
+              setAutoSendBanner(null);
+            }}
+          >
+            CANCEL AUTO-REPLY
+          </button>
+        </div>
       )}
 
       {tier2 && (
