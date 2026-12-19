@@ -30,3 +30,5 @@ This document tracks the licenses and usage restrictions of all models, librarie
 | `klodr/gmail-mcp` | MIT License | Studied scope-gating, attachment path jail, send rate limits; zero code copied |
 | `alexneamtu/gmail-mcp` | MIT License | Studied drafts vs full mode enforcement in code (not scope alone); zero code copied |
 | `harrie-vns/gmail-mcp-server` | Community open-source (GitHub) | Studied confirmation gate requirement for send tools; zero code copied |
+| `tensorflow/playground` | Apache-2.0 | Studied MLP dataset patterns & live decision boundary architecture; original TS engine written from scratch |
+| `MrZoller/neural-viz` / `writerforight/mlp-space-deformation` / `Hadifard/mnist-mlp-3d-inference-visualizer` | No explicit LICENSE | Studied conceptual 3D activation & digit inference ideas only; zero code copied |

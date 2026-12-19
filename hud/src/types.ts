@@ -1,5 +1,5 @@
 export type AssistantState = "SLEEP" | "LISTENING" | "THINKING" | "SPEAKING" | "FOLLOW_UP";
-export type HudScene = "core" | "earth" | "solar" | "model" | "math" | "telemetry" | "harness" | "alerts";
+export type HudScene = "core" | "earth" | "solar" | "model" | "math" | "neural" | "mail" | "telemetry" | "harness" | "alerts";
 export type RenderQuality = "HIGH" | "BALANCED" | "ECO";
 
 export interface TelemetrySnapshot {
