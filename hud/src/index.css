@@ -166,3 +166,44 @@ a {
   color: var(--text) !important;
   font-size: 1.05em;
 }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  accent-color: var(--primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 107, 26, 0.35), rgba(255, 194, 71, 0.45));
+  border: 1px solid rgba(255, 194, 71, 0.25);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--secondary);
+  border: 1px solid var(--primary);
+  box-shadow: 0 0 8px var(--glow);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 107, 26, 0.35), rgba(255, 194, 71, 0.45));
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--secondary);
+  border: 1px solid var(--primary);
+}

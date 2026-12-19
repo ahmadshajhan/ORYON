@@ -385,6 +385,30 @@ export function NotificationDrawer({
   onClear: () => void;
   onClose: () => void;
 }) {
+  const [tab, setTab] = useState<"alerts" | "audit" | "tools">("alerts");
+  const [auditItems, setAuditItems] = useState<Array<{ kind: string; title: string; detail: string }>>([]);
+  const [notes, setNotes] = useState<Array<{ mem_key: string; content: string }>>([]);
+  const [noteInput, setNoteInput] = useState("");
+  const [healthInfo, setHealthInfo] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    if (tab === "audit") {
+      fetch("/api/audit/today")
+        .then((r) => r.json())
+        .then((d) => setAuditItems(d.items ?? []))
+        .catch(() => {});
+    } else if (tab === "tools") {
+      fetch("/api/notes/quick")
+        .then((r) => r.json())
+        .then((d) => setNotes(d.notes ?? []))
+        .catch(() => {});
+      fetch("/api/health/doctor")
+        .then((r) => r.json())
+        .then(setHealthInfo)
+        .catch(() => {});
+    }
+  }, [tab]);
+
   return (
     <div
       className="hud-panel hud-bracket"
@@ -392,9 +416,9 @@ export function NotificationDrawer({
         position: "fixed",
         top: 64,
         right: 14,
-        width: 340,
+        width: 360,
         maxWidth: "90vw",
-        maxHeight: "65vh",
+        maxHeight: "70vh",
         overflowY: "auto",
         padding: 12,
         zIndex: 55,
@@ -404,29 +428,99 @@ export function NotificationDrawer({
       }}
     >
       <div className="font-hud" style={{ fontSize: 11, color: palette.secondary, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>NOTIFICATION CENTER ({alerts.length})</span>
+        <span>COMMAND DRAWER ({alerts.length})</span>
         <div style={{ display: "flex", gap: 6 }}>
           <button className="hud-btn" onClick={onClear}>CLEAR</button>
           <button className="hud-btn" onClick={onClose}>X</button>
         </div>
       </div>
-      {alerts.length === 0 ? (
-        <div style={{ fontSize: 12, color: palette.muted }}>No notifications queued.</div>
+
+      <div style={{ display: "flex", gap: 4 }}>
+        <button className="hud-btn" data-active={tab === "alerts"} style={{ fontSize: 10, flex: 1 }} onClick={() => setTab("alerts")}>
+          ALERTS
+        </button>
+        <button className="hud-btn" data-active={tab === "audit"} style={{ fontSize: 10, flex: 1 }} onClick={() => setTab("audit")}>
+          TODAY AUDIT
+        </button>
+        <button className="hud-btn" data-active={tab === "tools"} style={{ fontSize: 10, flex: 1 }} onClick={() => setTab("tools")}>
+          HEALTH &amp; NOTES
+        </button>
+      </div>
+
+      {tab === "alerts" ? (
+        alerts.length === 0 ? (
+          <div style={{ fontSize: 12, color: palette.muted }}>No notifications queued.</div>
+        ) : (
+          alerts.map((a) => (
+            <div
+              key={a.id}
+              style={{
+                padding: "6px 8px",
+                borderLeft: `3px solid ${a.level === "critical" ? palette.alert : a.level === "warn" ? palette.secondary : palette.accent}`,
+                background: "rgba(255, 107, 26, 0.06)",
+                fontSize: 12,
+              }}
+            >
+              <div className="font-hud" style={{ fontSize: 10, color: palette.secondary }}>{a.title}</div>
+              <div className={privacyScreen ? "privacy-blur" : ""}>{a.message}</div>
+            </div>
+          ))
+        )
+      ) : tab === "audit" ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+          {auditItems.length === 0 ? (
+            <div style={{ fontSize: 12, color: palette.muted }}>No logged actions today yet.</div>
+          ) : (
+            auditItems.map((it, idx) => (
+              <div key={idx} style={{ padding: "5px 7px", background: "rgba(255, 107, 26, 0.05)", borderLeft: `2px solid ${palette.primary}`, fontSize: 11 }}>
+                <div className="font-mono-hud" style={{ fontSize: 10, color: palette.secondary }}>{it.title}</div>
+                <div className={privacyScreen ? "privacy-blur" : ""}>{it.detail}</div>
+              </div>
+            ))
+          )}
+        </div>
       ) : (
-        alerts.map((a) => (
-          <div
-            key={a.id}
-            style={{
-              padding: "6px 8px",
-              borderLeft: `3px solid ${a.level === "critical" ? palette.alert : a.level === "warn" ? palette.secondary : palette.accent}`,
-              background: "rgba(255, 107, 26, 0.06)",
-              fontSize: 12,
-            }}
-          >
-            <div className="font-hud" style={{ fontSize: 10, color: palette.secondary }}>{a.title}</div>
-            <div className={privacyScreen ? "privacy-blur" : ""}>{a.message}</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 11 }}>
+          {healthInfo && (
+            <div className="font-mono-hud" style={{ padding: 7, background: "rgba(0,0,0,0.32)", border: `1px solid ${palette.ringGlow}`, borderRadius: 6 }}>
+              <div>CORE: {healthInfo.ok ? "ONLINE" : "DOWN"} | CPU: {String(healthInfo.cpu_percent ?? 0)}%</div>
+              <div>MAIL AUTH: {healthInfo.mail_auth_ready ? "READY" : "NEEDS SETUP"} | MODE: {String(healthInfo.mail_mode ?? "drafts")}</div>
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 5 }}>
+            <input
+              value={noteInput}
+              onChange={(e) => setNoteInput(e.target.value)}
+              placeholder="Quick voice/text note..."
+              style={{ flex: 1, background: "rgba(10,8,6,0.9)", border: `1px solid ${palette.primary}`, color: palette.text, padding: "4px 6px", fontSize: 11 }}
+            />
+            <button
+              className="hud-btn"
+              onClick={() => {
+                if (!noteInput.trim()) return;
+                fetch("/api/notes/quick", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text: noteInput.trim() }),
+                })
+                  .then((r) => r.json())
+                  .then(() => {
+                    setNoteInput("");
+                    return fetch("/api/notes/quick").then((r) => r.json());
+                  })
+                  .then((d) => setNotes(d.notes ?? []))
+                  .catch(() => {});
+              }}
+            >
+              SAVE
+            </button>
           </div>
-        ))
+          {notes.map((n) => (
+            <div key={n.mem_key} className={privacyScreen ? "privacy-blur" : ""} style={{ padding: "4px 6px", background: "rgba(255,107,26,0.05)" }}>
+              {n.content}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

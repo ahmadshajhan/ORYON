@@ -352,8 +352,8 @@ self.onmessage = (ev: MessageEvent<WorkerRequest>) => {
     case "benchmark_5k": {
       running = false;
       ensureRunningLoop();
-      // 2 + 1666 + 1666 + 1665 + 1 = 5000 neurons, fanIn=10 -> ~33330..50000 edges
-      const benchNet = new MlpEngine([2, 1250, 1250, 1250, 1247, 1], { learningRate: 0.01 }, 123, 10);
+      // 12 + 1247 + 1247 + 1247 + 1246 + 1 = 5000 neurons, fanIn=11 -> >50,000 edges
+      const benchNet = new MlpEngine([12, 1247, 1247, 1247, 1246, 1], { learningRate: 0.01 }, 123, 11);
       const t0 = performance.now();
       const batch = sliceMiniBatch(dataset, 8, batchRng);
       const m = benchNet.trainStep(batch);

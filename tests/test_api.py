@@ -31,6 +31,23 @@ def test_api_health_and_state() -> None:
         assert hm.status_code == 200
         assert "draft_memory" in hm.json()
 
+        # P17 optional extras: audit timeline, quick notes, health doctor summary, digest
+        aud = client.get("/api/audit/today")
+        assert aud.status_code == 200
+        assert aud.json()["enabled"] is True
+
+        note_res = client.post("/api/notes/quick", json={"text": "Review robotics lab report"})
+        assert note_res.status_code == 200
+        assert client.get("/api/notes/quick").status_code == 200
+
+        doc = client.get("/api/health/doctor")
+        assert doc.status_code == 200
+        assert doc.json()["ok"] is True
+
+        dig = client.post("/api/digest/morning")
+        assert dig.status_code == 200
+        assert dig.json()["ok"] is True
+
 
 if __name__ == "__main__":
     test_api_health_and_state()

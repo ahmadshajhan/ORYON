@@ -650,6 +650,70 @@ def mail_triage_export_neural() -> dict[str, Any]:
     return runtime.triage_net.to_neural_lab_json()
 
 
+@app.get("/api/audit/today")
+def audit_today() -> dict[str, Any]:
+    """Return a chronological summary of ORYON actions, turns, and mail events."""
+    dev_mode = _is_dev_mode()
+    cfg = load_config().get("extras", {})
+    if not cfg.get("audit_timeline", True):
+        return {"enabled": False, "items": []}
+    mail_evs = runtime.memory.list_mail_events(limit=25)
+    raw_turns = runtime.memory.export_all().get("turns", [])[-15:]
+    timeline = [
+        {"kind": "mail", "ts": e.get("ts"), "title": f"[{e.get('stage')}] {e.get('level')}", "detail": e.get("subject") or e.get("detail") or ""}
+        for e in mail_evs
+    ] + [
+        {"kind": "chat", "ts": t.get("ts"), "title": "Owner -> ORYON", "detail": str(t.get("user_text", ""))[:120]}
+        for t in raw_turns
+    ]
+    timeline.sort(key=lambda x: str(x.get("ts") or ""), reverse=True)
+    return sanitize_ui_payload({"enabled": True, "items": timeline[:30]}, dev_mode=dev_mode)
+
+
+@app.get("/api/notes/quick")
+def list_quick_notes() -> dict[str, Any]:
+    notes = [n for n in runtime.memory.get_harness_memory("quick_notes")]
+    return sanitize_ui_payload({"notes": notes[:20]}, dev_mode=_is_dev_mode())
+
+
+@app.post("/api/notes/quick")
+def add_quick_note(payload: dict[str, Any]) -> dict[str, Any]:
+    text = str(payload.get("text", "")).strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Note text is required")
+    key = f"note_{int(time.time())}_{uuid.uuid4().hex[:4]}"
+    runtime.memory.put_harness_memory("quick_notes", key, text)
+    return {"ok": True, "mem_key": key, "content": nfc(text)}
+
+
+@app.get("/api/health/doctor")
+def health_doctor_summary() -> dict[str, Any]:
+    """Quick non-blocking health snapshot for HUD Health Check panel."""
+    tel = get_system_telemetry()
+    auth = auth_status()
+    raw = {
+        "ok": True,
+        "scene": runtime.state.active_scene,
+        "mail_auth_ready": bool(auth.get("has_token")),
+        "mail_mode": load_config().get("mail", {}).get("mode", "drafts"),
+        "mail_paused": runtime.mail_pipeline.paused,
+        "cpu_percent": tel.get("cpu_percent"),
+        "ram_percent": tel.get("ram_percent"),
+        "gpu_available": bool((tel.get("gpu") or {}).get("available")),
+        "battery_percent": (tel.get("battery") or {}).get("percent"),
+    }
+    return sanitize_ui_payload(raw, dev_mode=_is_dev_mode())
+
+
+@app.post("/api/digest/morning")
+async def trigger_morning_digest() -> dict[str, Any]:
+    mail_evs = runtime.memory.list_mail_events(limit=10)
+    notes = runtime.memory.get_harness_memory("quick_notes")
+    msg = f"Digest ready: {len(mail_evs)} recent mail events and {len(notes)} saved quick notes."
+    await runtime.state.broadcast("alert", {"level": "info", "title": "MORNING DIGEST", "message": msg})
+    return {"ok": True, "summary": msg}
+
+
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket) -> None:
     await ws.accept()

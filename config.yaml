@@ -101,3 +101,9 @@ mail:
   rules_path: mail_rules.yaml
   style_retention_days: 90
   test_label: ""
+
+extras:
+  daily_digest: false
+  quick_notes: true
+  audit_timeline: true
+  health_check_modal: true

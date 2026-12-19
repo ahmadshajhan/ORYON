@@ -22,3 +22,15 @@
 
 6. **High-Level Harness + Draft Memory**
    - Decision: Store structured persistent notes in `harness_memory` and multi-model comparison candidates/benchmarks in `draft_memory` inside `data/oryon.db` with NFC normalization.
+
+7. **Cross-Platform Linux (Wayland/X11) + Windows Abstraction (P10)**
+   - Decision: Route all OS launch, notification, media, brightness, screenshot, clipboard, secret storage, and hotkey paths through `core/platform.py` and `audio/hotkeys.py`, reporting Wayland arbitrary-window focus limits truthfully instead of silently failing.
+
+8. **HUD UI Privacy Enforcement Outside `dev_mode` (P11)**
+   - Decision: Scrub internal model/vendor/library/runtime strings dynamically via `core/privacy.py` and enforce source + `dist/index.html` cleanliness via `tests/test_privacy_strings.py`. Offline fonts (`@fontsource/*`) and cached vision assets under `/api/vision/*` ensure zero external CDN dependencies after asset cache.
+
+9. **Local Stdio Mail MCP + Zero-Tool Prompt-Injection Isolation (P12–P14)**
+   - Decision: Wrap Gmail API in a local stdio `mcp==2.4.0` `MCPServer` (`mail/mcp_server.py`) rather than direct HTTP calls in tools; keep `mail.mode: drafts` by omitting `mail_send_draft` structurally until owner explicitly opts into `full`; isolate untrusted email bodies in zero-tool LLM calls (`complete_isolated_no_tools`) guarded by L0–L4 deterministic policy + output validators + L3 cancel windows.
+
+10. **Real `Float32Array` Web Worker MLP + Strict Grounded Explain (P15–P16)**
+    - Decision: Implement genuine topological SoA `Float32Array` forward/backward passes inside `hud/src/neural/mlpEngine.ts` (verified via finite-difference checks) running inside a Web Worker, with CPU-safe PyTorch `.py` script generation only on backend `POST /api/neural/export`. `TriageNet` stays strictly advisory and never overrides `mail/policy.py`.

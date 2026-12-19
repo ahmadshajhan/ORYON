@@ -41,6 +41,7 @@
 ## HUD Frontend (`hud/package.json`)
 - `react==19.2.7`, `three==0.187.0`, `@react-three/fiber==9.8.2`, `@react-three/postprocessing==3.2.2`
 - `@mediapipe/tasks-vision==1.5.0`, `katex==0.16.22`, `vite==7.3.8`
+- `@fontsource/orbitron`, `@fontsource/rajdhani`, `@fontsource/jetbrains-mono`, `@fontsource/noto-sans-malayalam` (`^5.3.1`)
 
 ## Measured VRAM & Latency Matrix (RTX 5050 Laptop 8,151 MiB)
 | Component / Model | VRAM (MiB) | Warm Latency / Throughput | Notes |
@@ -52,3 +53,4 @@
 | `Kokoro-82M` (`en-core-web-sm`) | CPU/shared | 1318 ms for 3.48s EN clip (RTF 0.379) | Low-VRAM fallback |
 | `IndicConformer-600M` RNNT (CPU) | CPU | ~998 ms | `torch==2.11.0+cpu` |
 | `faster-whisper small.en` (int8 CPU) | CPU | ~1244–2360 ms | Pre-decoded 16 kHz numpy input |
+| Neural Lab Worker (Chromium) | Browser Worker | 16.3 ms sparse step (`5,000` neurons / `54,868` edges) | Real `Float32Array` DAG engine |
