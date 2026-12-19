@@ -33,6 +33,11 @@ def main() -> int:
     svc = sub.add_parser("service", help="Manage Linux systemd --user / Windows autostart registration")
     svc.add_argument("action", choices=["install", "remove", "status"])
 
+    mail_p = sub.add_parser("mail", help="Free Google Cloud Gmail setup, PKCE OAuth, and status")
+    mail_p.add_argument("action", choices=["guide", "auth", "status", "reset"])
+    mail_p.add_argument("--client-secret", default=None)
+    mail_p.add_argument("--mode", choices=["drafts", "full"], default=None)
+
     args = parser.parse_args()
 
     if args.cmd == "doctor":
@@ -74,6 +79,28 @@ def main() -> int:
             return 0
         print(json.dumps(set_autostart(False) or install_systemd_user_service(False), indent=2))
         return 0
+
+    if args.cmd == "mail":
+        from core.platform import delete_secret
+        from mail.oauth import TOKEN_SECRET_KEY, auth_status, print_setup_guide, run_pkce_auth
+
+        if args.action == "guide":
+            print_setup_guide()
+            return 0
+        if args.action == "status":
+            print(json.dumps(auth_status(), indent=2))
+            return 0
+        if args.action == "reset":
+            delete_secret(TOKEN_SECRET_KEY)
+            print("Cleared stored Gmail OAuth token from Secret Service / local encrypted store.")
+            return 0
+        try:
+            res = run_pkce_auth(Path(args.client_secret) if args.client_secret else None, mode=args.mode)
+            print(json.dumps(res, indent=2))
+            return 0
+        except Exception as exc:
+            print(f"Gmail auth failed: {exc}", file=sys.stderr)
+            return 1
 
     return 0
 

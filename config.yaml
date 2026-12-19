@@ -85,3 +85,19 @@ hud:
 memory:
   sqlite_path: data/oryon.db
   draft_retention_days: 30
+
+mail:
+  mode: drafts  # drafts | full
+  enabled: false
+  poll_interval_sec: 45
+  max_sends_per_hour: 10
+  max_sends_per_day: 40
+  sender_cooldown_sec: 600
+  auto_send_delay_sec: 120
+  min_auto_send_confidence: 0.85
+  disclosure_footer: false
+  disclosure_text: "Sent with assistance from ORYON."
+  client_secrets_path: data/mail/client_secret.json
+  rules_path: mail_rules.yaml
+  style_retention_days: 90
+  test_label: ""

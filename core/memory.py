@@ -120,6 +120,47 @@ class OryonMemory:
                     result_summary TEXT NOT NULL DEFAULT '',
                     created_at REAL NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS mail_kv (
+                    k TEXT PRIMARY KEY,
+                    v TEXT NOT NULL,
+                    updated_at REAL NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS mail_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    message_id TEXT NOT NULL,
+                    thread_id TEXT NOT NULL,
+                    sender TEXT NOT NULL,
+                    subject TEXT NOT NULL DEFAULT '',
+                    category TEXT NOT NULL DEFAULT 'general',
+                    urgency TEXT NOT NULL DEFAULT 'normal',
+                    autonomy_level TEXT NOT NULL DEFAULT 'L2',
+                    stage TEXT NOT NULL DEFAULT 'ingest',
+                    status TEXT NOT NULL DEFAULT 'processed',
+                    draft_id TEXT NOT NULL DEFAULT '',
+                    reason TEXT NOT NULL DEFAULT '',
+                    created_at REAL NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS mail_sends (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    thread_id TEXT NOT NULL,
+                    recipient TEXT NOT NULL,
+                    draft_id TEXT NOT NULL DEFAULT '',
+                    mode TEXT NOT NULL DEFAULT 'manual',
+                    created_at REAL NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS mail_style_docs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    message_id TEXT UNIQUE NOT NULL,
+                    recipient_domain TEXT NOT NULL DEFAULT '',
+                    language TEXT NOT NULL DEFAULT 'en',
+                    subject TEXT NOT NULL DEFAULT '',
+                    body_text TEXT NOT NULL,
+                    created_at REAL NOT NULL
+                );
                 """
             )
             self._seed_defaults(conn)
@@ -372,6 +413,127 @@ class OryonMemory:
             ).fetchall()
             return [dict(r) for r in rows]
 
+    # ---- Mail State, Events, Send Rate-Limit & Style Store ----
+    def set_mail_kv(self, key: str, value: str) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO mail_kv (k, v, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at
+                """,
+                (key, nfc(value), time.time()),
+            )
+
+    def get_mail_kv(self, key: str, default: str | None = None) -> str | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT v FROM mail_kv WHERE k=?", (key,)).fetchone()
+            return str(row["v"]) if row else default
+
+    def log_mail_event(
+        self,
+        message_id: str,
+        thread_id: str,
+        sender: str,
+        subject: str,
+        category: str,
+        urgency: str,
+        autonomy_level: str,
+        stage: str,
+        status: str,
+        draft_id: str = "",
+        reason: str = "",
+    ) -> int:
+        with self._conn() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO mail_events
+                (message_id, thread_id, sender, subject, category, urgency, autonomy_level, stage, status, draft_id, reason, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    message_id,
+                    thread_id,
+                    nfc(sender),
+                    nfc(subject[:240]),
+                    category,
+                    urgency,
+                    autonomy_level,
+                    stage,
+                    status,
+                    draft_id,
+                    nfc(reason[:400]),
+                    time.time(),
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def list_mail_events(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            rows = conn.execute("SELECT * FROM mail_events ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            return [dict(r) for r in rows]
+
+    def record_mail_send(self, thread_id: str, recipient: str, draft_id: str = "", mode: str = "manual") -> int:
+        with self._conn() as conn:
+            cur = conn.execute(
+                "INSERT INTO mail_sends (thread_id, recipient, draft_id, mode, created_at) VALUES (?, ?, ?, ?, ?)",
+                (thread_id, recipient.lower(), draft_id, mode, time.time()),
+            )
+            return int(cur.lastrowid)
+
+    def count_recent_mail_sends(self, window_sec: float, recipient: str | None = None) -> int:
+        cutoff = time.time() - window_sec
+        with self._conn() as conn:
+            if recipient:
+                row = conn.execute(
+                    "SELECT COUNT(*) AS c FROM mail_sends WHERE created_at >= ? AND recipient = ?",
+                    (cutoff, recipient.lower()),
+                ).fetchone()
+            else:
+                row = conn.execute("SELECT COUNT(*) AS c FROM mail_sends WHERE created_at >= ?", (cutoff,)).fetchone()
+            return int(row["c"]) if row else 0
+
+    def has_auto_replied_thread(self, thread_id: str) -> float | None:
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT MAX(created_at) AS ts FROM mail_sends WHERE thread_id=? AND mode='auto'",
+                (thread_id,),
+            ).fetchone()
+            return float(row["ts"]) if row and row["ts"] is not None else None
+
+    def upsert_style_doc(
+        self, message_id: str, recipient_domain: str, language: str, subject: str, body_text: str
+    ) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO mail_style_docs (message_id, recipient_domain, language, subject, body_text, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(message_id) DO UPDATE SET
+                    recipient_domain=excluded.recipient_domain,
+                    language=excluded.language,
+                    subject=excluded.subject,
+                    body_text=excluded.body_text
+                """,
+                (message_id, recipient_domain.lower(), language, nfc(subject[:240]), nfc(body_text[:2000]), time.time()),
+            )
+
+    def list_style_docs(self, language: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            if language:
+                rows = conn.execute(
+                    "SELECT * FROM mail_style_docs WHERE language=? ORDER BY created_at DESC LIMIT ?",
+                    (language, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM mail_style_docs ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+            return [dict(r) for r in rows]
+
+    def prune_style_docs(self, retention_days: int = 90) -> int:
+        cutoff = time.time() - max(1, retention_days) * 86400.0
+        with self._conn() as conn:
+            cur = conn.execute("DELETE FROM mail_style_docs WHERE created_at < ?", (cutoff,))
+            return int(cur.rowcount)
+
     # ---- Export / Delete ----
     def export_all(self) -> dict[str, Any]:
         tables = [
@@ -383,6 +545,10 @@ class OryonMemory:
             "harness_memory",
             "draft_memory",
             "audit_log",
+            "mail_kv",
+            "mail_events",
+            "mail_sends",
+            "mail_style_docs",
         ]
         out: dict[str, Any] = {}
         with self._conn() as conn:
@@ -400,6 +566,10 @@ class OryonMemory:
             "harness_memory",
             "draft_memory",
             "audit_log",
+            "mail_kv",
+            "mail_events",
+            "mail_sends",
+            "mail_style_docs",
         ]
         with self._conn() as conn:
             for t in tables:

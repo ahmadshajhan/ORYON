@@ -26,3 +26,7 @@ This document tracks the licenses and usage restrictions of all models, librarie
 | `AI4Bharat/IndicF5` | No explicit GitHub LICENSE file (gated HF model) | Installed cleanly as package in isolated `.venvs/tts-indicf5`; zero source copied into `oryon` |
 | `heeelol/jester` | No explicit LICENSE | Studied README/architecture concepts only; zero code copied |
 | `saumya1singh/jarvis-hud` | No explicit LICENSE | Studied README/architecture concepts only; zero code copied |
+| `Arshdeep54/gmail-mcp` | MIT License | Studied read/draft-only separation & wrapper layout; zero code copied |
+| `klodr/gmail-mcp` | MIT License | Studied scope-gating, attachment path jail, send rate limits; zero code copied |
+| `alexneamtu/gmail-mcp` | MIT License | Studied drafts vs full mode enforcement in code (not scope alone); zero code copied |
+| `harrie-vns/gmail-mcp-server` | Community open-source (GitHub) | Studied confirmation gate requirement for send tools; zero code copied |

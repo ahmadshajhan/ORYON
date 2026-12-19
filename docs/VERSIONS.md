@@ -16,6 +16,7 @@
 - `sounddevice==0.5.6`, `soundfile==0.14.0`
 - `psutil==7.2.2`, `nvidia-ml-py==13.620.70`
 - `pywin32==312`, `pywinauto==0.6.9`, `pystray==0.19.5`, `keyring==25.7.0`, `cryptography==51.0.1`, `pytest==9.2.0`
+- `mcp==2.4.0`, `google-api-python-client==2.204.1`, `google-auth==2.63.7`, `google-auth-oauthlib==1.6.0`
 
 ## STT Environment (`.venvs/stt`)
 - `torch==2.11.0+cpu`, `torchaudio==2.11.0+cpu` (pinned for `torch.jit.load` in `IndicConformer`)

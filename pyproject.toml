@@ -25,6 +25,10 @@ dependencies = [
     "secretstorage>=3.3.3; sys_platform == 'linux'",
     "evdev>=1.7.0; sys_platform == 'linux'",
     "pystray>=0.19.5",
+    "mcp>=1.2.0",
+    "google-auth>=2.35.0",
+    "google-auth-oauthlib>=1.2.0",
+    "google-api-python-client>=2.150.0",
 ]
 
 [project.scripts]
