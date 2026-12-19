@@ -1,0 +1,26 @@
+# Local LiteLLM Gateway Configuration for ORYON (http://127.0.0.1:4000/v1)
+# HF_TOKEN is read dynamically from environment at runtime; never hardcode tokens here.
+model_list:
+  - model_name: oryon-local
+    litellm_params:
+      model: ollama_chat/gemma4:e4b
+      api_base: http://127.0.0.1:11434
+  - model_name: oryon-fast
+    litellm_params:
+      model: ollama_chat/gemma4:e2b
+      api_base: http://127.0.0.1:11434
+  - model_name: hf-gemma4-31b
+    litellm_params:
+      model: huggingface/google/gemma-4-31B-it
+      api_key: os.environ/HF_TOKEN
+  - model_name: hf-qwen4-35b
+    litellm_params:
+      model: huggingface/Qwen/Qwen4-35B-A3B
+      api_key: os.environ/HF_TOKEN
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 60
+
+general_settings:
+  master_key: sk-oryon-local

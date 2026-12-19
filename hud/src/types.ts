@@ -1,0 +1,88 @@
+export type AssistantState = "SLEEP" | "LISTENING" | "THINKING" | "SPEAKING" | "FOLLOW_UP";
+export type HudScene = "core" | "earth" | "solar" | "model" | "math" | "telemetry" | "harness" | "alerts";
+
+export interface TelemetrySnapshot {
+  local_time: string;
+  local_time_24: string;
+  date: string;
+  weekday: string;
+  day_phase: string;
+  cpu_percent: number;
+  ram_used_gb: number;
+  ram_total_gb: number;
+  ram_percent: number;
+  battery: {
+    percent: number | null;
+    plugged_in: boolean | null;
+    secs_left: number | null;
+  };
+  gpu: {
+    available: boolean;
+    name?: string;
+    vram_used_mb?: number;
+    vram_total_mb?: number;
+    vram_percent?: number;
+    gpu_util_percent?: number;
+    temp_c?: number;
+  };
+}
+
+export interface TurnTimings {
+  wake_ms: number;
+  vad_ms: number;
+  stt_ms: number;
+  llm_ttft_ms: number;
+  tts_first_chunk_ms: number;
+  total_ms: number;
+}
+
+export interface AlertItem {
+  id: string;
+  level: "info" | "warn" | "critical";
+  title: string;
+  message: string;
+  ts: number;
+}
+
+export interface Tier2Confirm {
+  action_id: string;
+  tool_name: string;
+  args: Record<string, unknown>;
+  summary: string;
+}
+
+export interface MathPayload {
+  kind: "equation" | "calculus" | "matrix" | "vectors" | "plot";
+  latex?: string;
+  solutions?: string[];
+  result?: unknown;
+  vectors?: { label: string; coords: number[]; color: string }[];
+  dot_product?: number;
+  cross_product?: number[];
+  angle_deg?: number;
+  mode?: "2d" | "3d";
+  x?: number[];
+  y?: number[];
+  z?: number[][];
+  points?: number[][];
+  expression?: string;
+}
+
+export interface ChatTurn {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  ts: number;
+}
+
+export interface GestureTelemetry {
+  active: boolean;
+  hands: number;
+  mode: string;
+  fps: number;
+  holisticYaw: number;
+  holisticPitch: number;
+  cursor: { x: number; y: number } | null;
+  dwellProgress: number;
+  landmarks: Array<Array<{ x: number; y: number; z: number }>>;
+}

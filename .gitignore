@@ -1,0 +1,44 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Virtual environments
+.venv/
+.venvs/
+venv/
+
+# Cloned third-party repos & downloaded model weights
+third_party/
+models/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
+*.gguf
+
+# User data, voice recordings, logs, databases
+data/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.wav
+*.mp3
+*.flac
+*.m4a
+refrence.adding
+
+# Python & Node caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+hud/node_modules/
+hud/dist/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,136 @@
+@import "katex/dist/katex.min.css";
+
+:root {
+  --bg: #0a0806;
+  --surface: #16110c;
+  --primary: #ff6b1a;
+  --secondary: #ffc247;
+  --accent: #35e08a;
+  --alert: #ff3b3b;
+  --text: #f4ede4;
+  --muted: #9a9086;
+  --glow: rgba(255, 107, 26, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Rajdhani", "Noto Sans Malayalam", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--primary);
+  color: #0a0806;
+}
+
+a {
+  color: var(--secondary);
+}
+
+.font-hud {
+  font-family: "Orbitron", "Noto Sans Malayalam", sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.font-mono-hud {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.hud-panel {
+  background: rgba(18, 13, 9, 0.78);
+  border: 1px solid rgba(255, 194, 71, 0.25);
+  box-shadow: 0 0 24px rgba(10, 8, 6, 0.8), inset 0 0 18px rgba(255, 107, 26, 0.06);
+  backdrop-filter: blur(10px);
+  position: relative;
+}
+
+.hud-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 194, 71, 0.02) 0px,
+    rgba(255, 194, 71, 0.02) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.hud-bracket {
+  position: relative;
+}
+
+.hud-bracket::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 12px;
+  height: 12px;
+  border-top: 2px solid var(--primary);
+  border-right: 2px solid var(--primary);
+  pointer-events: none;
+}
+
+.hud-btn {
+  background: rgba(28, 20, 14, 0.85);
+  border: 1px solid rgba(255, 194, 71, 0.35);
+  color: var(--text);
+  padding: 6px 12px;
+  font-family: "Orbitron", "Noto Sans Malayalam", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-transform: uppercase;
+}
+
+.hud-btn:hover,
+.hud-btn[data-active="true"] {
+  border-color: var(--primary);
+  background: rgba(255, 107, 26, 0.18);
+  box-shadow: 0 0 14px var(--glow);
+  color: var(--secondary);
+}
+
+.hud-btn-danger {
+  border-color: rgba(255, 59, 59, 0.65);
+  color: #ff6b6b;
+}
+
+.hud-btn-danger:hover {
+  background: rgba(255, 59, 59, 0.25);
+  box-shadow: 0 0 16px rgba(255, 59, 59, 0.45);
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #120e0a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 3px;
+}
+
+.katex {
+  color: var(--text) !important;
+  font-size: 1.05em;
+}

@@ -1,0 +1,78 @@
+# ORYON Master Configuration
+assistant:
+  name: ORYON
+  wake_word: oryon
+  followup_window_sec: 8.0
+  default_language: auto  # auto | ml | en
+  address_user_as_sir: false
+
+network:
+  host: 127.0.0.1
+  core_port: 8765
+  tts_indic_port: 8771
+  tts_qwen_port: 8772
+  stt_port: 8773
+  hud_port: 5173
+  ollama_url: http://127.0.0.1:11434
+  litellm_url: http://127.0.0.1:4000/v1
+
+llm:
+  provider: ollama  # ollama | litellm
+  model: gemma4:e4b
+  fallback_model: gemma4:e2b
+  num_ctx: 4096
+  temperature: 0.35
+  thinking_default: false
+  thinking_math: true
+  max_tool_rounds: 3
+  stream: true
+
+audio:
+  sample_rate: 16000
+  channels: 1
+  vad_silence_ms: 700
+  vad_threshold: 0.5
+  half_duplex: true
+  push_to_talk_hotkey: ctrl+space
+  kill_switch_hotkey: ctrl+shift+x
+
+stt:
+  malayalam_primary: indic_conformer  # indic_conformer | ml_whisper
+  malayalam_conformer: ai4bharat/indic-conformer-600m-multilingual
+  malayalam_conformer_decoding: rnnt
+  malayalam_whisper: sajilck/whisper-small-malayalam-v2
+  english_model: small.en
+  device_ml: cpu
+  device_en: cpu
+  compute_type: int8
+
+tts:
+  malayalam_engine: indicf5
+  english_engine: qwen3-tts  # qwen3-tts | kokoro | indicf5
+  qwen3_model: Qwen/Qwen3-TTS-12Hz-0.6B-Base
+  sample_rate: 24000
+  ref_audio_ml: data/voices/user_ml.wav
+  ref_text_ml_file: data/voices/user_ml.txt
+  ref_audio_en: data/voices/user_en.wav
+  ref_text_en_file: data/voices/user_en.txt
+  cache_common_phrases: true
+
+alerts:
+  enabled: true
+  battery_low_threshold: 20
+  battery_critical_threshold: 10
+  announce_power_changes: true
+  hourly_time_chime: false
+  vram_warn_percent: 92
+
+hud:
+  default_theme: FORGE  # FORGE | VIRIDIAN | CRIMSON
+  target_fps: 60
+  hand_tracking_fps: 30
+  holistic_parallax: true
+  max_pixel_ratio: 1.5
+  gestures_config: gestures.yaml
+
+memory:
+  sqlite_path: data/oryon.db
+  draft_retention_days: 30
