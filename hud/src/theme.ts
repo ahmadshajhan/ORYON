@@ -66,13 +66,13 @@ export const THEMES: Record<ThemeName, ThemePalette> = {
 
 export function getTimeGreeting(hour: number): { phase: string; greeting: string; greetingMl: string } {
   if (hour >= 5 && hour < 12) {
-    return { phase: "DAWN WATCH", greeting: "Good morning", greetingMl: "സുപ്രഭാതം" };
+    return { phase: "DAWN WATCH", greeting: "Good morning, Ahmad", greetingMl: "സുപ്രഭാതം, അഹ്മദ്" };
   }
   if (hour >= 12 && hour < 17) {
-    return { phase: "SOLAR DAY", greeting: "Good afternoon", greetingMl: "ശുഭ മദ്ധ്യാഹ്നം" };
+    return { phase: "SOLAR DAY", greeting: "Good afternoon, Ahmad", greetingMl: "ശുഭ മദ്ധ്യാഹ്നം, അഹ്മദ്" };
   }
   if (hour >= 17 && hour < 21) {
-    return { phase: "TWILIGHT", greeting: "Good evening", greetingMl: "ശുഭ സന്ധ്യ" };
+    return { phase: "TWILIGHT", greeting: "Good evening, Ahmad", greetingMl: "ശുഭ സന്ധ്യ, അഹ്മദ്" };
   }
-  return { phase: "NIGHT WATCH", greeting: "Night watch active", greetingMl: "രാത്രി നിരീക്ഷണം സജീവം" };
+  return { phase: "NIGHT WATCH", greeting: "Night watch, Ahmad", greetingMl: "രാത്രി നിരീക്ഷണം, അഹ്മദ്" };
 }

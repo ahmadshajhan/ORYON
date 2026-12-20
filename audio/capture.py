@@ -72,8 +72,8 @@ class AudioPipeline:
         vad_threshold = float(aud.get("vad_threshold", 0.5))
         half_duplex = bool(aud.get("half_duplex", True))
 
-        vad = self._load_vad()
-        oww = self._load_wakeword()
+        vad = await asyncio.to_thread(self._load_vad)
+        oww = await asyncio.to_thread(self._load_wakeword)
 
         loop = asyncio.get_running_loop()
         q: asyncio.Queue[np.ndarray] = asyncio.Queue(maxsize=128)
@@ -180,8 +180,26 @@ class AudioPipeline:
         self._running = False
 
     async def _dispatch_stt(self, audio_arr: np.ndarray, sr: int, wake_ms: float, vad_ms: float) -> None:
+        from audio.speaker_verify import verify_owner_voice
+
         buf = io.BytesIO()
         sf.write(buf, audio_arr, samplerate=sr, format="WAV")
+        wav_bytes = buf.getvalue()
+
+        verify = await verify_owner_voice(wav_bytes, audio_arr, sr=sr)
+        if not verify["allowed"]:
+            await self.state.broadcast(
+                "alert",
+                {
+                    "level": "warn",
+                    "title": "OWNER VOICE LOCK",
+                    "message": f"Ignored non-owner speaker (similarity={verify['score']:.2f} < {verify['threshold']:.2f}). Only {verify['owner']} is authorized.",
+                },
+            )
+            await self.state.broadcast("owner_voice_rejected", verify)
+            await self.state.set_state(AssistantState.SLEEP, reason="owner_voice_rejected")
+            return
+
         cfg = load_config().get("network", {})
         stt_url = f"http://{cfg.get('host', '127.0.0.1')}:{int(cfg.get('stt_port', 8773))}/transcribe"
         await self.state.set_state(AssistantState.THINKING, reason="stt_transcribe")
@@ -191,7 +209,7 @@ class AudioPipeline:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.post(
                     stt_url,
-                    files={"audio": ("utterance.wav", buf.getvalue(), "audio/wav")},
+                    files={"audio": ("utterance.wav", wav_bytes, "audio/wav")},
                     data={"language": self.state.language_override},
                 )
                 resp.raise_for_status()

@@ -6,6 +6,7 @@ import hashlib
 import io
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,8 @@ class TTSRequest(BaseModel):
 
 app = FastAPI(title="ORYON IndicF5 Worker", version="1.0.0")
 _MODEL: Any = None
+_LOAD_LOCK = threading.Lock()
+_WARMED_UP: bool = False
 _DEVICE: str = "cuda" if torch.cuda.is_available() else "cpu"
 _CACHE_DIR = ROOT_DIR / "data" / "tts_cache" / "indicf5"
 _CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -77,21 +80,29 @@ def _load_model() -> Any:
     global _MODEL
     if _MODEL is not None:
         return _MODEL
-    _ensure_hf_token()
-    _patch_torchaudio_load()
-    from transformers import AutoModel
+    with _LOAD_LOCK:
+        if _MODEL is not None:
+            return _MODEL
+        _ensure_hf_token()
+        _patch_torchaudio_load()
+        from huggingface_hub import snapshot_download
+        from transformers import AutoModel
 
-    t0 = time.perf_counter()
-    model = AutoModel.from_pretrained("ai4bharat/IndicF5", trust_remote_code=True)
-    if _DEVICE == "cuda":
-        model = model.to("cuda")
-        # Keep Vocos iSTFT in float32 (ComplexHalf produces NaN/constant waveforms)
-        if hasattr(model, "vocoder"):
-            model.vocoder = model.vocoder.float()
-    model.eval()
-    _MODEL = model
-    print(f"[IndicF5] loaded on {_DEVICE} in {time.perf_counter() - t0:.2f}s", flush=True)
-    return _MODEL
+        t0 = time.perf_counter()
+        try:
+            local_dir = snapshot_download("ai4bharat/IndicF5", local_files_only=True)
+            model = AutoModel.from_pretrained(local_dir, trust_remote_code=True, local_files_only=True)
+        except Exception:
+            model = AutoModel.from_pretrained("ai4bharat/IndicF5", trust_remote_code=True)
+        if _DEVICE == "cuda":
+            model = model.to("cuda")
+            # Keep Vocos iSTFT in float32 (ComplexHalf produces NaN/constant waveforms)
+            if hasattr(model, "vocoder"):
+                model.vocoder = model.vocoder.float()
+        model.eval()
+        _MODEL = model
+        print(f"[IndicF5] loaded on {_DEVICE} in {time.perf_counter() - t0:.2f}s", flush=True)
+        return _MODEL
 
 
 def _default_ref() -> tuple[str, str]:
@@ -102,17 +113,23 @@ def _default_ref() -> tuple[str, str]:
     return str(ref_wav), ref_txt
 
 
-@app.on_event("startup")
-def startup_event() -> None:
+def _background_warmup() -> None:
+    global _WARMED_UP
     try:
-        _load_model()
+        m = _load_model()
         ref_wav, ref_txt = _default_ref()
         if Path(ref_wav).exists() and ref_txt:
             with torch.inference_mode():
-                _MODEL("നമസ്കാരം", ref_audio_path=ref_wav, ref_text=ref_txt)
-            print("[IndicF5] warmup complete", flush=True)
+                m("നമസ്കാരം", ref_audio_path=ref_wav, ref_text=ref_txt)
+        _WARMED_UP = True
+        print("[IndicF5] warmup complete", flush=True)
     except Exception as exc:
         print(f"[IndicF5] startup defer/warn: {exc}", flush=True)
+
+
+@app.on_event("startup")
+def startup_event() -> None:
+    threading.Thread(target=_background_warmup, daemon=True).start()
 
 
 @app.get("/health")
@@ -123,6 +140,7 @@ def health() -> dict[str, Any]:
         "engine": "indicf5",
         "device": _DEVICE,
         "loaded": _MODEL is not None,
+        "warmed": _WARMED_UP,
         "vram_allocated_mb": vram_mb,
     }
 

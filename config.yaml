@@ -1,12 +1,12 @@
-# ORYON Master Configuration
 assistant:
   name: ORYON
+  owner_name: Ahmad
+  creator_name: Ahmad
   wake_word: oryon
   followup_window_sec: 8.0
-  default_language: auto  # auto | ml | en
+  default_language: auto
   address_user_as_sir: false
-  dev_mode: false  # Set true only for debugging internals in UI/telemetry; default keeps internals hidden
-
+  dev_mode: false
 network:
   host: 127.0.0.1
   core_port: 8765
@@ -16,9 +16,8 @@ network:
   hud_port: 5173
   ollama_url: http://127.0.0.1:11434
   litellm_url: http://127.0.0.1:4000/v1
-
 llm:
-  provider: ollama  # ollama | litellm
+  provider: ollama
   model: gemma4:e4b
   fallback_model: gemma4:e2b
   num_ctx: 4096
@@ -27,18 +26,19 @@ llm:
   thinking_math: true
   max_tool_rounds: 3
   stream: true
-
 audio:
   sample_rate: 16000
   channels: 1
   vad_silence_ms: 700
   vad_threshold: 0.5
   half_duplex: true
+  owner_only_voice: true
+  owner_neural_threshold: 0.955
+  owner_acoustic_threshold: 0.85
   push_to_talk_hotkey: ctrl+space
   kill_switch_hotkey: ctrl+shift+x
-
 stt:
-  malayalam_primary: indic_conformer  # indic_conformer | ml_whisper
+  malayalam_primary: indic_conformer
   malayalam_conformer: ai4bharat/indic-conformer-600m-multilingual
   malayalam_conformer_decoding: rnnt
   malayalam_whisper: sajilck/whisper-small-malayalam-v2
@@ -46,10 +46,9 @@ stt:
   device_ml: cpu
   device_en: cpu
   compute_type: int8
-
 tts:
   malayalam_engine: indicf5
-  english_engine: qwen3-tts  # qwen3-tts | kokoro | indicf5
+  english_engine: qwen3-tts
   qwen3_model: Qwen/Qwen3-TTS-12Hz-0.6B-Base
   sample_rate: 24000
   ref_audio_ml: data/voices/user_ml.wav
@@ -57,7 +56,6 @@ tts:
   ref_audio_en: data/voices/user_en.wav
   ref_text_en_file: data/voices/user_en.txt
   cache_common_phrases: true
-
 alerts:
   enabled: true
   battery_low_threshold: 20
@@ -65,9 +63,8 @@ alerts:
   announce_power_changes: true
   hourly_time_chime: false
   vram_warn_percent: 92
-
 hud:
-  default_theme: FORGE  # FORGE | VIRIDIAN | CRIMSON | CONTRAST
+  default_theme: FORGE
   target_fps: 60
   hand_tracking_fps: 30
   holistic_parallax: true
@@ -81,13 +78,11 @@ hud:
   live_captions: true
   privacy_screen: false
   performance_governor: true
-
 memory:
   sqlite_path: data/oryon.db
   draft_retention_days: 30
-
 mail:
-  mode: drafts  # drafts | full
+  mode: drafts
   enabled: false
   poll_interval_sec: 45
   max_sends_per_hour: 10
@@ -96,12 +91,11 @@ mail:
   auto_send_delay_sec: 120
   min_auto_send_confidence: 0.85
   disclosure_footer: false
-  disclosure_text: "Sent with assistance from ORYON."
+  disclosure_text: Sent with assistance from ORYON.
   client_secrets_path: data/mail/client_secret.json
   rules_path: mail_rules.yaml
   style_retention_days: 90
-  test_label: ""
-
+  test_label: ''
 extras:
   daily_digest: false
   quick_notes: true

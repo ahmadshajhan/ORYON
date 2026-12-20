@@ -161,6 +161,42 @@ class OryonRuntime:
                     conf.event.set()
                     return {"text": "Cancelled.", "timings": timings.to_dict()}
 
+        # Deterministic Creator Identity Response (owner Ahmad)
+        low_creator = clean_in.lower()
+        creator_triggers = (
+            "who made you",
+            "who created you",
+            "who built you",
+            "who developed you",
+            "who is your creator",
+            "who is your maker",
+            "made you",
+            "നിന്നെ ഉണ്ടാക്കിയത്",
+            "ആരാണ് നിന്നെ ഉണ്ടാക്കിയത്",
+            "ആരാ നിന്നെ ഉണ്ടാക്കിയത്",
+            "നിന്നെ നിർമ്മിച്ചത്",
+            "ninne aara undakkiyath",
+            "undakkiyath aara",
+        )
+        if any(trig in low_creator for trig in creator_triggers):
+            creator_name = str(load_config().get("assistant", {}).get("creator_name", "Ahmad"))
+            has_ml = lang == "ml" or any(0x0D00 <= ord(ch) <= 0x0D7F for ch in clean_in)
+            creator_reply = (
+                f"{creator_name} ആണ് എന്നെ ഉണ്ടാക്കിയത്."
+                if creator_name != "Ahmad"
+                else (
+                    "അഹ്മദ് ആണ് എന്നെ ഉണ്ടാക്കിയത്."
+                    if has_ml
+                    else "Ahmad created me."
+                )
+            )
+            if speak:
+                await self.tts.speak(creator_reply, language="ml" if has_ml else "en")
+            timings.total_ms = (time.perf_counter() - t0) * 1000.0
+            await self.state.broadcast("transcript_done", {"text": creator_reply, "timings": timings.to_dict()})
+            self.memory.add_turn(self.session_id, clean_in, creator_reply, "ml" if has_ml else "en", timings.to_dict())
+            return {"text": creator_reply, "timings": timings.to_dict()}
+
         cancel_gen = self.state.cancel_generation
         full_reply = ""
         pending_buf = ""
@@ -206,6 +242,10 @@ class OryonRuntime:
                 await self.state.broadcast("tool_result", {"name": ev["name"], "result": ev["result"]})
             elif kind == "done":
                 full_reply = ev["text"]
+
+        if re.match(r"^\s*[a-z][a-z0-9_]*\(.*\)\s*$", full_reply.strip(), re.DOTALL):
+            full_reply = ""
+            pending_buf = ""
 
         if speak and pending_buf.strip() and self.state.cancel_generation == cancel_gen:
             tts_tasks.append(asyncio.create_task(_speak_sentence(pending_buf.strip())))
@@ -270,6 +310,7 @@ class OryonRuntime:
                 called_tools.add("hud_privacy")
 
         if not full_reply.strip() and self.state.cancel_generation == cancel_gen and called_tools:
+            has_ml_in = lang == "ml" or any(0x0D00 <= ord(ch) <= 0x0D7F for ch in clean_in)
             if "hud_show" in called_tools:
                 ml_scene = {
                     "earth": "ഭൂമി",
@@ -282,12 +323,12 @@ class OryonRuntime:
                     "harness": "ഹാർനസ്",
                 }.get(self.state.active_scene, self.state.active_scene)
                 full_reply = (
-                    f"HUD ഇപ്പോൾ {ml_scene} കാണിക്കുന്നു."
-                    if lang == "ml"
-                    else f"Displaying the {self.state.active_scene} view on the HUD."
+                    f"HUD ഇപ്പോൾ {ml_scene} കാണിക്കുന്നു, അഹ്മദ്."
+                    if has_ml_in
+                    else f"Displaying the {self.state.active_scene} view on the HUD, Ahmad."
                 )
             else:
-                full_reply = "പൂർത്തിയായി." if lang == "ml" else "Done."
+                full_reply = "പൂർത്തിയായി, അഹ്മദ്." if has_ml_in else "Done, Ahmad."
             if speak:
                 await _speak_sentence(full_reply)
 
@@ -712,6 +753,34 @@ async def trigger_morning_digest() -> dict[str, Any]:
     msg = f"Digest ready: {len(mail_evs)} recent mail events and {len(notes)} saved quick notes."
     await runtime.state.broadcast("alert", {"level": "info", "title": "MORNING DIGEST", "message": msg})
     return {"ok": True, "summary": msg}
+
+
+@app.get("/api/voice/owner-lock")
+def get_owner_voice_lock() -> dict[str, Any]:
+    from audio.speaker_verify import ACOUSTIC_PRINT_PATH, NEURAL_EMB_PATH
+
+    cfg = load_config()
+    aud = cfg.get("audio", {})
+    return {
+        "owner_only_voice": bool(aud.get("owner_only_voice", False)),
+        "owner_name": str(cfg.get("assistant", {}).get("owner_name", "Ahmad")),
+        "neural_threshold": float(aud.get("owner_neural_threshold", 0.955)),
+        "acoustic_threshold": float(aud.get("owner_acoustic_threshold", 0.85)),
+        "neural_enrolled": NEURAL_EMB_PATH.exists(),
+        "acoustic_enrolled": ACOUSTIC_PRINT_PATH.exists(),
+    }
+
+
+@app.post("/api/voice/owner-lock")
+def set_owner_voice_lock(payload: dict[str, Any]) -> dict[str, Any]:
+    import yaml
+
+    enabled = bool(payload.get("enabled", True))
+    cfg_path = ROOT_DIR / "config.yaml"
+    cfg = load_config()
+    cfg.setdefault("audio", {})["owner_only_voice"] = enabled
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return get_owner_voice_lock()
 
 
 @app.websocket("/ws")

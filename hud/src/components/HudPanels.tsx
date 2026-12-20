@@ -33,6 +33,8 @@ interface TopBarProps {
   onToggleAirDraw: () => void;
   privacyScreen: boolean;
   onTogglePrivacy: () => void;
+  ownerLock: boolean;
+  onToggleOwnerLock: () => void;
   focusMode: boolean;
   onToggleFocus: () => void;
   alertsCount: number;
@@ -60,6 +62,8 @@ export function TopBar({
   onToggleAirDraw,
   privacyScreen,
   onTogglePrivacy,
+  ownerLock,
+  onToggleOwnerLock,
   focusMode,
   onToggleFocus,
   alertsCount,
@@ -167,6 +171,9 @@ export function TopBar({
         </button>
         <button className="hud-btn hud-dwell-target" data-active={privacyScreen} onClick={onTogglePrivacy}>
           {privacyScreen ? "PRIVATE" : "PRIVACY"}
+        </button>
+        <button className="hud-btn hud-dwell-target" data-active={ownerLock} onClick={onToggleOwnerLock}>
+          {ownerLock ? "AHMAD LOCK" : "ANY VOICE"}
         </button>
         <button className="hud-btn hud-dwell-target" data-active={focusMode} onClick={onToggleFocus}>
           FOCUS

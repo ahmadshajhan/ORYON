@@ -37,8 +37,10 @@ try {
     if (-not $SkipUnitTests) {
         Write-Host "`n=== [1/5] HUD Build, TypeScript Neural Tests & Pytest Suite ===" -ForegroundColor Yellow
         Push-Location (Join-Path $Root "hud")
-        npm.cmd run build
-        if ($LASTEXITCODE -ne 0) { throw "HUD build failed" }
+        & .\node_modules\.bin\tsc.cmd -b
+        if ($LASTEXITCODE -ne 0) { throw "HUD TypeScript check failed" }
+        & .\node_modules\.bin\vite.cmd build
+        if ($LASTEXITCODE -ne 0) { throw "HUD Vite build failed" }
         Pop-Location
 
         & $CorePy -m pytest tests\ -v
@@ -55,16 +57,40 @@ try {
         $env:ORYON_ENABLE_MIC = "0"
     } else {
         $env:ORYON_ENABLE_MIC = "1"
-        if (Test-Path $IndicPy) { $StartedPids += (Start-Process -FilePath $IndicPy -ArgumentList "tts\indicf5_worker.py" -WorkingDirectory $Root -WindowStyle Hidden -PassThru).Id }
-        if (Test-Path $QwenPy)  { $StartedPids += (Start-Process -FilePath $QwenPy  -ArgumentList "tts\qwen3_worker.py"   -WorkingDirectory $Root -WindowStyle Hidden -PassThru).Id }
-        if (Test-Path $SttPy)   { $StartedPids += (Start-Process -FilePath $SttPy   -ArgumentList "audio\stt_worker.py"   -WorkingDirectory $Root -WindowStyle Hidden -PassThru).Id }
     }
 
     $StartedPids += (Start-Process -FilePath $CorePy -ArgumentList "-m","uvicorn","core.app:app","--host","127.0.0.1","--port","8765" -WorkingDirectory $Root -RedirectStandardOutput $CoreLog -RedirectStandardError ($CoreLog + ".err") -WindowStyle Hidden -PassThru).Id
-    $StartedPids += (Start-Process -FilePath "cmd.exe" -ArgumentList "/c","npm.cmd run dev" -WorkingDirectory (Join-Path $Root "hud") -RedirectStandardOutput $HudLog -RedirectStandardError ($HudLog + ".err") -WindowStyle Hidden -PassThru).Id
+    $StartedPids += (Start-Process -FilePath "node.exe" -ArgumentList "node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","5173" -WorkingDirectory (Join-Path $Root "hud") -RedirectStandardOutput $HudLog -RedirectStandardError ($HudLog + ".err") -WindowStyle Hidden -PassThru).Id
+
+    if (-not $SilentNoMic) {
+        # Start heavy PyTorch GPU workers cleanly using local HF caches (avoids online hub metadata stalls)
+        $env:HF_HUB_OFFLINE = "1"
+        $I5Out = Join-Path $env:TEMP "oryon_indicf5_allinone.log"
+        $Q3Out = Join-Path $env:TEMP "oryon_qwen3_allinone.log"
+        $SttOut = Join-Path $env:TEMP "oryon_stt_allinone.log"
+
+        if (Test-Path $IndicPy) {
+            $StartedPids += (Start-Process -FilePath $IndicPy -ArgumentList "-u","tts\indicf5_worker.py" -WorkingDirectory $Root -RedirectStandardOutput $I5Out -RedirectStandardError ($I5Out + ".err") -WindowStyle Hidden -PassThru).Id
+            for ($k = 0; $k -lt 60; $k++) {
+                Start-Sleep -Seconds 2
+                try { if ((Invoke-WebRequest "http://127.0.0.1:8771/health" -UseBasicParsing -TimeoutSec 2).Content -match '"loaded":true') { break } } catch {}
+            }
+        }
+        if (Test-Path $QwenPy) {
+            $StartedPids += (Start-Process -FilePath $QwenPy -ArgumentList "-u","tts\qwen3_worker.py" -WorkingDirectory $Root -RedirectStandardOutput $Q3Out -RedirectStandardError ($Q3Out + ".err") -WindowStyle Hidden -PassThru).Id
+            for ($k = 0; $k -lt 45; $k++) {
+                Start-Sleep -Seconds 2
+                try { if ((Invoke-WebRequest "http://127.0.0.1:8772/health" -UseBasicParsing -TimeoutSec 2).Content -match '"loaded":true') { break } } catch {}
+            }
+        }
+        if (Test-Path $SttOut) { Remove-Item $SttOut -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $SttPy) {
+            $StartedPids += (Start-Process -FilePath $SttPy -ArgumentList "-u","audio\stt_worker.py" -WorkingDirectory $Root -RedirectStandardOutput $SttOut -RedirectStandardError ($SttOut + ".err") -WindowStyle Hidden -PassThru).Id
+        }
+    }
 
     # Wait for Core & HUD readiness
-    $deadline = (Get-Date).AddSeconds(60)
+    $deadline = (Get-Date).AddSeconds(120)
     $coreOk = $false
     $hudOk = $false
     while ((Get-Date) -lt $deadline) {
@@ -77,20 +103,24 @@ try {
         if ($coreOk -and $hudOk) { break }
         Start-Sleep -Seconds 2
     }
-    if (-not ($coreOk -and $hudOk)) {
+    if (-not $coreOk -or -not $hudOk) {
         Write-Host "CoreLog ($coreOk):"; if (Test-Path ($CoreLog + ".err")) { Get-Content ($CoreLog + ".err") -Tail 20 }
         Write-Host "HudLog ($hudOk):"; if (Test-Path ($HudLog + ".err")) { Get-Content ($HudLog + ".err") -Tail 20 }
         throw "Services timed out (coreOk=$coreOk, hudOk=$hudOk)"
     }
 
-    Write-Host "`n=== [3/5] Running ORYON Doctor ===" -ForegroundColor Yellow
-    & $CorePy core\cli.py doctor
-
-    Write-Host "`n=== [4/5] Running End-to-End Automation Demo ===" -ForegroundColor Yellow
     if ($SilentNoMic) {
+        Write-Host "`n=== [3/5] Running ORYON Doctor ===" -ForegroundColor Yellow
+        & $CorePy core\cli.py doctor
+        Write-Host "`n=== [4/5] Running Silent Phase 2 Demo ===" -ForegroundColor Yellow
         & $CorePy scripts\demo.py --phase2
     } else {
+        Write-Host "`n=== [3/5] Running Full Live Stack Verification (IndicF5 + Qwen3 + STT + Core + HUD) ===" -ForegroundColor Yellow
         & $CorePy scripts\verify_live_stack.py
+        if ($LASTEXITCODE -ne 0) { throw "Full live stack verification failed" }
+
+        Write-Host "`n=== [4/5] Running ORYON Doctor & Demo ===" -ForegroundColor Yellow
+        & $CorePy core\cli.py doctor
         & $CorePy scripts\demo.py --phase2
     }
 

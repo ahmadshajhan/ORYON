@@ -130,6 +130,7 @@ export function App() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [privacyScreen, setPrivacyScreen] = useState(false);
+  const [ownerLock, setOwnerLock] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [uiSounds, setUiSounds] = useState(true);
@@ -197,6 +198,15 @@ export function App() {
   useEffect(() => {
     sceneRef.current = scene;
   }, [scene]);
+
+  useEffect(() => {
+    fetch("/api/voice/owner-lock")
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d.owner_only_voice === "boolean") setOwnerLock(d.owner_only_voice);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     tier2Ref.current = tier2;
@@ -762,6 +772,17 @@ export function App() {
             sendWs({ type: "set_privacy", enabled: !v });
             return !v;
           });
+        }}
+        ownerLock={ownerLock}
+        onToggleOwnerLock={() => {
+          playUiSound("click", themeName, uiSounds);
+          const next = !ownerLock;
+          setOwnerLock(next);
+          fetch("/api/voice/owner-lock", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: next }),
+          }).catch(() => {});
         }}
         focusMode={focusMode}
         onToggleFocus={() => setFocusMode((v) => !v)}

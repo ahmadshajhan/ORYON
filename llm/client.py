@@ -24,15 +24,25 @@ MATH_HINT_RE = re.compile(
 
 
 def build_system_prompt(memory: OryonMemory, address_as_sir: bool = False) -> str:
-    sir_line = "Address the user respectfully as 'sir' when appropriate." if address_as_sir else "Do not call the user 'sir' unless asked."
+    cfg = load_config().get("assistant", {})
+    owner_name = str(cfg.get("owner_name", "Ahmad")).strip() or "Ahmad"
+    creator_name = str(cfg.get("creator_name", owner_name)).strip() or owner_name
+    sir_line = (
+        f"Address the user as '{owner_name}' or respectfully as 'sir' when appropriate."
+        if address_as_sir
+        else f"Address your owner as '{owner_name}' ('അഹ്മദ്' in Malayalam) naturally when greeting or confirming actions."
+    )
     aliases = memory.list_aliases("app")
     alias_summary = ", ".join(f"{a['alias']}->{a['target']}" for a in aliases[:24])
     installed = [a["name"] for a in discover_windows_apps()[:30]]
     installed_str = ", ".join(installed) if installed else "Chrome, Edge, WhatsApp, Notepad, Calculator"
 
     return (
-        "You are ORYON, a calm, precise, slightly dry, ultra-capable local AI personal assistant.\n"
+        "You are ORYON, a calm, precise, ultra-capable Iron-Man-style local AI personal assistant.\n"
         f"{sir_line}\n"
+        f"CREATOR IDENTITY: {creator_name} created and built ORYON. Whenever asked who made, built, created, or owns you "
+        f"(e.g., 'who made you', 'ആരാണ് നിന്നെ ഉണ്ടാക്കിയത്'), ALWAYS reply clearly in the user's language that {creator_name} made you "
+        f"('{creator_name} made me.' / 'അഹ്മദ് ആണ് എന്നെ ഉണ്ടാക്കിയത്.'). NEVER claim any outside company made you.\n"
         "RULES FOR SPOKEN RESPONSES:\n"
         "1. Your replies are spoken aloud via TTS. Keep them concise, natural, and direct. NO markdown, NO bullet lists, NO emojis, NO raw URLs.\n"
         "2. Respond STRICTLY in the same language the user spoke. If the user writes/speaks Malayalam OR [Language preference: ml] is set, reply ONLY in Malayalam script (Unicode NFC), never in English (except proper names like ORYON). Use Latin script only for English turns.\n"

@@ -26,9 +26,9 @@ $QwenPy = Join-Path $Root ".venvs\tts-qwen3\Scripts\python.exe"
 $SttPy = Join-Path $Root ".venvs\stt\Scripts\python.exe"
 
 $env:ORYON_ENABLE_MIC = "1"
-if (Test-Path $IndicPy) { Start-Process -FilePath $IndicPy -ArgumentList "tts\indicf5_worker.py" -WorkingDirectory $Root -WindowStyle Minimized }
-if (Test-Path $QwenPy)  { Start-Process -FilePath $QwenPy  -ArgumentList "tts\qwen3_worker.py"   -WorkingDirectory $Root -WindowStyle Minimized }
-if (Test-Path $SttPy)   { Start-Process -FilePath $SttPy   -ArgumentList "audio\stt_worker.py"   -WorkingDirectory $Root -WindowStyle Minimized }
+if (Test-Path $IndicPy) { Start-Process -FilePath $IndicPy -ArgumentList "-u","tts\indicf5_worker.py" -WorkingDirectory $Root -WindowStyle Minimized; Start-Sleep -Seconds 20 }
+if (Test-Path $QwenPy)  { Start-Process -FilePath $QwenPy  -ArgumentList "-u","tts\qwen3_worker.py"   -WorkingDirectory $Root -WindowStyle Minimized; Start-Sleep -Seconds 15 }
+if (Test-Path $SttPy)   { Start-Process -FilePath $SttPy   -ArgumentList "-u","audio\stt_worker.py"   -WorkingDirectory $Root -WindowStyle Minimized }
 Start-Process -FilePath $CorePy -ArgumentList "core\app.py" -WorkingDirectory $Root -WindowStyle Minimized
 
 Push-Location (Join-Path $Root "hud")

@@ -78,12 +78,17 @@ def _get_ml_whisper() -> Any:
 def _get_ml_conformer() -> Any:
     global _ML_CONFORMER
     if _ML_CONFORMER is None:
+        from huggingface_hub import snapshot_download
         from transformers import AutoModel
 
         _ensure_hf_token()
         cfg = load_config().get("stt", {})
         repo_id = cfg.get("malayalam_conformer", "ai4bharat/indic-conformer-600m-multilingual")
-        _ML_CONFORMER = AutoModel.from_pretrained(repo_id, trust_remote_code=True)
+        try:
+            local_dir = snapshot_download(repo_id, local_files_only=True)
+            _ML_CONFORMER = AutoModel.from_pretrained(local_dir, trust_remote_code=True, local_files_only=True)
+        except Exception:
+            _ML_CONFORMER = AutoModel.from_pretrained(repo_id, trust_remote_code=True)
     return _ML_CONFORMER
 
 
