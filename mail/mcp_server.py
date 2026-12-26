@@ -385,6 +385,17 @@ def build_mail_mcp_server(
         return json.dumps({"ok": True, **res}, ensure_ascii=False)
 
     @mcp.tool()
+    def mail_compose_draft(to_addr: str, subject: str, body_text: str) -> str:
+        """Create a brand-new standalone draft (non-reply) in Gmail Drafts."""
+        clean_to = (to_addr or "").strip()
+        if "@" not in clean_to:
+            _audit("mail_compose_draft", {"to": clean_to}, "error", "invalid recipient")
+            return json.dumps({"ok": False, "error": "Invalid recipient email address."}, ensure_ascii=False)
+        res = backend.create_draft(thread_id="", to_addr=clean_to, subject=subject.strip(), body_text=body_text)
+        _audit("mail_compose_draft", {"to": clean_to, "subject": subject[:60]}, "executed", res.get("draft_id", ""))
+        return json.dumps({"ok": True, **res}, ensure_ascii=False)
+
+    @mcp.tool()
     def mail_label(message_id: str, add_labels: list[str] | None = None, remove_labels: list[str] | None = None) -> str:
         """Apply or remove labels on a Gmail message."""
         res = backend.modify_labels(message_id, add_labels or [], remove_labels or [])

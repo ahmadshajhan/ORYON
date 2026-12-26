@@ -90,6 +90,26 @@ def register_mail_tools(registry: ToolRegistry, pipeline: MailPipeline) -> None:
         out = await pipeline.process_incoming_message(raw_msg, thread_msgs, owner_email=owner, instruction=reply_instruction)
         return out
 
+    @registry.register("mail_compose_draft", tier=TIER_REVERSIBLE)
+    async def mail_compose_draft(to: str, subject: str, body: str) -> dict[str, Any]:
+        """Compose a brand-new standalone draft in Gmail Drafts via oryon-mail-mcp."""
+        return await pipeline.mcp.call_tool("mail_compose_draft", {"to_addr": to, "subject": subject, "body_text": body})
+
+    @registry.register("mail_mark_read", tier=TIER_REVERSIBLE)
+    async def mail_mark_read(message_id: str) -> dict[str, Any]:
+        """Mark a Gmail message as read (removes UNREAD label)."""
+        return await pipeline.mcp.call_tool("mail_mark_read", {"message_id": message_id})
+
+    @registry.register("mail_archive", tier=TIER_REVERSIBLE)
+    async def mail_archive(message_id: str) -> dict[str, Any]:
+        """Archive a Gmail message (removes INBOX label)."""
+        return await pipeline.mcp.call_tool("mail_archive", {"message_id": message_id})
+
+    @registry.register("mail_label", tier=TIER_REVERSIBLE)
+    async def mail_label(message_id: str, add_labels: list[str] | None = None, remove_labels: list[str] | None = None) -> dict[str, Any]:
+        """Add or remove labels on a Gmail message."""
+        return await pipeline.mcp.call_tool("mail_label", {"message_id": message_id, "add_labels": add_labels or [], "remove_labels": remove_labels or []})
+
     @registry.register("mail_send_confirmed", tier=TIER_CONFIRM)
     async def mail_send_confirmed(draft_id: str, thread_id: str = "", recipient: str = "") -> dict[str, Any]:
         """Send an already-reviewed Gmail draft (Tier 2: requires explicit owner confirmation; blocked in drafts mode)."""

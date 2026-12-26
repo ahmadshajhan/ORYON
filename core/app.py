@@ -487,17 +487,32 @@ class OryonRuntime:
                     if is_ml
                     else f"Gmail is not connected yet, {owner_display}. I opened the Gmail compose window in your browser."
                 )
-            res = await self.registry.execute(
-                "mail_send",
+            draft_res = await self.registry.execute(
+                "mail_compose_draft",
                 {
                     "to": str(args.get("recipient", "")),
                     "subject": str(args.get("subject", "")),
                     "body": str(args.get("body", "")),
                 },
             )
+            draft_data = draft_res.get("data") or {}
+            draft_id = str(draft_data.get("draft_id") or "")
+            if not draft_res.get("ok") or not draft_id:
+                return "blocked", str(draft_res.get("error") or draft_data.get("error") or "Could not create email draft.")
+            mode_now = str(load_config().get("mail", {}).get("mode", "drafts")).lower()
+            if mode_now != "full":
+                return "done", (
+                    f"{args.get('recipient')}-ലേക്കുള്ള മെയിൽ ഡ്രാഫ്റ്റിൽ സേവ് ചെയ്തു, {owner_ml}."
+                    if is_ml
+                    else f"Saved email draft to {args.get('recipient')}, {owner_display} (draft-only mode)."
+                )
+            res = await self.registry.execute(
+                "mail_send_confirmed",
+                {"draft_id": draft_id, "thread_id": "", "recipient": str(args.get("recipient", ""))},
+            )
             if res.get("ok"):
                 return "done", (f"മെയിൽ അയച്ചു, {owner_ml}." if is_ml else f"Email sent to {args.get('recipient')}, {owner_display}.")
-            return "blocked", str(res.get("message") or res.get("error") or "Email was not sent.")
+            return "blocked", str(res.get("message") or res.get("error") or "Draft created; confirmation required before sending.")
 
         if act == "send_whatsapp":
             res = await self.registry.execute(
