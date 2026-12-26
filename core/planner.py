@@ -83,6 +83,9 @@ ACTION_CATALOG: dict[str, str] = {
     "open_app": "Open any Windows/Store/web app (args: {app_name: str})",
     "close_app": "Close a running Windows app (args: {app_name: str})",
     "youtube_play": "Open YouTube or play first video/search (args: {query: str, play_first: bool})",
+    "youtube_select_nth": "Select & click 1st/2nd/3rd/Nth or title-matched video visible on open YouTube tab/screen (args: {index: int, query: str})",
+    "screen_describe": "Capture screen on-demand and describe visible content using local vision (args: {question: str})",
+    "webmail_read": "Read open webmail inbox tab (Gmail/Outlook/Yahoo) via browser DOM or screen vision (args: {provider: str})",
     "wikipedia_search": "Open Wikipedia article for topic (args: {query: str})",
     "web_search": "Search the web for query (args: {query: str})",
     "send_email": "Draft/send email (requires recipient & body; Tier 2 confirm) (args: {recipient: str, subject: str, body: str})",
@@ -439,6 +442,9 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
             "open_app": f"{args.get('label') or args.get('app_name', 'ആപ്പ്')} തുറക്കുക",
             "close_app": f"{args.get('app_name', 'ആപ്പ്')} അടയ്ക്കുക",
             "youtube_play": f"യൂട്യൂബ്: {args.get('query') or 'ആദ്യ വീഡിയോ'}",
+            "youtube_select_nth": f"സ്ക്രീനിലെ #{args.get('index', 1)} വീഡിയോ",
+            "screen_describe": "സ്ക്രീൻ പരിശോധിക്കുക",
+            "webmail_read": f"വെബ് മെയിൽ വായിക്കുക ({args.get('provider', 'auto')})",
             "wikipedia_search": f"വിക്കിപീഡിയ: {args.get('query', '')}",
             "web_search": f"വെബ് സേർച്ച്: {args.get('query', '')}",
             "send_email": f"മെയിൽ അയയ്ക്കുക ({args.get('recipient', '?')})",
@@ -490,6 +496,9 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
         "open_app": f"Open {args.get('label') or args.get('app_name', 'app')}",
         "close_app": f"Close {args.get('app_name', 'app')}",
         "youtube_play": f"Play on YouTube: {args.get('query') or 'first video'}" if args.get("play_first") else "Open YouTube",
+        "youtube_select_nth": f"Click video #{args.get('index', 1)} on screen",
+        "screen_describe": "Inspect current screen",
+        "webmail_read": f"Read open {args.get('provider', 'webmail')} tab",
         "wikipedia_search": f"Open Wikipedia: {args.get('query', '')}",
         "web_search": f"Search web: {args.get('query', '')}",
         "send_email": f"Email {args.get('recipient', '?')} (confirm first)",
@@ -594,7 +603,32 @@ def _classify_clause(
     if norm in greet_toks or (len(toks) <= 3 and bool(toks & greet_toks) and any(k in norm for k in ("good morning", "good afternoon", "good evening", "morning", "evening")) or (len(toks) <= 2 and bool(toks & greet_toks))):
         return "step", _mk(step_id, "greeting", {}, lang), "", 0.96
 
-    # 2B. Check explicit online media/reference targets FIRST so "wikipedia article about mars" never launches a rocket!
+    # 2A. On-demand screen inspection & webmail tab reading
+    if (
+        any(k in norm for k in ("what is on my screen", "whats on my screen", "what's on my screen", "describe my screen", "read my screen", "look at my screen", "see my screen", "inspect screen", "സ്ക്രീനിൽ എന്താ", "സ്ക്രീൻ നോക്ക", "സ്ക്രീൻ വായിക്ക"))
+        or ("screen" in toks and bool(toks & {"read", "describe", "look", "check", "see", "explain", "whats", "what"}))
+    ):
+        return "step", _mk(step_id, "screen_describe", {"question": raw_clause.strip()}, lang, tier=0), "", 0.95
+
+    if any(k in norm for k in ("read webmail", "read my webmail", "check webmail", "open webmail", "read my outlook", "check outlook mail", "check yahoo mail", "read open gmail", "gmail tab", "വെബ് മെയിൽ", "വെബ്മെയിൽ")):
+        prov = "outlook" if "outlook" in norm else ("yahoo" if "yahoo" in norm else ("gmail" if "gmail" in norm else "auto"))
+        return "step", _mk(step_id, "webmail_read", {"provider": prov}, lang, tier=1), "", 0.94
+
+    # 2B. Ordinal video selection on visible YouTube screen (2nd/3rd/4th/5th, or explicit "on screen")
+    _ord_map = {
+        "second": 2, "2nd": 2, "two": 2, "രണ്ടാമത്തെ": 2, "രണ്ടാം": 2,
+        "third": 3, "3rd": 3, "three": 3, "മൂന്നാമത്തെ": 3, "മൂന്നാം": 3,
+        "fourth": 4, "4th": 4, "four": 4, "നാലാമത്തെ": 4, "നാലാം": 4,
+        "fifth": 5, "5th": 5, "five": 5, "അഞ്ചാമത്തെ": 5, "അഞ്ചാം": 5,
+    }
+    has_video_word = bool(toks & {"video", "vid", "clip", "song", "youtube"}) or any(k in norm for k in ("വീഡിയോ", "പാട്ട്", "യൂട്യൂബ"))
+    ord_hit = next((num for w, num in _ord_map.items() if w in toks or w in norm), None)
+    if has_video_word and ord_hit is not None:
+        return "step", _mk(step_id, "youtube_select_nth", {"index": ord_hit, "query": ""}, lang, tier=1), "", 0.95
+    if has_video_word and ("on screen" in norm or "സ്ക്രീനിലെ" in norm) and (bool(toks & {"first", "1st", "one"}) or any(k in norm for k in ("ആദ്യത്തെ", "ഫസ്റ്റ്"))):
+        return "step", _mk(step_id, "youtube_select_nth", {"index": 1, "query": ""}, lang, tier=1), "", 0.95
+
+    # 2C. Check explicit online media/reference targets FIRST so "wikipedia article about mars" never launches a rocket!
     yt_hit = bool(toks & {"youtube", "trailer"}) or any(
         k in norm for k in ("യൂട്യൂബ", "യുട്യൂബ്", "ട്രെയിലർ", "first video", "ഫസ്റ്റ് വീഡിയോ", "ആദ്യത്തെ വീഡിയോ")
     )

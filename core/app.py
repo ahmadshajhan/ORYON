@@ -394,10 +394,59 @@ class OryonRuntime:
         if act == "youtube_play":
             q = str(args.get("query", "")).strip()
             pf = bool(args.get("play_first", True))
+            if not q and pf:
+                from tools.screen_browser import cdp_is_available, select_video_on_screen
+                if cdp_is_available():
+                    sel = select_video_on_screen(index=1, title_query="")
+                    if sel.get("ok") and not sel.get("dry_run"):
+                        title = str((sel.get("selected") or {}).get("title") or "first video")
+                        return "done", (
+                            f"സ്ക്രീനിലെ ആദ്യത്തെ വീഡിയോ പ്ലേ ചെയ്യുന്നു: {title}, {owner_ml}."
+                            if is_ml
+                            else f"Playing the first visible video on YouTube: {title}, {owner_display}."
+                        )
             await self.registry.execute("youtube_search_play", {"query": q, "play_first": pf})
             if q:
                 return "done", (f"യൂട്യൂബിൽ {q} പ്ലേ ചെയ്യുന്നു, {owner_ml}." if is_ml else f"Playing {q} on YouTube, {owner_display}.")
             return "done", (f"യൂട്യൂബിലെ ആദ്യത്തെ വീഡിയോ പ്ലേ ചെയ്യുന്നു, {owner_ml}." if is_ml else f"Playing the first video on YouTube, {owner_display}.")
+
+        if act == "youtube_select_nth":
+            from tools.screen_browser import select_video_on_screen
+            idx = int(args.get("index", 1))
+            q = str(args.get("query", "")).strip()
+            res = select_video_on_screen(index=idx, title_query=q)
+            if res.get("ok"):
+                title = str((res.get("selected") or {}).get("title") or f"video #{idx}")
+                meth = str(res.get("method", "screen"))
+                if res.get("dry_run"):
+                    return "done", f"Dry-run: would click video #{idx} via {meth}."
+                return "done", (
+                    f"സ്ക്രീനിലെ #{idx} വീഡിയോ പ്ലേ ചെയ്യുന്നു: {title}, {owner_ml}."
+                    if is_ml
+                    else f"Clicked video #{idx} ({title}) via {meth}, {owner_display}."
+                )
+            return "error", str(res.get("error") or f"Could not select video #{idx} on screen.")
+
+        if act == "screen_describe":
+            from tools.screen_browser import describe_screen_vision
+            q = str(args.get("question", "Briefly describe what is on my screen."))
+            res = describe_screen_vision(question=q)
+            if res.get("ok"):
+                return "done", str(res.get("description") or "Inspected screen.")
+            return "error", str(res.get("error") or "Could not inspect the screen right now.")
+
+        if act == "webmail_read":
+            from tools.screen_browser import read_webmail_smart
+            prov = str(args.get("provider", "auto"))
+            res = read_webmail_smart(provider=prov)
+            if res.get("ok"):
+                if res.get("dry_run"):
+                    return "done", f"Dry-run: would read open {prov} webmail tab."
+                if res.get("untrusted_messages"):
+                    top = "; ".join(res["untrusted_messages"][:3])
+                    return "done", (f"വെബ് മെയിൽ ഇൻബോക്സ്: {top}" if is_ml else f"Visible webmail items: {top}")
+                return "done", str(res.get("description") or "Read open webmail screen.")
+            return "blocked", str(res.get("error") or "Open a webmail tab first or launch Edge with scripts\\open_edge_cdp.ps1.")
 
         if act == "wikipedia_search":
             from tools.phase5_workflows import wikipedia_open_article
