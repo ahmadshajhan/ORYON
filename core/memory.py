@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import time
 import unicodedata
@@ -23,9 +24,13 @@ class OryonMemory:
 
     def __init__(self, db_path: Path | None = None) -> None:
         if db_path is None:
-            cfg = load_config()
-            rel = cfg.get("memory", {}).get("sqlite_path", "data/oryon.db")
-            db_path = ROOT_DIR / rel
+            env_db = os.environ.get("ORYON_DB_PATH", "").strip()
+            if env_db:
+                db_path = Path(env_db)
+            else:
+                cfg = load_config()
+                rel = cfg.get("memory", {}).get("sqlite_path", "data/oryon.db")
+                db_path = ROOT_DIR / rel
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()

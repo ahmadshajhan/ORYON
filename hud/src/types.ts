@@ -102,3 +102,25 @@ export interface GestureTelemetry {
   dwellProgress: number;
   landmarks: Array<Array<{ x: number; y: number; z: number }>>;
 }
+
+export interface PlanStep {
+  id: number;
+  action: string;
+  args: Record<string, unknown>;
+  label: string;
+  status: "pending" | "running" | "done" | "cancelled" | "blocked" | "error";
+  tier: number;
+  requires_confirm: boolean;
+  note?: string;
+}
+
+export interface PlanSnapshot {
+  heard: string;
+  language: string;
+  mode: "planning" | "execute" | "cancel" | "cancelled" | "clarify" | "chat";
+  steps: PlanStep[];
+  ack_text: string;
+  clarify_question: string;
+  confidence: number;
+  source: string;
+}

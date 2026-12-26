@@ -11,6 +11,7 @@ import type {
   HudConfig,
   HudScene,
   MathPayload,
+  PlanSnapshot,
   RenderQuality,
   TelemetrySnapshot,
   Tier2Confirm,
@@ -29,6 +30,7 @@ import { MailFlowPanel } from "./components/MailFlowPanel";
 import { SnowWorldScene, type PlanetId, type RlHudStats, type TimeOfDayMode, type WeatherMode, type WorldTaskMode } from "./scenes/SnowWorldScene";
 import { D3dLibraryDrawer } from "./components/D3dLibraryDrawer";
 import { GpuPerfProbe, type GpuRuntimeStats } from "./components/GpuPerfProbe";
+import { PlanBanner } from "./components/PlanBanner";
 import type { CharacterCommand, CppRigState } from "./components/OryonCharacter3D";
 import type { DatasetId } from "./neural/datasets";
 import type { ActivationType, SerializedNetwork } from "./neural/mlpEngine";
@@ -185,6 +187,7 @@ export function App() {
   const [focusTarget, setFocusTarget] = useState("");
   const [assistantState, setAssistantState] = useState<AssistantState>("LOADING");
   const [statusDetail, setStatusDetail] = useState("Connecting to ORYON core...");
+  const [activePlan, setActivePlan] = useState<PlanSnapshot | null>(null);
   const [gpuStats, setGpuStats] = useState<GpuRuntimeStats | null>(null);
   const [language, setLanguage] = useState("auto");
   const [audioLevel, setAudioLevel] = useState(0);
@@ -607,6 +610,18 @@ export function App() {
               setTurns((prev) => [...prev.slice(-30), { id: `${Date.now()}a`, role: "assistant", text: msg.text, ts: Date.now() }]);
             }
             if (msg.timings) setTimings(msg.timings);
+            break;
+          case "plan_update":
+            setActivePlan({
+              heard: String(msg.heard ?? ""),
+              language: String(msg.language ?? "en"),
+              mode: (msg.mode ?? "planning") as PlanSnapshot["mode"],
+              steps: Array.isArray(msg.steps) ? msg.steps : [],
+              ack_text: String(msg.ack_text ?? ""),
+              clarify_question: String(msg.clarify_question ?? ""),
+              confidence: Number(msg.confidence ?? 0),
+              source: String(msg.source ?? "semantic"),
+            });
             break;
           case "math_result":
             setMathData(msg);
@@ -1573,6 +1588,15 @@ export function App() {
             pointerEvents: "none",
           }}
         >
+          {activePlan && activePlan.heard && (
+            <PlanBanner
+              plan={activePlan}
+              palette={palette}
+              privacyScreen={privacyScreen}
+              onStop={() => submitCommand("stop")}
+            />
+          )}
+
           {(streamingReply || turns.length > 0) && (
             <div
               className="hud-panel"
@@ -1781,7 +1805,7 @@ export function App() {
         </div>
       )}
 
-      {liveCaptions && <LiveCaptionsBar palette={palette} text={latestCaption} privacyScreen={privacyScreen} />}
+      {liveCaptions && (panelsVisible || focusMode) && <LiveCaptionsBar palette={palette} text={latestCaption} privacyScreen={privacyScreen} />}
 
       {/* Sleek Single-Row Floating Bottom Capsule Dock */}
       <footer

@@ -216,12 +216,20 @@ class OryonLLMClient:
         # Speed boost: skip sending 35 tool schemas on pure casual conversation turns (~2.5-3.5x faster TTFT!)
         _tool_kw = (
             "open", "play", "search", "youtube", "gmail", "mail", "email", "whatsapp", "message", "send",
-            "app", "run", "launch", "chrome", "edge", "steam", "game", "code", "notepad", "calc", "terminal",
-            "settings", "explorer", "file", "folder", "read", "write", "remind", "alarm", "timer", "volume",
-            "mute", "screenshot", "battery", "cpu", "ram", "gpu", "system", "solve", "plot", "math", "graph",
-            "integral", "matrix", "vector", "equation", "earth", "solar", "planet", "model", "neural", "train",
-            "hud", "show", "scene", "theme", "tur", "തുറ", "എടു", "പ്ലേ", "അയ", "മെയിൽ", "വാട്സ്", "യൂട്യൂബ്",
-            "കാൽക്കുലേറ്റർ", "സമയം", "ബാറ്ററി", "കാണിക്ക", "മാറ്റ", "സേർച്ച്", "ചെയ്യൂ", "ചെയ്",
+            "app", "run", "launch", "chrome", "edge", "steam", "game", "code", "vscode", "notepad", "calc",
+            "terminal", "settings", "explorer", "file", "folder", "read", "write", "save", "create", "make",
+            "copy", "paste", "delete", "download", "install", "remind", "alarm", "timer", "volume", "sound",
+            "mute", "screenshot", "battery", "charge", "cpu", "ram", "gpu", "vram", "workload", "system",
+            "status", "time", "date", "solve", "plot", "math", "graph", "integral", "matrix", "vector",
+            "equation", "earth", "solar", "planet", "mars", "saturn", "moon", "space", "sky", "orbit",
+            "rocket", "station", "telescope", "climb", "coconut", "palm", "tree", "pick", "drop", "dig",
+            "axe", "plant", "fish", "lake", "pond", "chair", "sit", "stand", "car", "drive", "door",
+            "snow", "rain", "weather", "return", "come", "down", "outside", "stop", "cancel", "walk",
+            "wikipedia", "copilot", "vantage", "store", "browser", "scan", "click", "type", "focus",
+            "maximize", "minimize", "close", "model", "neural", "train", "hud", "show", "scene", "theme",
+            "തുറ", "എടു", "പ്ലേ", "അയ", "മെയിൽ", "വാട്സ്", "യൂട്യൂബ്", "വിക്കി", "കാൽക്കുലേറ്റർ",
+            "സമയം", "തീയതി", "ബാറ്ററി", "ചാർജ്", "കാണിക്ക", "മാറ്റ", "സേർച്ച്", "ചെയ്യൂ", "ചെയ്",
+            "കയറ", "തേങ്ങ", "തെങ്ങ", "മീൻ", "കസേര", "കാർ", "സ്പേസ്", "ചന്ദ്ര", "വാതിൽ", "മഴ", "മഞ്ഞ്",
         )
         low_u = user_text.lower()
         needs_tools = bool(MATH_HINT_RE.search(user_text)) or any(k in low_u for k in _tool_kw)
@@ -396,6 +404,47 @@ class OryonLLMClient:
                     messages.append({"role": "tool", "content": safe_blob})
 
             yield {"event": "done", "text": nfc(assistant_text)}
+
+    async def plan_json(self, user_text: str, action_catalog: dict[str, str], timeout_s: float = 2.4) -> dict[str, Any] | None:
+        """Fast structured JSON multi-step planner fallback on local Gemma 4 GPU (<3s start)."""
+        cfg = self._cfg()
+        llm_cfg = cfg.get("llm", {})
+        ollama_url = cfg.get("network", {}).get("ollama_url", "http://127.0.0.1:11434").rstrip("/")
+        model = llm_cfg.get("model", "gemma4:e2b")
+        catalog_lines = "\n".join(f"- {k}: {v}" for k, v in action_catalog.items())
+        sys_msg = (
+            "You convert non-native English or Malayalam user utterances into a JSON action plan. "
+            "Return ONLY valid JSON: "
+            '{"mode":"execute|cancel|clarify|chat","confidence":0.0-1.0,"clarify_question":"","steps":[{"action":"<name>","args":{}}]}. '
+            "Rules: Use ONLY action names listed below. Support multi-step lists in order. "
+            "If standalone stop/cancel, return mode='cancel'. "
+            "If a required detail (app name, recipient, message body, file path) is missing, return mode='clarify' with ONE short specific question. "
+            "If it is general conversation/trivia/math, return mode='chat'.\n"
+            f"ACTIONS:\n{catalog_lines}"
+        )
+        try:
+            async with httpx.AsyncClient(timeout=timeout_s) as client:
+                resp = await client.post(
+                    f"{ollama_url}/api/chat",
+                    json={
+                        "model": model,
+                        "format": "json",
+                        "stream": False,
+                        "think": False,
+                        "keep_alive": llm_cfg.get("keep_alive", "10m"),
+                        "options": {"num_ctx": 2048, "num_predict": 180, "temperature": 0.1},
+                        "messages": [
+                            {"role": "system", "content": sys_msg},
+                            {"role": "user", "content": nfc(user_text)},
+                        ],
+                    },
+                )
+                if resp.status_code != 200:
+                    return None
+                raw = ((resp.json().get("message") or {}).get("content") or "").strip()
+                return json.loads(raw) if raw else None
+        except Exception:
+            return None
 
     async def complete_once(self, prompt: str, model_override: str | None = None) -> str:
         """Non-tool single-shot helper for Harness Draft Memory comparisons."""
