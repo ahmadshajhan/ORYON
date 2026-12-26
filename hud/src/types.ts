@@ -1,4 +1,4 @@
-export type AssistantState = "SLEEP" | "LISTENING" | "THINKING" | "SPEAKING" | "FOLLOW_UP";
+export type AssistantState = "LOADING" | "SLEEP" | "LISTENING" | "THINKING" | "DOING" | "SPEAKING" | "FOLLOW_UP" | "ERROR";
 export type HudScene = "world" | "core" | "earth" | "solar" | "model" | "math" | "neural" | "mail" | "telemetry" | "harness" | "alerts";
 export type RenderQuality = "HIGH" | "BALANCED" | "ECO";
 

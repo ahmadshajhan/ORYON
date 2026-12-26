@@ -774,6 +774,7 @@ class OryonRuntime:
                             pending_buf = parts[-1]
                 elif kind == "tool_call":
                     called_tools.add(ev["name"])
+                    await self.state.set_state(AssistantState.DOING, reason="tool_call", detail=f"Running: {ev['name']}")
                     await self.state.broadcast("tool_call", {"name": ev["name"], "args": ev["args"]})
                 elif kind == "tool_result":
                     await self.state.broadcast("tool_result", {"name": ev["name"], "result": ev["result"]})
@@ -781,6 +782,7 @@ class OryonRuntime:
                     full_reply = ev["text"]
         except Exception as exc:
             print(f"[CORE] handle_user_turn LLM error: {type(exc).__name__}: {exc}", flush=True)
+            await self.state.set_state(AssistantState.ERROR, reason="llm_error", detail=f"AI engine error: {type(exc).__name__}")
             if not full_reply.strip():
                 full_reply = (
                     "ക്ഷമിക്കണം അഹ്മദ്, ചെറിയൊരു തകരാറുണ്ടായി. ഒരിക്കൽ കൂടി പറയൂ."
@@ -935,6 +937,8 @@ async def lifespan(_: FastAPI):
     runtime._bg_tasks.append(asyncio.create_task(runtime._rig_stream_loop()))
     if os.environ.get("ORYON_ENABLE_MIC", "0") == "1":
         runtime._bg_tasks.append(asyncio.create_task(runtime.audio.start()))
+    else:
+        await runtime.state.set_state(AssistantState.SLEEP, reason="ready_no_mic", detail="Ready (text mode; microphone paused)")
     yield
     runtime.alerts.stop()
     runtime.mail_watcher.stop()
@@ -971,6 +975,7 @@ def get_state() -> dict[str, Any]:
     raw = {
         "assistant": "ORYON",
         "state": runtime.state.state.value,
+        "status_detail": runtime.state.status_detail,
         "scene": runtime.state.active_scene,
         "theme": runtime.state.active_theme,
         "language": runtime.state.language_override,
@@ -1337,19 +1342,67 @@ def add_quick_note(payload: dict[str, Any]) -> dict[str, Any]:
 
 @app.get("/api/health/doctor")
 def health_doctor_summary() -> dict[str, Any]:
-    """Quick non-blocking health snapshot for HUD Health Check panel."""
+    """Quick non-blocking health snapshot + plain-English startup errors for HUD Health Check panel."""
+    import httpx
+
     tel = get_system_telemetry()
     auth = auth_status()
+    cfg = load_config()
+    net = cfg.get("network", {})
+    host = net.get("host", "127.0.0.1")
+    services: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    for svc_name, port, path, desc in (
+        ("stt", int(net.get("stt_port", 8773)), "/health", "Speech-to-text worker (microphone understanding)"),
+        ("tts_indic", int(net.get("tts_indic_port", 8771)), "/health", "Malayalam voice clone worker (IndicF5 CUDA)"),
+        ("ollama", 11434, "/api/tags", "Local AI model server (Ollama)"),
+    ):
+        try:
+            r = httpx.get(f"http://{host}:{port}{path}", timeout=0.6)
+            ok = r.status_code == 200
+            detail = r.json() if ok else {}
+            services.append({"name": svc_name, "port": port, "ok": ok, "detail": detail})
+            if not ok:
+                errors.append(f"{desc} returned HTTP {r.status_code}.")
+        except Exception:
+            services.append({"name": svc_name, "port": port, "ok": False, "detail": {}})
+            errors.append(f"{desc} is not running yet on port {port}.")
+
+    gpu_pref_pinned = False
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\DirectX\UserGpuPreferences") as k:
+                val, _ = winreg.QueryValueEx(k, r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+                gpu_pref_pinned = "GpuPreference=2" in str(val)
+        except OSError:
+            gpu_pref_pinned = False
+    if not gpu_pref_pinned:
+        errors.append("Edge WebGL is not pinned to the dedicated NVIDIA GPU (may use Intel graphics).")
+
+    startup_log = ROOT_DIR / "data" / "startup.log"
+    log_tail = startup_log.read_text(encoding="utf-8", errors="replace").splitlines()[-12:] if startup_log.exists() else []
+    stt_ok = any(s["name"] == "stt" and s["ok"] for s in services)
+
     raw = {
         "ok": True,
+        "state": runtime.state.state.value,
+        "status_detail": runtime.state.status_detail,
+        "ready_to_listen": bool(stt_ok),
         "scene": runtime.state.active_scene,
         "mail_auth_ready": bool(auth.get("has_token")),
-        "mail_mode": load_config().get("mail", {}).get("mode", "drafts"),
+        "mail_mode": cfg.get("mail", {}).get("mode", "drafts"),
         "mail_paused": runtime.mail_pipeline.paused,
         "cpu_percent": tel.get("cpu_percent"),
         "ram_percent": tel.get("ram_percent"),
+        "ram_free_gb": round(float(tel.get("ram_total_gb", 0)) - float(tel.get("ram_used_gb", 0)), 2),
         "gpu_available": bool((tel.get("gpu") or {}).get("available")),
+        "gpu_preference_pinned": gpu_pref_pinned,
         "battery_percent": (tel.get("battery") or {}).get("percent"),
+        "services": services,
+        "errors": errors,
+        "startup_log_tail": log_tail,
     }
     return sanitize_ui_payload(raw, dev_mode=_is_dev_mode())
 

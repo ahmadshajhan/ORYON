@@ -10,11 +10,14 @@ from typing import Any, Callable, Awaitable
 
 
 class AssistantState(str, Enum):
+    LOADING = "LOADING"
     SLEEP = "SLEEP"
     LISTENING = "LISTENING"
     THINKING = "THINKING"
+    DOING = "DOING"
     SPEAKING = "SPEAKING"
     FOLLOW_UP = "FOLLOW_UP"
+    ERROR = "ERROR"
 
 
 @dataclass
@@ -53,7 +56,8 @@ class OryonStateMachine:
     """Coordinates ORYON state transitions, audio barge-in, and HUD event broadcasts."""
 
     def __init__(self) -> None:
-        self.state: AssistantState = AssistantState.SLEEP
+        self.state: AssistantState = AssistantState.LOADING
+        self.status_detail: str = "Starting ORYON core services..."
         self.last_timings: TurnTimings = TurnTimings()
         self.audio_level: float = 0.0
         self.active_scene: str = "world"
@@ -79,9 +83,13 @@ class OryonStateMachine:
             except Exception:
                 pass
 
-    async def set_state(self, new_state: AssistantState, reason: str = "") -> None:
+    async def set_state(self, new_state: AssistantState, reason: str = "", detail: str = "") -> None:
         self.state = new_state
-        await self.broadcast("state", {"state": new_state.value, "reason": reason})
+        if detail:
+            self.status_detail = detail
+        elif reason:
+            self.status_detail = reason
+        await self.broadcast("state", {"state": new_state.value, "reason": reason, "detail": self.status_detail})
 
     async def trigger_barge_in(self, reason: str = "barge_in") -> int:
         self.cancel_generation += 1

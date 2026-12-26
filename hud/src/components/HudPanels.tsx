@@ -23,6 +23,10 @@ interface TopBarProps {
   themeName: ThemeName;
   onThemeChange: (t: ThemeName) => void;
   assistantState: AssistantState;
+  statusDetail?: string;
+  gpuLabel?: string;
+  liveFps?: number;
+  isDedicatedGpu?: boolean;
   language: string;
   onLanguageChange: (l: string) => void;
   telemetry: TelemetrySnapshot | null;
@@ -54,6 +58,10 @@ export function TopBar({
   themeName,
   onThemeChange,
   assistantState,
+  statusDetail = "",
+  gpuLabel = "",
+  liveFps = 0,
+  isDedicatedGpu = false,
   language,
   onLanguageChange,
   telemetry,
@@ -103,8 +111,19 @@ export function TopBar({
             width: 10,
             height: 10,
             borderRadius: "50%",
-            background: assistantState === "SPEAKING" ? palette.accent : audioLevel > 0.05 ? "#34D399" : palette.primary,
-            boxShadow: `0 0 ${Math.round(10 + audioLevel * 14)}px ${palette.primary}`,
+            background:
+              assistantState === "ERROR"
+                ? "#EF4444"
+                : assistantState === "LOADING"
+                ? "#F59E0B"
+                : assistantState === "DOING"
+                ? "#38BDF8"
+                : assistantState === "SPEAKING"
+                ? palette.accent
+                : assistantState === "LISTENING" || audioLevel > 0.05
+                ? "#34D399"
+                : palette.primary,
+            boxShadow: `0 0 ${Math.round(10 + audioLevel * 14)}px ${assistantState === "ERROR" ? "#EF4444" : palette.primary}`,
             transform: `scale(${1 + Math.min(0.45, audioLevel * 0.6)})`,
             transition: "transform 80ms ease",
           }}
@@ -112,10 +131,25 @@ export function TopBar({
         <span className="font-hud" style={{ fontSize: "13px", color: palette.secondary, fontWeight: 700, whiteSpace: "nowrap" }}>
           ORYON
         </span>
-        <span style={{ fontSize: "11px", color: palette.muted, whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: "11px", color: palette.muted, whiteSpace: "nowrap" }} title={statusDetail || assistantState}>
           {tg.greeting} •{" "}
-          <strong style={{ color: assistantState === "SPEAKING" ? palette.accent : assistantState === "LISTENING" ? "#34D399" : palette.secondary }}>
-            {assistantState === "SLEEP" ? "LIVE" : assistantState}
+          <strong
+            style={{
+              color:
+                assistantState === "ERROR"
+                  ? "#F87171"
+                  : assistantState === "LOADING"
+                  ? "#FBBF24"
+                  : assistantState === "DOING"
+                  ? "#38BDF8"
+                  : assistantState === "SPEAKING"
+                  ? palette.accent
+                  : assistantState === "LISTENING"
+                  ? "#34D399"
+                  : palette.secondary,
+            }}
+          >
+            {assistantState}
           </strong>
         </span>
       </div>
@@ -150,6 +184,13 @@ export function TopBar({
         <span>
           CPU <strong style={{ color: palette.text }}>{telemetry?.cpu_percent ?? 0}%</strong>
         </span>
+        {liveFps > 0 && (
+          <span title={gpuLabel || "WebGL GPU"}>
+            <strong style={{ color: isDedicatedGpu ? "#34D399" : "#FBBF24" }}>
+              {liveFps} FPS
+            </strong>
+          </span>
+        )}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>

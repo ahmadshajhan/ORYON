@@ -28,6 +28,7 @@ import { MailFlowScene, type MailFlowState } from "./scenes/MailFlowScene";
 import { MailFlowPanel } from "./components/MailFlowPanel";
 import { SnowWorldScene, type PlanetId, type RlHudStats, type TimeOfDayMode, type WeatherMode, type WorldTaskMode } from "./scenes/SnowWorldScene";
 import { D3dLibraryDrawer } from "./components/D3dLibraryDrawer";
+import { GpuPerfProbe, type GpuRuntimeStats } from "./components/GpuPerfProbe";
 import type { CharacterCommand, CppRigState } from "./components/OryonCharacter3D";
 import type { DatasetId } from "./neural/datasets";
 import type { ActivationType, SerializedNetwork } from "./neural/mlpEngine";
@@ -182,7 +183,9 @@ export function App() {
   const gestureBannerTimerRef = useRef<number | null>(null);
   const cmdCounterRef = useRef(1);
   const [focusTarget, setFocusTarget] = useState("");
-  const [assistantState, setAssistantState] = useState<AssistantState>("SLEEP");
+  const [assistantState, setAssistantState] = useState<AssistantState>("LOADING");
+  const [statusDetail, setStatusDetail] = useState("Connecting to ORYON core...");
+  const [gpuStats, setGpuStats] = useState<GpuRuntimeStats | null>(null);
   const [language, setLanguage] = useState("auto");
   const [audioLevel, setAudioLevel] = useState(0);
   const [audioSource, setAudioSource] = useState<"user" | "assistant" | "idle">("idle");
@@ -435,13 +438,28 @@ export function App() {
       const proto = window.location.protocol === "https:" ? "wss" : "ws";
       const ws = new WebSocket(`${proto}://${window.location.host}/ws`);
       wsRef.current = ws;
+      ws.onopen = () => {
+        setStatusDetail("Connected. Initializing voice & 3D world...");
+      };
       ws.onclose = () => {
-        if (!closed) timer = window.setTimeout(connect, 2000);
+        if (!closed) {
+          setAssistantState("ERROR");
+          setStatusDetail("Connection to ORYON core lost — retrying...");
+          timer = window.setTimeout(connect, 2000);
+        }
+      };
+      ws.onerror = () => {
+        if (!closed) {
+          setAssistantState("ERROR");
+          setStatusDetail("WebSocket error — check C:\\Assistant\\data\\startup.log");
+        }
       };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
         switch (msg.type) {
           case "hello":
+            if (msg.state) setAssistantState(msg.state);
+            if (msg.status_detail) setStatusDetail(String(msg.status_detail));
             if (msg.theme && THEMES[msg.theme as ThemeName]) setThemeName(msg.theme);
             if (msg.scene) setScene(msg.scene);
             if (msg.telemetry) setTelemetry(msg.telemetry);
@@ -451,7 +469,9 @@ export function App() {
             break;
           case "state":
             setAssistantState(msg.state);
-            if (msg.state !== "SLEEP") {
+            if (msg.detail) setStatusDetail(String(msg.detail));
+            else if (msg.reason) setStatusDetail(String(msg.reason));
+            if (msg.state !== "SLEEP" && msg.state !== "LOADING") {
               lastActivityRef.current = Date.now();
               setAmbientOn(false);
             }
@@ -1009,7 +1029,8 @@ export function App() {
 
       {/* 3D Holographic Viewport */}
       <div style={{ position: "fixed", inset: 0, zIndex: 1 }}>
-        <Canvas dpr={quality === "ECO" ? 1 : [1, 1.5]} camera={{ position: [0, 3.5, 10.6], fov: 50 }}>
+        <Canvas dpr={quality === "ECO" ? 1 : [1, 1.5]} camera={{ position: [0, 3.5, 10.6], fov: 50 }} gl={{ powerPreference: "high-performance", antialias: true }}>
+          <GpuPerfProbe onSample={setGpuStats} />
           <color attach="background" args={[palette.bg]} />
           <ambientLight intensity={0.4} />
           <CameraRig
@@ -1315,6 +1336,28 @@ export function App() {
         </div>
       )}
 
+      {/* Always-visible plain-words status chip when loading, doing, or in error */}
+      {(assistantState === "LOADING" || assistantState === "ERROR" || assistantState === "DOING") && (
+        <div
+          className="hud-panel font-mono-hud"
+          style={{
+            position: "fixed",
+            left: 16,
+            top: 122,
+            padding: "5px 12px",
+            zIndex: 48,
+            fontSize: 10,
+            color: assistantState === "ERROR" ? "#FCA5A5" : assistantState === "LOADING" ? "#FDE68A" : "#7DD3FC",
+            borderRadius: 10,
+            border: `1px solid ${assistantState === "ERROR" ? "#EF4444" : assistantState === "LOADING" ? "#F59E0B" : "#38BDF8"}`,
+            background: "rgba(4, 10, 22, 0.85)",
+            pointerEvents: "none",
+          }}
+        >
+          <strong>{assistantState}</strong> · {statusDetail || assistantState}
+        </div>
+      )}
+
       {/* Top HUD Bar */}
       <TopBar
         palette={palette}
@@ -1325,6 +1368,10 @@ export function App() {
           sendWs({ type: "set_theme", theme: t });
         }}
         assistantState={assistantState}
+        statusDetail={statusDetail}
+        gpuLabel={gpuStats?.renderer ?? ""}
+        liveFps={gpuStats?.fps ?? 0}
+        isDedicatedGpu={Boolean(gpuStats?.isDedicatedGpu)}
         language={language}
         onLanguageChange={(l) => {
           playUiSound("click", themeName, uiSounds);
