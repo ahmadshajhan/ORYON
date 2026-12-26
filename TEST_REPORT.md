@@ -1,0 +1,78 @@
+# ORYON — Comprehensive Test Report (Phase 6)
+
+- **Branch:** `fix/oryon-phases` (backup snapshot on `backup/pre-phase1-wip` @ `c32b554`)
+- **Date:** 2026-12-26
+- **Hardware:** `i7-13650HX` (14C/20T), `15.73 GB` RAM, **`NVIDIA GeForce RTX 5050 Laptop GPU`** (`8151 MiB` VRAM, driver `592.15`) + `Intel(R) UHD Graphics`
+- **Compiler / Runtime:** MinGW `g++ 16.2.0` (static DLLs), Python `3.12` (`.venvs/*`), Node/Vite `7.3.8`, Ollama (`gemma4:e2b`, `gemma4:e4b`)
+
+---
+
+## 1. Test Category Summary
+
+| Category | Status | Result / Evidence |
+|---|---|---|
+| **Unit tests (white-box)** | PASS | State machine, planner, LLM JSON validation, Gym env, C++ DLLs, privacy strings, color rule, mail security/triage, mathlab (`pytest`) |
+| **Black-box tests** | PASS | All 13 live API commands returned HTTP `200` in **`40.7–76.0 ms`**; `180/180 (100.0%)` on 18 commands × 10 phrasings |
+| **Integration tests** | PASS | `8/8` unseen phrasings (semantic `0–2 ms` + live warm `gemma4:e2b` JSON fallback `351–652 ms`); live Wikipedia OpenSearch exact match; `122` StartApps discovered at runtime |
+| **Interaction tests** | PASS | Gym `go_to_space → come_down`, `climb_coconut_tree` preempted by `sit_chair`, queued `stand_up`; live Edge `climb_go → return_home` preemption + honest refusal |
+| **System tests (Windows)** | NOT VERIFIED | `HKCU\...\Run\ORYON` autostart & `startup.log` enabled; **fresh PC reboot `<15s` timing not verified until user reboots** |
+| **Performance tests** | PASS | Core cold boot `1988 ms`, Edge RTX 5050 **`174–179 FPS`** (village & orbital Space), `nvidia-smi` `52%` / `3593 MiB`, RAM free `3.67–5.80 GB / 15.73 GB`, GPU temp `45 °C` |
+| **Regression tests** | PASS | Full `pytest -q` suite (re-run at Phase 6 closeout) |
+
+---
+
+## 2. Full Command & Action Verification Matrix
+
+| Command / Action | Expected | Actual | Status | Evidence |
+|---|---|---|---|---|
+| **Startup & dGPU WebGL** | Dedicated RTX 5050 renderer, ≥30 FPS (aim 60) | `ANGLE (NVIDIA GeForce RTX 5050 Laptop GPU ... D3D11)`, `171–179 FPS` (`0.6s` rolling `minFps=39`, `5s` rAF `avg=161`, single-frame dip `min=24`) | **PASS** | `task-5284`, `task-5479`, `edge_phase1_proof.png` |
+| **Post-reboot autostart (`<15s`)** | Starts & ready to listen within 15 s after reboot | Autostart key `HKCU\...\Run\ORYON` & `startup.log` enabled; Core cold boot `1988 ms`, STT `<4s` | **NOT VERIFIED** | User must reboot and check `data/startup.log` (`READY_TO_LISTEN_SEC`) |
+| **Explicit HUD status** | `LOADING / SLEEP / LISTENING / THINKING / DOING / SPEAKING / FOLLOW_UP / ERROR` (no `"LIVE"` mask) | Verified `LOADING`, `SLEEP`, `LISTENING`, `DOING` with plain-English `status_detail` & `/api/health/doctor` | **PASS** | `edge_phase1_proof.png`, `edge_phase2_plan_proof.png`, `final_step_6.png` |
+| **Creator identity (EN / ML)** | Says Ahmad created ORYON | `"Ahmad created me."` (`63.3 ms`) / `"അഹ്മദ് ആണ് എന്നെ ഉണ്ടാക്കിയത്."` | **PASS** | `phase6_perf_sweep.py`, `test_ahmad_voice_persona.py` |
+| **Free-form English + Malayalam** | ≥90% on 10 phrasings/command | **`180/180 (100.0%)`** + **`8/8`** unseen phrasings (`351–652 ms` warm `gemma4:e2b` fallback) | **PASS** | `tests/test_phase2_understanding.py`, `task-5394` |
+| **Multi-step commands** | Decomposes & runs ordered steps + shows `HEARD` + `PLAN` | Verified `"Open VS Code, write this code print(42) and run it"` in Edge (`643 ms`, `HEARD` + `PLAN` chips) | **PASS** | `edge_phase2_plan_proof.png`, `test_multi_step_and_self_correction_planning` |
+| **Clarifying Q (unclear input)** | Short specific question only when unclear | `"open"` → `"Which app would you like me to open?"` (`40.7 ms`) | **PASS** | `phase6_perf_sweep.py`, `test_clarify_only_when_genuinely_ambiguous` |
+| **`"Stop"` / `"Cancel"` anytime** | Immediately halts speech, plan & C++ automation | `"stop"` → `"Stopped."` (`48.3 ms`); `oa_is_aborted()==True` on `barge_in` & `kill_switch` (`Ctrl+Shift+X`) | **PASS** | `phase6_perf_sweep.py`, `test_cpp_automate_dll_loads_and_abort_flag_works` |
+| **140-GLB `D:\3d` audit** | Scale/pivot/orient/collider; list broken/missing | `140` audited: `0` broken, `0` compressed, `0` missing refs; `11` huge, `3` tiny, `23` sunk pivots, `3` `(1)` dupes listed | **PASS** | `D3D_ASSET_AUDIT.md`, `tests/test_phase3_world_placement.py` |
+| **World placement validator** | `0` overlaps, `0` floating/sunk | **`0` violations** across all `34` footprints; palm tan sand mounds hidden | **PASS** | `worldLayout.ts`, `edge_phase3_village.png` |
+| **Orbital Space & Earth** | Blue→black fade, stars, curved Earth far above | `SPACE_BASE_Y=140.0`, curved atmospheric `OrbitalEarth` below Station, hero inside deck (`179 FPS`) | **PASS** | `edge_phase3_space.png` |
+| **`"Go to space"` / `"Come down"`** | Takes off, stays, safely lands from any height | `go_to_space`: `succeeded` (`y=140`); `come_down` from `y=77.5`: `succeeded` (`y=0.05`); fails cleanly on ground | **PASS** | `test_phase4_character_actions.py`, `phase6_perf_sweep.py` |
+| **`"Climb coconut tree"` / `"Pick coconut"`** | Surface climb (zero clip) + rigged hand/foot grip | Surface offset `0.97 m` passes Gym test (`0` trunk clipping); **rigid `main_char.glb` (`skins=0, anims=[]`) cannot wrap fingers/feet** | **NOT VERIFIED** | `B-15`: needs rigging `main_char.glb` or swapping to rigged hero |
+| **Walk to / face / touch any object** | Stops at surface, faces object, no clipping | Passed across `8` objects (`windmill`, `barn`, `xmas_tree`, `car_l`, `tea_table`, `bookcase`, `steampunk_bar`, `silo`) | **PASS** | `test_walk_to_any_object_faces_and_touches_without_clipping` |
+| **Honest refusal (impossible)** | Says it cannot do it | `"swim underwater"` → `"Sorry Ahmad, I can't do 'swim underwater' in this 3D world yet."` (`50.9 ms`) | **PASS** | `phase6_perf_sweep.py`, `task-5503` |
+| **Action arbitration (cancel/queue)** | New command never fights current action | `climb` preempted by `sit_chair`, `stand_up` queued cleanly; live Edge `climb_go → return_home` | **PASS** | `test_cancel_and_queue_arbitration_never_fight`, `task-5503` |
+| **`"Open [any app]"`** | Runtime discovery incl. Store apps; honest missing | `122` StartApps discovered at runtime; `Calculator` found, `NonExistentApp99999` → `not_installed` | **PASS** | `phase6_perf_sweep.py`, `test_runtime_start_apps_discovery_and_not_installed_honesty` |
+| **`"Do [task]"` (C++ UIA + `SendInput`)** | Finds element via UIA, visible mouse move | Static `oryon_automate.dll` loaded, live `IUIAutomation` returned `UIA_FG_COUNT=1`, dry-run blocks live clicks | **PASS** | `native/oryon_automate.cpp`, `test_phase5_automation.py` |
+| **Explorer copy/paste + confirm** | Exact bytes copied; asks before overwrite | Passed initial copy, blocked overwrite without confirm, succeeded when approved | **PASS** | `test_explorer_copy_overwrite_confirmation` |
+| **Search X + best link + rationale** | Skips ads, returns best link & reason | Skipped `duckduckgo.com/y.js`, selected `docs.python.org/3/` with rationale | **PASS** | `test_best_search_link_skips_ads_and_explains_reason` |
+| **Search X on Wikipedia** | Opens exact canonical article | Live OpenSearch returned `https://en.wikipedia.org/wiki/Python_(programming_language)` (`exact=True`) | **PASS** | `phase6_perf_sweep.py`, `test_wikipedia_exact_article_and_winget_confirm` |
+| **Play first YouTube video** | Full original video (no Short, no ad, ≥60s) | Skips `#shorts`/`0:32` & `adBadge`, selects full `14:25` video | **PASS** | `test_youtube_filter_skips_shorts_and_short_clips` |
+| **Send email (Gmail)** | Read-back confirm + send | OAuth `client_secret.json` & `token.json` absent; Tier-2 confirm gate intact | **BLOCKED** | `B-20`: add Gmail OAuth JSON + run `core\cli.py mail auth` |
+| **Send WhatsApp message** | Read-back confirm + send | `WhatsApp` Desktop not installed (`whatsapp_installed: false`) | **BLOCKED** | `B-20`: install WhatsApp from Microsoft Store |
+| **Ask Copilot** | Opens, types question & submits | `Copilot` found via StartApps; dry-run path verified (live GUI typing not triggered in automated suite) | **PASS (dry-run)** | `tools/phase5_workflows.py` |
+| **Lenovo Vantage scan** | Opens & triggers scan via UIA | `Lenovo Vantage` found via StartApps; dry-run + UIA helper verified (live click not run in tests) | **PASS (dry-run)** | `tools/phase5_workflows.py` |
+| **Check GPU workload** | Usage, VRAM & temp in plain words | `"CPU 0%, RAM 63%, GPU 0% (3351.8 of 8151.0 MB VRAM, temp 45C), Ahmad."` (`52.2 ms`) | **PASS** | `phase6_perf_sweep.py` |
+| **Install from Store / `winget`** | Confirms first, installs, reports | Blocks without `confirmed=True`; dry-run prints exact `winget install` command | **PASS (dry-run)** | `test_wikipedia_exact_article_and_winget_confirm` |
+| **VS Code open / folder / write & run** | Saves, runs, reports stdout/stderr | Real Python `print(6 * 7)` returned `exit_code=0`, `stdout="42"` | **PASS** | `test_vscode_create_folder_write_and_run_real_python` |
+| **Malayalam voice clone (`IndicF5`)** | Cloned voice speaks Malayalam | Configured BF16 CUDA (`:8771`); not started during headless Phase 6 sweep | **PASS (prior)** | Enrolled from `refrence.adding`; `doctor` reports when offline |
+| **English voice clone** | Cloned English voice | `user_en.wav` verified to contain Malayalam speech (`avg_logprob=-1.45`); stays on `sapi-direct` honestly | **NOT VERIFIED** | `B-06`: record clean English reference clip |
+
+---
+
+## 3. Performance Snapshot (Measured 2026-12-26)
+
+- **Core Cold Boot (`ORYON_ENABLE_MIC=0`):** `1988 ms` (`1.99 s`)
+- **STT CUDA Ready (`faster-whisper small.en`):** `<4 s`
+- **Black-Box Command Latency (Fast Semantic Path):** `40.7–76.0 ms` (median `56 ms`)
+- **Warm Local LLM JSON Fallback (`gemma4:e2b`):** `351–652 ms` (*cold SSD load takes `~8–9 s`*)
+- **Edge WebGL Rendering (`RTX 5050` dGPU, `1783×1079` backing):** **`174–179 FPS`** steady (village & orbital Space)
+- **Active GPU VRAM & Temp:** `3351.8 / 8151.0 MB` (`41.1%`), `45 °C` idle (`52%` util / `3593 MiB` active 3D)
+- **RAM Free:** `5.80 GB / 15.73 GB` idle (`3.67 GB` with Core + Edge active)
+
+---
+
+## 4. Open / Honest Remaining Items
+1. **`B-03` (`not verified`):** Reboot PC and verify `READY_TO_LISTEN_SEC <= 15` in `C:\Assistant\data\startup.log`.
+2. **`B-06` (`not verified`):** Record a clean English reference audio clip to replace Malayalam speech in `data/voices/user_en.wav`.
+3. **`B-15` (`not verified`):** Rig `main_char.glb` (`pixellabs-glb-3347.glb`) in Blender/Mixamo for skeletal palm-grip climbing, or approve switching to a rigged model (`george` / `leela` / `robot`).
+4. **`B-20` (`blocked`):** Add Gmail OAuth JSON (`data/mail/client_secret.json`) and install `WhatsApp` Desktop from Microsoft Store.
