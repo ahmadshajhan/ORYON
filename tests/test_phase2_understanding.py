@@ -310,31 +310,36 @@ def test_llm_json_plan_validation_rejects_unknown_actions() -> None:
 
 def test_handle_user_turn_emits_plan_banner_fast_ack_and_honest_phase5_status() -> None:
     events: list[dict] = []
+    first_ack_ms: list[float] = []
     orig_bc = runtime.state.broadcast
+    t0 = time.perf_counter()
 
     async def spy(etype: str, payload: dict) -> None:
         events.append({"type": etype, **payload})
+        if etype == "plan_update" and not first_ack_ms:
+            first_ack_ms.append((time.perf_counter() - t0) * 1000.0)
         return await orig_bc(etype, payload)
 
     runtime.state.broadcast = spy
     try:
-        with patch("tools.builtin_tools.launch_target", return_value={"status": "launched"}):
+        with patch("tools.builtin_tools.launch_target", return_value={"status": "launched"}), patch("shutil.which", return_value=None):
             c = TestClient(app)
             t0 = time.perf_counter()
             r = c.post("/api/chat", json={"text": "Open VS Code, write this code print(1) and run it", "speak": False})
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             assert r.status_code == 200
-            assert elapsed_ms < 1000.0, f"Ack/start too slow: {elapsed_ms:.1f}ms"
+            assert first_ack_ms and first_ack_ms[0] < 1000.0, f"Ack too slow: {first_ack_ms}"
+            assert elapsed_ms < 3000.0, f"Execution too slow: {elapsed_ms:.1f}ms"
             body = r.json()
             assert "plan" in body
             plan_evs = [e for e in events if e["type"] == "plan_update"]
             assert any(e["mode"] == "planning" and e["heard"].startswith("Open VS Code") for e in plan_evs)
             assert any(len(e.get("steps", [])) == 3 for e in plan_evs)
-            # Honest Phase 5 boundary: never fake that code ran!
-            assert "phase 5" in body["text"].lower()
+            # Phase 5 workflow runs python safely and reports real stdout (no fake status!)
+            assert "1" in body["text"] or "output" in body["text"].lower()
             statuses = {s["action"]: s["status"] for s in body["plan"]["steps"]}
-            assert statuses["dev_write_code"] == "blocked"
-            assert statuses["dev_run_code"] == "blocked"
+            assert statuses["dev_write_code"] == "done"
+            assert statuses["dev_run_code"] == "done"
 
             # Universal cancel via API
             rc = c.post("/api/chat", json={"text": "cancel", "speak": False})

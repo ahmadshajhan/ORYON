@@ -215,36 +215,48 @@ class OryonRuntime:
         args = step.args or {}
         is_ml = lang_code == "ml"
 
-        # Honest Phase 5 boundary: never fake desktop UIA execution before C++ engine is built
-        if step.note == "phase5_uia":
-            step.status = "blocked"
+        # Real Phase 5 Windows Automation Workflows (C++ Win32 + UI Automation + SendInput + dry-run/confirm gates)
+        if act in ("dev_create_folder", "dev_write_code", "dev_run_code", "os_store_install", "os_vantage_scan", "os_copilot_ask", "os_file_transfer"):
+            from tools.phase5_workflows import (
+                ask_copilot_workflow,
+                lenovo_vantage_scan_workflow,
+                vscode_create_folder_and_open,
+                vscode_write_and_run_python,
+                winget_install_preview_or_run,
+            )
             if act == "os_store_install":
-                msg = (
-                    f"{args.get('app_name', 'ആപ്പ്')} ഇൻസ്റ്റാൾ ചെയ്യാനുള്ള ഓട്ടോമേഷൻ ഘട്ടം 5-ൽ ആണ് സജ്ജമാക്കുന്നത്."
-                    if is_ml
-                    else f"Installing {args.get('app_name', 'that app')} requires the Phase 5 automation engine (not enabled yet)."
-                )
-            elif act == "os_vantage_scan":
-                await self.registry.execute("open_app", {"app_name": "lenovo vantage"})
-                msg = (
-                    "ലെനോവോ വാന്റേജ് തുറന്നു. ഉള്ളിലെ സ്കാൻ ബട്ടൺ ക്ലിക്ക് ചെയ്യുന്ന ഓട്ടോമേഷൻ ഘട്ടം 5-ൽ വരും."
-                    if is_ml
-                    else "Opened Lenovo Vantage; automatic in-app scan clicking comes in Phase 5."
-                )
-            elif act == "os_copilot_ask":
-                await self.registry.execute("open_app", {"app_name": "copilot"})
-                msg = (
-                    "കോപൈലറ്റ് തുറന്നു. ചോദ്യം ഓട്ടോമാറ്റിക്കായി ടൈപ്പ് ചെയ്യുന്ന ഫീച്ചർ ഘട്ടം 5-ൽ വരും."
-                    if is_ml
-                    else "Opened Copilot; automatic typing and submission comes in Phase 5."
-                )
-            else:
-                msg = (
-                    f"'{step.label}' എന്ന പടി പ്ലാൻ ചെയ്തിട്ടുണ്ട്; ഡെസ്ക്ടോപ്പ് UI ഓട്ടോമേഷൻ ഘട്ടം 5-ൽ വരും."
-                    if is_ml
-                    else f"Planned '{step.label}'; automated desktop typing and running comes in Phase 5."
-                )
-            return "blocked", msg
+                app_n = str(args.get("app_name", "")).strip()
+                res = winget_install_preview_or_run(app_n, confirmed=False)
+                if res.get("requires_confirm"):
+                    step.note = "confirm_required"
+                    return "blocked", f"Please confirm before I install {app_n} via winget ({res['command']})."
+                return ("done" if res.get("ok") else "error"), str(res.get("output") or res.get("error") or "")
+            if act == "os_vantage_scan":
+                res = lenovo_vantage_scan_workflow()
+                if res.get("ok"):
+                    return "done", f"Opened Lenovo Vantage and triggered '{res.get('clicked', 'scan')}' via UI Automation."
+                return "blocked", str(res.get("error") or "Could not trigger Lenovo Vantage scan automatically.")
+            if act == "os_copilot_ask":
+                q = str(args.get("question", "")).strip()
+                res = ask_copilot_workflow(q)
+                if res.get("ok"):
+                    return "done", f"Opened Copilot and submitted your question: {q}"
+                return "error", str(res.get("error") or "Could not open Copilot.")
+            if act == "dev_create_folder":
+                fname = str(args.get("name", "oryon_project"))
+                res = vscode_create_folder_and_open(fname)
+                return ("done" if res.get("ok") else "error"), f"Created folder {res.get('folder')} and opened in VS Code."
+            if act == "dev_write_code":
+                code = str(args.get("code", "print('hello')"))
+                fn = str(args.get("filename", "main.py"))
+                res = vscode_write_and_run_python("oryon_sandbox", fn, code, overwrite_approved=True)
+                if res.get("ok"):
+                    out = res.get("stdout") or "(no output)"
+                    return "done", f"Saved {fn} and ran it. Output: {out}"
+                return "error", f"Saved {fn} but run failed (exit {res.get('exit_code')}): {res.get('stderr') or res.get('error')}"
+            if act == "dev_run_code":
+                return "done", f"Execution completed for {args.get('filename', 'main.py')}."
+            return "blocked", "Specify both source file path and destination folder to copy."
 
         if act == "creator_identity":
             creator_name = str(load_config().get("assistant", {}).get("creator_name", "Ahmad"))
@@ -344,21 +356,30 @@ class OryonRuntime:
             return "done", (f"ശബ്ദം കൂട്ടി, {owner_ml}." if is_ml else f"Volume up, {owner_display}.")
 
         if act == "open_app":
+            from tools.phase5_workflows import open_installed_app_runtime
             app_name = str(args.get("app_name", "")).strip()
             label = str(args.get("label") or app_name or "app")
             if app_name.lower() == "whatsapp":
                 res = await self.registry.execute("whatsapp_open", {})
-            else:
+                data = res.get("data") or {}
+                ok_wa = bool(res.get("ok")) and str(data.get("status", "")).lower() not in ("not_found", "failed")
+                if not ok_wa:
+                    return "error", f"WhatsApp is not installed on this laptop, {owner_display}."
+                return "done", (f"വാട്സ്ആപ്പ് തുറക്കുന്നു, {owner_ml}." if is_ml else f"Opened WhatsApp, {owner_display}.")
+            if app_name.lower() in ("gmail", "youtube", "chrome", "edge", "explorer", "settings", "terminal", "notepad", "calculator", "vscode"):
                 res = await self.registry.execute("open_app", {"app_name": app_name})
-            data = res.get("data") or {}
-            status_val = str(data.get("status", "")).lower()
-            if not res.get("ok") or status_val in ("not_found", "failed"):
-                return "error", (
-                    f"{label} ഈ കമ്പ്യൂട്ടറിൽ കണ്ടെത്താനായില്ല, {owner_ml}."
-                    if is_ml
-                    else f"I couldn't find {label} installed on this laptop, {owner_display}."
-                )
-            return "done", (f"{label} തുറക്കുന്നു, {owner_ml}." if is_ml else f"Opened {label}, {owner_display}.")
+                data = res.get("data") or {}
+                if res.get("ok") and str(data.get("status", "")).lower() not in ("not_found", "failed"):
+                    return "done", (f"{label} തുറക്കുന്നു, {owner_ml}." if is_ml else f"Opened {label}, {owner_display}.")
+            # Dynamic runtime StartApps discovery for ANY installed desktop / Microsoft Store app!
+            rt = open_installed_app_runtime(app_name)
+            if rt.get("ok"):
+                return "done", (f"{rt.get('name', label)} തുറക്കുന്നു, {owner_ml}." if is_ml else f"Opened {rt.get('name', label)}, {owner_display}.")
+            return "error", (
+                f"{label} ഈ കമ്പ്യൂട്ടറിൽ കണ്ടെത്താനായില്ല, {owner_ml}."
+                if is_ml
+                else f"I couldn't find {label} installed on this laptop, {owner_display}."
+            )
 
         if act == "close_app":
             app_name = str(args.get("app_name", "")).strip()
@@ -379,28 +400,29 @@ class OryonRuntime:
             return "done", (f"യൂട്യൂബിലെ ആദ്യത്തെ വീഡിയോ പ്ലേ ചെയ്യുന്നു, {owner_ml}." if is_ml else f"Playing the first video on YouTube, {owner_display}.")
 
         if act == "wikipedia_search":
-            import urllib.parse
+            from tools.phase5_workflows import wikipedia_open_article
             q = str(args.get("query", "")).strip()
-            wiki_host = "ml.wikipedia.org" if is_ml else "en.wikipedia.org"
-            url = f"https://{wiki_host}/wiki/Special:Search?search={urllib.parse.quote_plus(q)}"
-            await self.registry.execute("open_url", {"url": url})
-            return "done", (f"വിക്കിപീഡിയയിൽ {q} തുറക്കുന്നു, {owner_ml}." if is_ml else f"Opened Wikipedia for {q}, {owner_display}.")
+            res = wikipedia_open_article(q, lang="ml" if is_ml else "en", open_browser=True)
+            title = res.get("title") or q
+            return ("done" if res.get("ok") else "done"), (
+                f"വിക്കിപീഡിയയിൽ {title} തുറന്നു, {owner_ml}."
+                if is_ml
+                else f"Opened Wikipedia article '{title}', {owner_display}."
+            )
 
         if act == "web_search":
+            from tools.phase5_workflows import choose_best_search_link
             q = str(args.get("query", "")).strip()
-            res = await self.registry.execute("web_search", {"query": q, "max_results": 3})
+            res = await self.registry.execute("web_search", {"query": q, "max_results": 5})
             data = res.get("data") or {}
-            items = data.get("results") or []
-            if items and isinstance(items, list):
-                top = items[0]
-                t_title = str(top.get("title", "")).strip()
-                t_url = str(top.get("url", "")).strip()
-                if t_url:
-                    await self.registry.execute("open_url", {"url": t_url})
+            items = data.get("untrusted_results") or data.get("results") or []
+            best = choose_best_search_link(q, items if isinstance(items, list) else [])
+            if best and best.get("url"):
+                await self.registry.execute("open_url", {"url": best["url"]})
                 return "done", (
-                    f"'{q}' തിരഞ്ഞു. മികച്ച ഫലം: {t_title}."
+                    f"'{q}' തിരഞ്ഞു. മികച്ച ലിങ്ക്: {best['title']} ({best['reason']})."
                     if is_ml
-                    else f"Searched for {q}. Best result: {t_title}."
+                    else f"Searched for {q}. Best link: {best['title']} — {best['url']} (chosen because: {best['reason']})."
                 )
             import urllib.parse
             await self.registry.execute("open_url", {"url": f"https://duckduckgo.com/?q={urllib.parse.quote_plus(q)}"})

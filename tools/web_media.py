@@ -88,8 +88,30 @@ def youtube_search_or_play(query: str, play_first: bool = True) -> dict[str, Any
             )
             with urllib.request.urlopen(req, timeout=8) as resp:
                 page = resp.read().decode("utf-8", errors="replace")
-            ids = re.findall(r'"videoId":"([A-Za-z0-9_-]{11})"', page)
-            vid_id = ids[0] if ids else None
+            # Parse YouTube videoRenderer blocks to skip Shorts, ads, and short preview clips (<60s)
+            vid_id = None
+            seen_ids: set[str] = set()
+            for m in re.finditer(r'"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"(.*?)"navigationEndpoint"', page, flags=re.S):
+                cand = m.group(1)
+                if cand in seen_ids:
+                    continue
+                seen_ids.add(cand)
+                blk = m.group(2)
+                low_blk = blk.lower()
+                if "/shorts/" in low_blk or "#shorts" in low_blk or "adbadge" in low_blk or "sponsored" in low_blk:
+                    continue
+                # Extract lengthText like "3:45" or "1:12:04" and prefer full original videos (>= 60s)
+                mlen = re.search(r'"lengthText":\{[^}]*"simpleText":"(\d+(?::\d+){1,2})"', blk)
+                if mlen:
+                    parts = [int(x) for x in mlen.group(1).split(":")]
+                    secs = sum(v * (60 ** idx) for idx, v in enumerate(reversed(parts)))
+                    if secs < 60:
+                        continue
+                vid_id = cand
+                break
+            if not vid_id:
+                ids = re.findall(r'"videoId":"([A-Za-z0-9_-]{11})"', page)
+                vid_id = ids[0] if ids else None
             if vid_id:
                 vid_url = f"https://www.youtube.com/watch?v={vid_id}&autoplay=1"
                 op = open_uri_or_path(vid_url)

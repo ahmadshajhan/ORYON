@@ -25,9 +25,17 @@ if (Test-Path $vcvars) {
 
 $gpp = Get-Command g++ -ErrorAction SilentlyContinue
 if ($gpp) {
-    & $gpp.Source -O3 -std=c++17 -shared -o $outDll $src
-    if ($LASTEXITCODE -ne 0) { throw "g++ build failed" }
+    & $gpp.Source -O3 -std=c++17 -shared -o $outDll $src -static -static-libgcc -static-libstdc++
+    if ($LASTEXITCODE -ne 0) { throw "g++ world DLL build failed" }
     if (-not $Quiet) { Write-Host "[CPP] Built $outDll via g++" -ForegroundColor Green }
+
+    $autoSrc = Join-Path $root "native\oryon_automate.cpp"
+    $autoDll = Join-Path $root "native\oryon_automate.dll"
+    if (Test-Path $autoSrc) {
+        & $gpp.Source -O2 -std=c++17 -shared -o $autoDll $autoSrc -lole32 -loleaut32 -luuid -luser32 -static -static-libgcc -static-libstdc++
+        if ($LASTEXITCODE -ne 0) { throw "g++ automate DLL build failed" }
+        if (-not $Quiet) { Write-Host "[CPP] Built $autoDll via g++" -ForegroundColor Green }
+    }
     exit 0
 }
 

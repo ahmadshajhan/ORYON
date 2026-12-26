@@ -91,8 +91,16 @@ class OryonStateMachine:
             self.status_detail = reason
         await self.broadcast("state", {"state": new_state.value, "reason": reason, "detail": self.status_detail})
 
+    def _abort_cpp_automation(self) -> None:
+        try:
+            from tools.automation_cpp import get_automation_bridge
+            get_automation_bridge().abort()
+        except Exception:
+            pass
+
     async def trigger_barge_in(self, reason: str = "barge_in") -> int:
         self.cancel_generation += 1
+        self._abort_cpp_automation()
         for conf in list(self.pending_confirmations.values()):
             if conf.approved is None:
                 conf.approved = False
@@ -103,6 +111,7 @@ class OryonStateMachine:
 
     async def trigger_kill_switch(self) -> int:
         self.cancel_generation += 1
+        self._abort_cpp_automation()
         for conf in list(self.pending_confirmations.values()):
             if conf.approved is None:
                 conf.approved = False
