@@ -3,6 +3,31 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import {
+  BOOKCASE_POS,
+  CAR_LEFT_POS,
+  CAR_RIGHT_POS,
+  EQUIP_DESK_POS,
+  HERO_CHAIR_POS,
+  HERO_CHAIR_SIT_POS,
+  HERO_CHAIR_YAW,
+  STATION_CENTER,
+  STATION_DOCK_POS,
+  STATION_HERO_CHAIR,
+  STATION_HERO_STAND,
+  STATION_HERO_TELESCOPE,
+} from "../scenes/worldLayout";
+
+export {
+  HERO_CHAIR_POS,
+  HERO_CHAIR_SIT_POS,
+  HERO_CHAIR_YAW,
+  STATION_CENTER,
+  STATION_DOCK_POS,
+  STATION_HERO_CHAIR,
+  STATION_HERO_STAND,
+  STATION_HERO_TELESCOPE,
+};
 
 const CHAIR_URL = "/models/d3d/quaternius_cc0-chair-807.glb";
 const TABLE_URL = "/models/d3d/quaternius_cc0-table-1411.glb";
@@ -17,16 +42,6 @@ const SCALE_URL = "/models/d3d/gal-b-scale-5510.glb";
 const LANTERN_URL = "/models/d3d/gal-b-lantern-4120.glb";
 const SPORTS_CAR_URL = "/models/d3d/quaternius_cc0-sports-car-1371.glb";
 const SUV_URL = "/models/d3d/quaternius_cc0-suv-1402.glb";
-
-export const HERO_CHAIR_POS: [number, number, number] = [-5.1, 0.05, 6.6];
-export const HERO_CHAIR_SIT_POS: [number, number, number] = [-4.95, 0.0, 6.6];
-export const HERO_CHAIR_YAW = Math.PI * 0.5; // Facing table (+X)
-
-export const STATION_CENTER: [number, number, number] = [0, 22.0, -8.0];
-export const STATION_HERO_STAND: [number, number, number] = [0.0, 22.05, -7.2];
-export const STATION_HERO_TELESCOPE: [number, number, number] = [2.05, 22.05, -8.85];
-export const STATION_HERO_CHAIR: [number, number, number] = [-2.2, 22.0, -8.6];
-export const STATION_DOCK_POS: [number, number, number] = [8.2, 22.0, -8.0];
 
 function hash01(s: number): number {
   let x = (s ^ 61) ^ (s >>> 16);
@@ -141,10 +156,10 @@ export function CourtyardFurnitureAndEquipment({
         </group>
 
         {/* Outdoor Equipment Desk, Bookcase, Vintage Scale, Lantern & Storage Crates beside Tool Rack */}
-        <PropGLB url={DESK_URL} position={[-9.8, 0.0, 7.6]} rotationY={Math.PI * 0.5} targetSize={1.05} onClick={onClickEquipment} />
-        <PropGLB url={BOOKCASE_URL} position={[-11.3, 0.0, 7.8]} rotationY={Math.PI * 0.5} targetSize={2.15} />
-        <PropGLB url={SCALE_URL} position={[-9.8, 1.02, 7.35]} targetSize={0.42} />
-        <PropGLB url={LANTERN_URL} position={[-9.8, 1.02, 7.9]} targetSize={0.46} />
+        <PropGLB url={DESK_URL} position={EQUIP_DESK_POS} rotationY={Math.PI * 0.5} targetSize={1.05} onClick={onClickEquipment} />
+        <PropGLB url={BOOKCASE_URL} position={BOOKCASE_POS} rotationY={Math.PI * 0.5} targetSize={2.15} />
+        <PropGLB url={SCALE_URL} position={[EQUIP_DESK_POS[0], 1.02, EQUIP_DESK_POS[2] - 0.25]} targetSize={0.42} />
+        <PropGLB url={LANTERN_URL} position={[EQUIP_DESK_POS[0], 1.02, EQUIP_DESK_POS[2] + 0.3]} targetSize={0.46} />
 
         {/* Tidy Wooden Storage Crates & Barrel Containers */}
         <group position={[-10.8, 0.0, 3.2]}>
@@ -287,8 +302,8 @@ export function InteractiveVehicles({
         sportRef.current.position.set(nx, Math.abs(Math.sin(t * 14)) * 0.025, nz);
         sportRef.current.rotation.y = Math.cos(driveAngleRef.current) >= 0 ? ang : ang + Math.PI;
       } else {
-        sportRef.current.position.x = THREE.MathUtils.lerp(sportRef.current.position.x, -12.8, dt * 3);
-        sportRef.current.position.z = THREE.MathUtils.lerp(sportRef.current.position.z, 14.5, dt * 3);
+        sportRef.current.position.x = THREE.MathUtils.lerp(sportRef.current.position.x, CAR_LEFT_POS[0], dt * 3);
+        sportRef.current.position.z = THREE.MathUtils.lerp(sportRef.current.position.z, CAR_LEFT_POS[2], dt * 3);
         sportRef.current.position.y = isSpeaking ? Math.abs(Math.sin(t * 12)) * 0.035 : 0;
         sportRef.current.rotation.y = THREE.MathUtils.lerp(sportRef.current.rotation.y, 1.92, dt * 3);
       }
@@ -301,13 +316,13 @@ export function InteractiveVehicles({
   return (
     <group>
       <Suspense fallback={null}>
-        <group ref={sportRef} position={[-12.8, 0, 14.5]} rotation={[0, 1.92, 0]} onClick={(e) => { e.stopPropagation(); onClickCar(); }}>
+        <group ref={sportRef} position={CAR_LEFT_POS} rotation={[0, 1.92, 0]} onClick={(e) => { e.stopPropagation(); onClickCar(); }}>
           <PropGLB url={SPORTS_CAR_URL} position={[0, 0, 0]} targetSize={4.6} axis="maxXZ" />
           {(isNight || isSpeaking || carDriving) && (
             <pointLight position={[0, 0.7, 2.3]} intensity={carDriving ? 22 : isSpeaking ? 12 : 8} distance={10} color="#FEF08A" />
           )}
         </group>
-        <group ref={suvRef} position={[14.8, 0, 16.2]} rotation={[0, -1.92, 0]} onClick={(e) => { e.stopPropagation(); onClickCar(); }}>
+        <group ref={suvRef} position={CAR_RIGHT_POS} rotation={[0, -1.92, 0]} onClick={(e) => { e.stopPropagation(); onClickCar(); }}>
           <PropGLB url={SUV_URL} position={[0, 0, 0]} targetSize={4.8} axis="maxXZ" />
           {(isNight || isSpeaking) && (
             <pointLight position={[0, 0.85, 2.4]} intensity={isSpeaking ? 10 : 7} distance={9} color="#E0F2FE" />
@@ -349,17 +364,7 @@ export function OrbitalSpaceStation({
 
   return (
     <group position={STATION_CENTER}>
-      {/* Full Dark Cosmos Enclosure behind/below Station so ZERO village trees or sky ever leak in! */}
-      <mesh position={[0, 1.0, 0]}>
-        <sphereGeometry args={[48, 28, 20]} />
-        <meshBasicMaterial color="#030712" side={THREE.BackSide} depthWrite={false} fog={false} />
-      </mesh>
-      {/* Solid Under-Deck Skirt blocking any stray view downward */}
-      <mesh position={[0, -0.45, 0]}>
-        <boxGeometry args={[14.0, 0.65, 9.6]} />
-        <meshStandardMaterial color="#0F172A" metalness={0.75} roughness={0.35} />
-      </mesh>
-      {/* Open-front Orbital Habitat Floor Deck */}
+      {/* Open-front Orbital Habitat Floor Deck (curved Earth & black starfield visible outside viewport!) */}
       <mesh position={[0, -0.1, 0]} receiveShadow onClick={(e) => { e.stopPropagation(); onClickStation(); }}>
         <boxGeometry args={[12.4, 0.22, 8.2]} />
         <meshStandardMaterial color="#1E293B" metalness={0.62} roughness={0.38} />

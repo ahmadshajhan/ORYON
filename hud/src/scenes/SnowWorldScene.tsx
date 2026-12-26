@@ -17,6 +17,31 @@ import {
   STATION_HERO_STAND,
   STATION_HERO_TELESCOPE,
 } from "../components/WorldPropsAndStation";
+import {
+  BARN_POS,
+  CLIMB_PALM_POS,
+  CLOUD_DECK_Y,
+  COCONUT_BASKET_POS,
+  COCONUT_PALM_SPOTS,
+  EARTH_ORBIT_CENTER,
+  EARTH_ORBIT_RADIUS,
+  EAST_FARM_POS,
+  FISHING_SPOT,
+  GIANT_MUSH_LEFT_POS,
+  GIANT_MUSH_RIGHT_POS,
+  LAKE_CENTER,
+  LAKE_RADIUS,
+  OPEN_BARN_POS,
+  ROCKET_PAD_POS,
+  ROCKS_LEFT_POS,
+  ROCKS_RIGHT_POS,
+  SILO_POS,
+  SMALL_BARN_POS,
+  SPACE_BASE_Y,
+  WEST_FARM_POS,
+  WINDMILL_POS,
+  WORLD_FOOTPRINTS,
+} from "./worldLayout";
 import type { CharacterCommand, CppRigState } from "../components/OryonCharacter3D";
 import type { AssistantState, RenderQuality } from "../types";
 import type { ThemePalette } from "../theme";
@@ -39,26 +64,6 @@ const CHICK_URL = "/models/d3d/quaternius_cc0-chick-816.glb";
 const OPEN_BARN_URL = "/models/d3d/quaternius_cc0-open-barn-1193.glb";
 const SMALL_BARN_URL = "/models/d3d/quaternius_cc0-small-barn-1346.glb";
 const FISH_URL = "/models/d3d/quaternius_cc0-puffer-fish-1265.glb";
-const CLIMB_PALM_POS: [number, number, number] = [9.8, 0.0, 0.8];
-const COCONUT_BASKET_POS: [number, number, number] = [7.6, 0.0, 4.6];
-const LAKE_CENTER: [number, number] = [15.6, 7.2];
-const LAKE_RADIUS = 5.2;
-const FISHING_SPOT: [number, number, number] = [12.3, 0.28, 7.2];
-const ROCKET_PAD_POS: [number, number, number] = [23.8, 0.04, -3.8];
-
-// Strictly non-overlapping coconut palms (clear of Steampunk Bar HQ, lake & plaza!)
-const COCONUT_PALM_SPOTS: [number, number, number, number][] = [
-  [9.8, 0, 0.8, 9.8],      // Hero Climbing Coconut Palm (with real falling coconuts!)
-  [-12.2, 0, 0.2, 9.4],
-  [-15.5, 0, 14.2, 10.2],
-  [21.8, 0, 13.8, 9.6],
-  [-24.5, 0, 2.0, 10.8],
-  [27.5, 0, 5.2, 10.4],
-  [-19.5, 0, -21.5, 11.2],
-  [20.2, 0, -19.5, 10.8],
-  [-29.5, 0, -2.5, 10.2],
-  [32.5, 0, -2.0, 10.6],
-];
 
 export interface RlHudStats {
   score: number;
@@ -121,10 +126,10 @@ export type WorldTaskMode =
 export type PlanetId = "earth" | "moon" | "mars" | "saturn";
 
 const PLANET_DEFS: Record<PlanetId, { pos: [number, number, number]; r: number; color: string; emissive: string; ring?: boolean; label: string }> = {
-  earth: { pos: [-4.4, 24.4, -24.5], r: 3.1, color: "#2563EB", emissive: "#1D4ED8", label: "EARTH" },
-  moon: { pos: [4.8, 24.8, -22.5], r: 2.15, color: "#E2E8F0", emissive: "#64748B", label: "MOON" },
-  mars: { pos: [18.5, 25.0, -34.0], r: 2.6, color: "#DC2626", emissive: "#991B1B", label: "MARS" },
-  saturn: { pos: [-22.0, 26.0, -32.0], r: 3.0, color: "#F59E0B", emissive: "#B45309", ring: true, label: "SATURN" },
+  earth: { pos: [-19.5, SPACE_BASE_Y + 12.0, -34.0], r: 3.0, color: "#2563EB", emissive: "#1D4ED8", label: "EARTH ORBIT" },
+  moon: { pos: [6.8, SPACE_BASE_Y + 5.8, -26.5], r: 2.35, color: "#E2E8F0", emissive: "#64748B", label: "MOON" },
+  mars: { pos: [22.0, SPACE_BASE_Y + 5.2, -36.0], r: 2.8, color: "#DC2626", emissive: "#991B1B", label: "MARS" },
+  saturn: { pos: [-24.0, SPACE_BASE_Y + 6.0, -35.0], r: 3.2, color: "#F59E0B", emissive: "#B45309", ring: true, label: "SATURN" },
 };
 
 const GARDEN_PLOTS: [number, number, number][] = [
@@ -135,59 +140,25 @@ const GARDEN_PLOTS: [number, number, number][] = [
 ];
 const TOOL_RACK_POS: [number, number, number] = [-10.4, 0.0, 4.6];
 
-// Exact exclusion zones — ZERO tree, bush, or flower ever overlaps Steampunk Bar HQ, lake, road, or plaza!
+// Derived directly from single-source-of-truth worldLayout.ts (validated 0 overlaps!)
 const EXCLUSIONS: [number, number, number][] = [
   [0, 7.0, 11.5],      // Grand Central Plaza
-  [0, -1.5, 6.2],      // Entrance Avenue (wide clear sightline!)
-  [0, -14.5, 19.5],    // Steampunk Bar HQ (extra wide clear courtyard!)
-  [23.8, -3.8, 6.4],   // Rocket Launchpad
-  [-27, -11, 8.5],     // YouTube Bldg
-  [31, -12, 11.5],     // Mail Bldg
-  [-22, 12, 6.8],      // WhatsApp Bldg
-  [28, 13, 7.8],       // Games Bldg
-  [-18, 22, 6.2],      // Fantasy Cabin
-  [-12.8, 14.5, 4.4],  // Sports Car
-  [14.8, 16.2, 4.4],   // SUV
-  [22.5, 21.5, 5.4],   // Festive Christmas Tree
-  [-34.0, -24.0, 7.8], // Windmill
-  [35.0, -26.0, 8.8],  // Barn & Silo
-  [-14.5, -5.5, 4.0],  // Rocks L
-  [17.8, 1.4, 3.8],    // Waterfall Rocks
-  [15.6, 7.2, 7.2],    // Prominent Crystal Lake + Pier
-  [16.0, -1.5, 4.8],   // Mid Stream & Bridge
-  [18.0, -11.0, 4.8],  // Upper Stream Channel
-  [-23.0, -24.5, 7.4], // West Wheat Farm
-  [27.5, -28.0, 7.4],  // East Wheat Farm
-  [9.8, 0.8, 3.0],     // Hero Climbing Palm
+  [0, -1.5, 6.2],      // Entrance Avenue
   [7.6, 4.6, 2.2],     // Coconut Basket
+  ...WORLD_FOOTPRINTS.map((f): [number, number, number] => [
+    f.x,
+    f.z,
+    f.kind === "building" ? f.r + 2.4 : f.kind === "farm" ? f.r + 1.8 : f.kind === "water" ? f.r + 1.8 : f.r + 1.2,
+  ]),
 ];
 
-// Real solid collision boundaries so the character NEVER walks through objects!
-const STATIC_COLLIDERS: WorldCollider[] = [
-  { id: "steampunk_bar", x: 0, z: -14.5, r: 10.6 },
-  { id: "youtube", x: -27, z: -11, r: 5.5 },
-  { id: "mail", x: 31, z: -12, r: 5.8 },
-  { id: "whatsapp", x: -22, z: 12, r: 4.0 },
-  { id: "games", x: 28, z: 13, r: 3.9 },
-  { id: "cabin", x: -18, z: 22, r: 3.6 },
-  { id: "windmill", x: -34, z: -24, r: 3.8 },
-  { id: "barn", x: 35, z: -26, r: 4.8 },
-  { id: "silo", x: 42.5, z: -24, r: 2.9 },
-  { id: "open_barn", x: -29.5, z: -29.0, r: 3.6 },
-  { id: "small_barn", x: 20.5, z: -31.0, r: 3.4 },
-  { id: "xmas_tree", x: 22.5, z: 21.5, r: 2.6 },
-  { id: "car_l", x: -12.8, z: 14.5, r: 2.4 },
-  { id: "car_r", x: 14.8, z: 16.2, r: 2.5 },
-  { id: "rocks_l", x: -14.5, z: -5.5, r: 1.8 },
-  { id: "rocks_r", x: 17.8, z: 1.4, r: 1.9 },
-  { id: "rocket", x: 23.8, z: -3.8, r: 2.3 },
-  { id: "lake_deep", x: 16.4, z: 7.2, r: 4.1 },
-  { id: "tea_table", x: -3.8, z: 6.6, r: 0.72 },
-  { id: "lounge_sofa", x: -4.8, z: 10.6, r: 1.15 },
-  { id: "equip_desk", x: -9.8, z: 7.6, r: 0.9 },
-  { id: "bookcase", x: -11.3, z: 7.8, r: 0.8 },
-  ...COCONUT_PALM_SPOTS.map(([x, , z], i) => ({ id: i === 0 ? "hero_palm" : `palm_${i}`, x, z, r: 0.72 })),
-];
+// Single-source-of-truth solid colliders so character never walks through objects!
+const STATIC_COLLIDERS: WorldCollider[] = WORLD_FOOTPRINTS.filter((f) => f.kind !== "farm").map((f) => ({
+  id: f.id === "palm_0" ? "hero_palm" : f.id,
+  x: f.x,
+  z: f.z,
+  r: f.kind === "palm" ? 0.72 : f.kind === "water" ? 4.1 : f.r,
+}));
 
 function isClear(x: number, z: number, pad = 0): boolean {
   for (const [ex, ez, er] of EXCLUSIONS) {
@@ -293,7 +264,7 @@ function makeSkyTexture(mode: "day" | "sunset" | "night"): THREE.CanvasTexture {
   return tex;
 }
 
-function SkyDome({ mode, inSpace }: { mode: "day" | "sunset" | "night"; inSpace: boolean }) {
+function SkyDome({ mode, spaceAltitude }: { mode: "day" | "sunset" | "night"; spaceAltitude: number }) {
   const texDay = useMemo(() => makeSkyTexture("day"), []);
   const texSunset = useMemo(() => makeSkyTexture("sunset"), []);
   const texNight = useMemo(() => makeSkyTexture("night"), []);
@@ -303,13 +274,74 @@ function SkyDome({ mode, inSpace }: { mode: "day" | "sunset" | "night"; inSpace:
     texNight.dispose();
   }, [texDay, texSunset, texNight]);
 
-  if (inSpace) return null;
+  // Smooth atmosphere fade: daylight blue (0.0) -> stratosphere cobalt (0.4) -> pitch-black cosmos (0.85+)
+  const atmOpacity = Math.max(0, 1.0 - Math.max(0, (spaceAltitude - 0.12) / 0.65));
+  if (atmOpacity <= 0.01) return null;
   const activeTex = mode === "day" ? texDay : mode === "sunset" ? texSunset : texNight;
   return (
-    <mesh>
-      <sphereGeometry args={[170, 28, 20]} />
-      <meshBasicMaterial map={activeTex} side={THREE.BackSide} depthWrite={false} fog={false} />
+    <mesh position={[0, spaceAltitude * 28, 0]}>
+      <sphereGeometry args={[210, 28, 20]} />
+      <meshBasicMaterial map={activeTex} side={THREE.BackSide} depthWrite={false} fog={false} transparent opacity={atmOpacity} />
     </mesh>
+  );
+}
+
+function OrbitalEarth() {
+  const earthRef = useRef<THREE.Mesh>(null);
+  const earthTex = useMemo(() => {
+    const cvs = document.createElement("canvas");
+    cvs.width = 512;
+    cvs.height = 256;
+    const ctx = cvs.getContext("2d");
+    if (ctx) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, "#1E40AF");
+      grad.addColorStop(0.5, "#0284C7");
+      grad.addColorStop(1.0, "#1E3A8A");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.fillStyle = "#16A34A";
+      const blobs = [
+        [95, 92, 48, 28], [130, 148, 28, 36], [240, 82, 54, 24],
+        [270, 140, 34, 42], [358, 96, 62, 32], [410, 176, 30, 18],
+      ];
+      for (const [cx, cy, rx, ry] of blobs) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(241, 245, 249, 0.85)";
+      ctx.fillRect(0, 0, 512, 18);
+      ctx.fillRect(0, 238, 512, 18);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      for (let i = 0; i < 24; i++) {
+        ctx.beginPath();
+        ctx.ellipse(hash01(i * 13) * 512, 25 + hash01(i * 17) * 206, 22 + hash01(i * 19) * 32, 8 + hash01(i * 23) * 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+  useEffect(() => () => earthTex.dispose(), [earthTex]);
+
+  useFrame((state) => {
+    if (earthRef.current) earthRef.current.rotation.y = state.clock.getElapsedTime() * 0.025;
+  });
+
+  return (
+    <group position={EARTH_ORBIT_CENTER}>
+      <mesh ref={earthRef}>
+        <sphereGeometry args={[EARTH_ORBIT_RADIUS, 48, 36]} />
+        <meshStandardMaterial map={earthTex} roughness={0.62} metalness={0.08} emissive="#0C4A6E" emissiveIntensity={0.28} />
+      </mesh>
+      {/* Glowing cyan upper-atmosphere horizon limb */}
+      <mesh>
+        <sphereGeometry args={[EARTH_ORBIT_RADIUS * 1.035, 36, 24]} />
+        <meshBasicMaterial color="#38BDF8" transparent opacity={0.18} side={THREE.BackSide} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }
 
@@ -364,6 +396,7 @@ function GroundedGLB({
   rotationY = 0,
   targetSize,
   axis = "height",
+  hideSandBase = false,
   onClick,
 }: {
   url: string;
@@ -371,6 +404,7 @@ function GroundedGLB({
   rotationY?: number;
   targetSize?: number;
   axis?: "height" | "maxXZ";
+  hideSandBase?: boolean;
   onClick?: () => void;
 }) {
   const gltf = useGLTF(url);
@@ -378,11 +412,25 @@ function GroundedGLB({
     const c = skeletonClone(gltf.scene);
     c.traverse((m) => {
       if ((m as THREE.Mesh).isMesh) {
-        m.castShadow = true;
-        m.receiveShadow = true;
+        const mesh = m as THREE.Mesh;
+        const matName = Array.isArray(mesh.material)
+          ? mesh.material.map((mm) => mm.name).join(",")
+          : mesh.material?.name || "";
+        if (hideSandBase && (mesh.name === "Cube002" || mesh.name === "Cube.002" || matName.includes("Material.002"))) {
+          mesh.visible = false;
+          return;
+        }
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
       }
     });
-    const box = new THREE.Box3().setFromObject(c);
+    const box = new THREE.Box3();
+    c.traverse((m) => {
+      if ((m as THREE.Mesh).isMesh && m.visible) {
+        box.expandByObject(m);
+      }
+    });
+    if (box.isEmpty()) box.setFromObject(c);
     const sz = new THREE.Vector3();
     const ctr = new THREE.Vector3();
     box.getSize(sz);
@@ -393,7 +441,7 @@ function GroundedGLB({
       if (cur > 0.001) s = targetSize / cur;
     }
     return { obj: c, sc: s, offset: [-ctr.x, -box.min.y, -ctr.z] as [number, number, number] };
-  }, [gltf.scene, targetSize, axis]);
+  }, [gltf.scene, targetSize, axis, hideSandBase]);
 
   return (
     <group
@@ -844,11 +892,11 @@ function SnowAccumulation({ visible }: { visible: boolean }) {
         <ringGeometry args={[9.75, 11.4, 64]} />
         <meshStandardMaterial color="#DCE8F5" roughness={0.95} transparent opacity={0.72} />
       </mesh>
-      {/* Clean Flush Roof Snow Caps (zero floating crescent above Steampunk Bar HQ!) */}
+      {/* Clean Flush Roof Snow Caps matched to zero-overlap worldLayout.ts */}
       {[
-        { pos: [35.0, 6.22, -26.0] as [number, number, number], sz: [7.0, 0.28, 6.2] as [number, number, number], rot: -0.65 },
-        { pos: [-29.5, 4.65, -29.0] as [number, number, number], sz: [5.6, 0.26, 5.0] as [number, number, number], rot: 0.5 },
-        { pos: [20.5, 4.18, -31.0] as [number, number, number], sz: [5.0, 0.24, 4.6] as [number, number, number], rot: -0.35 },
+        { pos: [BARN_POS[0], 6.22, BARN_POS[2]] as [number, number, number], sz: [7.0, 0.28, 6.2] as [number, number, number], rot: -0.65 },
+        { pos: [OPEN_BARN_POS[0], 4.65, OPEN_BARN_POS[2]] as [number, number, number], sz: [5.6, 0.26, 5.0] as [number, number, number], rot: 0.5 },
+        { pos: [SMALL_BARN_POS[0], 4.18, SMALL_BARN_POS[2]] as [number, number, number], sz: [5.0, 0.24, 4.6] as [number, number, number], rot: -0.35 },
       ].map((rc, i) => (
         <mesh key={`rc-${i}`} position={rc.pos} rotation={[0, rc.rot, 0]} castShadow receiveShadow>
           <boxGeometry args={rc.sz} />
@@ -856,7 +904,7 @@ function SnowAccumulation({ visible }: { visible: boolean }) {
         </mesh>
       ))}
       {/* Silo Dome Snow Cap flush atop cylinder */}
-      <mesh position={[42.5, 8.8, -24.0]}>
+      <mesh position={[SILO_POS[0], 8.8, SILO_POS[2]]}>
         <sphereGeometry args={[2.3, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
         <meshStandardMaterial color="#E2EDF7" roughness={0.94} />
       </mesh>
@@ -873,8 +921,8 @@ function SnowAccumulation({ visible }: { visible: boolean }) {
 
 function BackRidgeFarms() {
   const farmPatches: { x: number; z: number }[] = [
-    { x: -23.0, z: -24.5 },
-    { x: 27.5, z: -28.0 },
+    { x: WEST_FARM_POS[0], z: WEST_FARM_POS[1] },
+    { x: EAST_FARM_POS[0], z: EAST_FARM_POS[1] },
   ];
   return (
     <group>
@@ -915,8 +963,8 @@ function BackRidgeFarms() {
         </group>
       ))}
       <Suspense fallback={null}>
-        <GroundedGLB url={OPEN_BARN_URL} position={[-29.5, 0, -29.0]} rotationY={0.5} targetSize={6.5} />
-        <GroundedGLB url={SMALL_BARN_URL} position={[20.5, 0, -31.0]} rotationY={-0.35} targetSize={6.0} />
+        <GroundedGLB url={OPEN_BARN_URL} position={OPEN_BARN_POS} rotationY={0.5} targetSize={6.5} />
+        <GroundedGLB url={SMALL_BARN_URL} position={SMALL_BARN_POS} rotationY={-0.35} targetSize={6.0} />
         <D3dAnimatedActor url={CHICK_URL} targetHeight={0.52} waypoints={[[-20.5, 0.1, -22.5], [-24.5, 0.1, -22.5], [-22.5, 0.1, -26.5]]} speed={1.0} />
         <D3dAnimatedActor url={CHICK_URL} targetHeight={0.52} waypoints={[[25.5, 0.1, -26.0], [29.5, 0.1, -26.0], [27.5, 0.1, -29.5]]} speed={0.95} />
       </Suspense>
@@ -1039,7 +1087,7 @@ function Clouds({ visible, tint }: { visible: boolean; tint: string }) {
   if (!visible) return null;
   return (
     <group ref={grp}>
-      {[[-28, 36, -54, 3.8], [8, 40, -64, 4.4], [34, 34, -48, 3.2], [-14, 38, -38, 2.8]].map(([x, y, z, s], i) => (
+      {[[-28, CLOUD_DECK_Y, -54, 4.8], [8, CLOUD_DECK_Y + 6, -64, 5.4], [34, CLOUD_DECK_Y - 2, -48, 4.2], [-14, CLOUD_DECK_Y + 2, -32, 3.8], [16, CLOUD_DECK_Y + 4, -22, 4.4]].map(([x, y, z, s], i) => (
         <group key={i} position={[x, y, z]} scale={[s * 2.5, s * 0.72, s]}>
           <mesh><sphereGeometry args={[1, 12, 8]} /><meshBasicMaterial color={tint} transparent opacity={0.78} /></mesh>
           <mesh position={[0.7, -0.1, 0]} scale={0.78}><sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color={tint} transparent opacity={0.72} /></mesh>
@@ -1733,8 +1781,8 @@ export function SnowWorldScene({
 
   return (
     <group>
-      {inSpace && <color attach="background" args={["#02050E"]} />}
-      <SkyDome mode={effMode} inSpace={inSpace} />
+      <color attach="background" args={[spaceAltitude > 0.45 ? "#02050E" : effMode === "night" ? "#081224" : effMode === "sunset" ? "#603B38" : "#6BA8E5"]} />
+      <SkyDome mode={effMode} spaceAltitude={spaceAltitude} />
       {!inSpace && <fog attach="fog" args={[fogHex, 42, 140]} />}
       <Environment preset={effMode === "day" ? "park" : effMode === "sunset" ? "sunset" : "night"} />
 
@@ -1799,15 +1847,18 @@ export function SnowWorldScene({
       <pointLight position={[0, 6.2, -5.5]} intensity={isNight ? 38 : 16} distance={26} color="#F59E0B" />
       <pointLight position={[ROCKET_PAD_POS[0], 4.5, ROCKET_PAD_POS[2]]} intensity={isNight ? 24 : 9} distance={16} color="#22D3EE" />
 
-      {/* Clouds, Stars, Snow/Rain Weather, Fireflies & Solar System Planets */}
-      <Clouds visible={!isNight && !inSpace} tint={weather === "rain" ? "#94A3B8" : effMode === "sunset" ? "#FFE4C2" : "#FFFFFF"} />
-      {(isNight || inSpace) && (
-        <Stars radius={120} depth={60} count={quality === "ECO" ? 1000 : 2800} factor={3.6} saturation={0.45} fade speed={0.4} />
+      {/* Clouds, Stars, Snow/Rain Weather, Fireflies, Curved Earth Below & Solar System Planets */}
+      <Clouds visible={!isNight && spaceAltitude < 0.7} tint={weather === "rain" ? "#94A3B8" : effMode === "sunset" ? "#FFE4C2" : "#FFFFFF"} />
+      {(isNight || spaceAltitude > 0.18) && (
+        <group position={[0, spaceAltitude * (SPACE_BASE_Y - 20), 0]}>
+          <Stars radius={160} depth={80} count={quality === "ECO" ? 1200 : 3200} factor={4.0} saturation={0.45} fade speed={0.4} />
+        </group>
       )}
       {!inSpace && <WeatherParticles mode={weather} quality={quality} />}
       {!inSpace && <Fireflies count={quality === "ECO" ? 40 : 80} color={isNight ? "#7DD3FC" : "#FDE68A"} />}
-      {spaceAltitude > 0.35 && <SolarSystemPlanets targetPlanet={targetPlanet} />}
-      {spaceAltitude > 0.35 && (
+      {spaceAltitude > 0.25 && <OrbitalEarth />}
+      {spaceAltitude > 0.25 && <SolarSystemPlanets targetPlanet={targetPlanet} />}
+      {spaceAltitude > 0.25 && (
         <OrbitalSpaceStation
           observingMoon={observingMoon}
           isSpeaking={isSpeaking}
@@ -1824,16 +1875,17 @@ export function SnowWorldScene({
         <GroundedGLB url={BAR_URL} position={[0, 0, -14.5]} targetSize={26.0} axis="maxXZ" onClick={() => onActivatePortal("automation")} />
       </Suspense>
 
-      {/* === 2. LUSH ENCHANTED FOREST + REAL KERALA COCONUT PALMS (sunk -0.32m so sand base blends seamlessly!) === */}
+      {/* === 2. LUSH ENCHANTED FOREST + REAL KERALA COCONUT PALMS (sand island hidden so trunks plant cleanly on snow!) === */}
       <Suspense fallback={null}>
         <EnchantedForest />
         {COCONUT_PALM_SPOTS.map(([px, py, pz, ph], i) => (
           <GroundedGLB
             key={`cpalm-${i}`}
             url={COCONUT_PALM_URL}
-            position={[px, py - 0.32, pz]}
+            position={[px, py, pz]}
             rotationY={i * 0.9}
             targetSize={ph}
+            hideSandBase={true}
             onClick={i === 0 ? () => onActivatePortal("climb") : undefined}
           />
         ))}
@@ -1853,13 +1905,13 @@ export function SnowWorldScene({
         <GroundedGLB url="/models/d3d/tiny_cabin_fantasy_textured_for_challenge.glb" position={[-18.0, 0, 22.0]} rotationY={0.7} targetSize={6.2} />
         <GroundedGLB url={XMAS_TREE_URL} position={[22.5, 0, 21.5]} targetSize={7.2} />
         <GroundedGLB url={STAR_URL} position={[22.5, 7.25, 21.5]} targetSize={0.95} />
-        <GroundedGLB url={WINDMILL_URL} position={[-34.0, 0, -24.0]} rotationY={0.6} targetSize={13.5} />
-        <GroundedGLB url={BARN_URL} position={[35.0, 0, -26.0]} rotationY={-0.65} targetSize={9.0} />
-        <GroundedGLB url={SILO_URL} position={[42.5, 0, -24.0]} rotationY={-0.4} targetSize={10.5} />
-        <GroundedGLB url={ROCKS_URL} position={[-14.5, 0, -5.5]} rotationY={0.5} targetSize={2.8} />
-        <GroundedGLB url={ROCKS_URL} position={[17.8, 0, 1.4]} rotationY={2.1} targetSize={3.1} />
-        <GroundedGLB url={GIANT_MUSH_URL} position={[-11.2, 0, 9.2]} targetSize={1.35} />
-        <GroundedGLB url={GIANT_MUSH_URL} position={[10.4, 0, 11.4]} rotationY={1.2} targetSize={1.15} />
+        <GroundedGLB url={WINDMILL_URL} position={WINDMILL_POS} rotationY={0.6} targetSize={13.5} />
+        <GroundedGLB url={BARN_URL} position={BARN_POS} rotationY={-0.65} targetSize={9.0} />
+        <GroundedGLB url={SILO_URL} position={SILO_POS} rotationY={-0.4} targetSize={10.5} />
+        <GroundedGLB url={ROCKS_URL} position={ROCKS_LEFT_POS} rotationY={0.5} targetSize={2.8} />
+        <GroundedGLB url={ROCKS_URL} position={ROCKS_RIGHT_POS} rotationY={2.1} targetSize={3.1} />
+        <GroundedGLB url={GIANT_MUSH_URL} position={GIANT_MUSH_LEFT_POS} targetSize={1.35} />
+        <GroundedGLB url={GIANT_MUSH_URL} position={GIANT_MUSH_RIGHT_POS} rotationY={1.2} targetSize={1.15} />
         {[[-5.2, 0.2], [5.2, 0.2], [-8.8, 12.0], [8.8, 12.0]].map(([lx, lz], i) => (
           <GroundedGLB key={i} url="/models/d3d/quaternius_cc0-streetlight-1393.glb" position={[lx, 0, lz]} targetSize={4.5} />
         ))}

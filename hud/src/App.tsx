@@ -28,6 +28,7 @@ import { NeuralLabPanel } from "./components/NeuralLabPanel";
 import { MailFlowScene, type MailFlowState } from "./scenes/MailFlowScene";
 import { MailFlowPanel } from "./components/MailFlowPanel";
 import { SnowWorldScene, type PlanetId, type RlHudStats, type TimeOfDayMode, type WeatherMode, type WorldTaskMode } from "./scenes/SnowWorldScene";
+import { SPACE_BASE_Y } from "./scenes/worldLayout";
 import { D3dLibraryDrawer } from "./components/D3dLibraryDrawer";
 import { GpuPerfProbe, type GpuRuntimeStats } from "./components/GpuPerfProbe";
 import { PlanBanner } from "./components/PlanBanner";
@@ -66,7 +67,7 @@ const PORTAL_COORDS: Record<string, [number, number, number]> = {
   pond: [12.3, 0.28, 7.2],
   garden: [-20.0, 0.05, -20.5],
   wave: [0.0, 0.05, 6.8],
-  space: [0.0, 17.5, 2.0],
+  space: [0.0, SPACE_BASE_Y + 0.05, -7.2],
 };
 
 function CameraRig({
@@ -102,16 +103,16 @@ function CameraRig({
     if (scene === "world") {
       if (inStation && observingMoon) {
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, 1.55 + yaw * 0.25, lerpAlpha);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 23.85 - pitch * 0.15, lerpAlpha);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, SPACE_BASE_Y + 1.85 - pitch * 0.15, lerpAlpha);
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, -5.8, lerpAlpha);
-        camera.lookAt(4.2, 24.1, -20.5);
+        camera.lookAt(4.2, SPACE_BASE_Y + 2.1, -20.5);
         return;
       }
       if (inStation) {
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0.2 + yaw * 0.65, lerpAlpha);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 24.2 - pitch * 0.3, lerpAlpha);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, SPACE_BASE_Y + 2.2 - pitch * 0.3, lerpAlpha);
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, 2.2, lerpAlpha);
-        camera.lookAt(0.0, 23.1, -9.2);
+        camera.lookAt(0.0, SPACE_BASE_Y + 1.1, -9.2);
         return;
       }
       if (insideView) {
@@ -122,12 +123,12 @@ function CameraRig({
         return;
       }
       const targetX = yaw * 1.4;
-      const targetY = 5.0 + spaceAltitude * 16.5 - pitch * 0.65;
-      const targetZ = 21.0 - spaceAltitude * 2.5;
+      const targetY = 5.0 + spaceAltitude * (SPACE_BASE_Y - 3.5) - pitch * 0.65;
+      const targetZ = 21.0 + spaceAltitude * 2.5;
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, lerpAlpha);
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, lerpAlpha * 1.2);
       if (Math.abs(zoomFactor.current - 1) > 0.001) {
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z * zoomFactor.current, 6.0, 48);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z * zoomFactor.current, 6.0, 62);
         zoomFactor.current = 1;
       } else {
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, lerpAlpha * 0.5);
@@ -137,7 +138,7 @@ function CameraRig({
         rotDelta.current.theta = 0;
         rotDelta.current.phi = 0;
       }
-      camera.lookAt(0, 2.4 + spaceAltitude * 16.0, -4.5);
+      camera.lookAt(0, 2.4 + spaceAltitude * (SPACE_BASE_Y - 2.4), -6.5);
       return;
     }
 
@@ -1190,7 +1191,7 @@ export function App() {
             enableDamping
             dampingFactor={0.05}
             enabled={scene !== "world" || !grabTarget}
-            target={scene === "world" ? [0, 1.35 + spaceAltitude * 16.8, -1.6] : [0, 0, 0]}
+            target={scene === "world" ? [0, 1.35 + spaceAltitude * (SPACE_BASE_Y - 1.0), -1.6] : [0, 0, 0]}
           />
           <WarmEffects intensity={palette.isLight ? 0.25 : 0.42} quality={quality} />
         </Canvas>

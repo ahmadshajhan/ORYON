@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { AssistantState } from "../types";
 import type { CharacterCommand, CppRigState } from "./OryonCharacter3D";
+import { SPACE_BASE_Y } from "../scenes/worldLayout";
 
 export interface WorldCollider {
   id: string;
@@ -279,7 +280,7 @@ export function MainCharacterGLB({
 
     root.visible = !hiddenInRocket;
     if (hiddenInRocket) {
-      if (heroPosRef) heroPosRef.current.set(18.5, spaceAltitude * 20.0, 1.0);
+      if (heroPosRef) heroPosRef.current.set(23.8, spaceAltitude * SPACE_BASE_Y, -3.8);
       return;
     }
 
@@ -292,9 +293,10 @@ export function MainCharacterGLB({
     let speed = 0;
 
     if (insideStation && stationPos) {
-      // Smoothly position inside the Orbital Space Station interior (Zero-G gentle float or seated/telescope!)
+      // Smoothly position inside the Orbital Space Station interior with gentle zero-G float when standing!
+      const zeroGBob = !sitting && !observingMoon ? Math.sin(t * 1.45) * 0.14 : 0;
       posRef.current.x = THREE.MathUtils.lerp(posRef.current.x, stationPos[0], Math.min(1, dt * 8));
-      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, stationPos[1], Math.min(1, dt * 8));
+      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, stationPos[1] + zeroGBob, Math.min(1, dt * 8));
       posRef.current.z = THREE.MathUtils.lerp(posRef.current.z, stationPos[2], Math.min(1, dt * 8));
       const wantYaw = observingMoon ? Math.PI : sitting ? sitYaw : 0;
       let diff = wantYaw - yawRef.current;
