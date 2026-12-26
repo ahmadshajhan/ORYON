@@ -79,3 +79,11 @@ def test_planner_ordinal_video_screen_and_webmail() -> None:
     p6 = plan_utterance("check outlook mail")
     assert p6.mode == "execute" and p6.steps[0].action == "webmail_read"
     assert p6.steps[0].args["provider"] == "outlook"
+
+    p7 = plan_utterance("play that python video on screen")
+    assert p7.mode == "execute" and p7.steps[0].action == "youtube_select_nth"
+    assert "python" in p7.steps[0].args["query"].lower()
+
+    p8 = plan_utterance("സ്ക്രീനിലെ CUDA വീഡിയോ പ്ലേ ചെയ്യൂ")
+    assert p8.mode == "execute" and p8.steps[0].action == "youtube_select_nth"
+    assert "cuda" in p8.steps[0].args["query"].lower()

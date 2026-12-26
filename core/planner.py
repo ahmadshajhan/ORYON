@@ -622,11 +622,27 @@ def _classify_clause(
         "fifth": 5, "5th": 5, "five": 5, "അഞ്ചാമത്തെ": 5, "അഞ്ചാം": 5,
     }
     has_video_word = bool(toks & {"video", "vid", "clip", "song", "youtube"}) or any(k in norm for k in ("വീഡിയോ", "പാട്ട്", "യൂട്യൂബ"))
+    has_screen_ctx = any(k in norm for k in ("on screen", "this screen", "this window", "current window", "സ്ക്രീനിലെ", "സ്ക്രീനിൽ", "ഇവിടെ കാണുന്ന"))
     ord_hit = next((num for w, num in _ord_map.items() if w in toks or w in norm), None)
     if has_video_word and ord_hit is not None:
         return "step", _mk(step_id, "youtube_select_nth", {"index": ord_hit, "query": ""}, lang, tier=1), "", 0.95
-    if has_video_word and ("on screen" in norm or "സ്ക്രീനിലെ" in norm) and (bool(toks & {"first", "1st", "one"}) or any(k in norm for k in ("ആദ്യത്തെ", "ഫസ്റ്റ്"))):
-        return "step", _mk(step_id, "youtube_select_nth", {"index": 1, "query": ""}, lang, tier=1), "", 0.95
+    if has_video_word and has_screen_ctx:
+        if bool(toks & {"first", "1st", "one"}) or any(k in norm for k in ("ആദ്യത്തെ", "ഫസ്റ്റ്")):
+            return "step", _mk(step_id, "youtube_select_nth", {"index": 1, "query": ""}, lang, tier=1), "", 0.95
+        tq = re.sub(
+            r"\b(?:play|click|open|watch|select|choose|that|the|this|on|in|from|screen|window|current|visible|video|vid|clip|youtube|please)\b",
+            " ",
+            raw_clause,
+            flags=re.IGNORECASE,
+        )
+        tq = re.sub(
+            r"(സ്ക്രീനിലെ|സ്ക്രീനിൽ|ഇവിടെ|കാണുന്ന|വീഡിയോ|ഒന്ന്|പ്ലേ|ചെയ്യൂ|ചെയ്യ്|എടുക്കൂ|തുറക്കൂ|ക്ലിക്ക്)",
+            " ",
+            tq,
+        )
+        tq = re.sub(r"\s+", " ", tq).strip(" .,!?")
+        if tq:
+            return "step", _mk(step_id, "youtube_select_nth", {"index": 1, "query": tq}, lang, tier=1), "", 0.95
 
     # 2C. Check explicit online media/reference targets FIRST so "wikipedia article about mars" never launches a rocket!
     yt_hit = bool(toks & {"youtube", "trailer"}) or any(
