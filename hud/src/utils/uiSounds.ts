@@ -14,6 +14,8 @@ function getCtx(): AudioContext | null {
 }
 
 const THEME_BASE_HZ: Record<ThemeName, number> = {
+  FROST: 587.33,
+  POLAR_NIGHT: 493.88,
   FORGE: 440,
   VIRIDIAN: 523.25,
   CRIMSON: 392,

@@ -83,6 +83,9 @@ export interface HolisticCallbacks {
   onDismissOverlay: () => void;
   onHeadParallax: (yaw: number, pitch: number) => void;
   onAirDrawPoint: (pt: { x: number; y: number } | null) => void;
+  onGrabCharacter?: (pt: { x: number; y: number } | null) => void;
+  onSpaceClimb?: (delta: number) => void;
+  onGestureFeedback?: (label: string) => void;
   onStatus: (status: {
     hands: number;
     mode: string;
@@ -112,6 +115,7 @@ export class HolisticGestureTracker {
   private faceLandmarker: FaceLandmarker | null = null;
   private stream: MediaStream | null = null;
   private running = false;
+  private disposed = false;
   private rafId = 0;
   private lastProcessMs = 0;
   private lastVideoTime = -1;
@@ -129,8 +133,11 @@ export class HolisticGestureTracker {
   private thumbsHoldStart = 0;
   private thumbsFired = false;
 
+  private frameCount = 0;
   private lastWristX: number | null = null;
   private lastWristY: number | null = null;
+  private swipeStartX = 0;
+  private swipeStartY = 0;
   private lastWristT = 0;
   private lastSwipeAt = 0;
 
@@ -155,47 +162,128 @@ export class HolisticGestureTracker {
   }
 
   async start(): Promise<void> {
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480, facingMode: "user" },
-      audio: false,
+    this.disposed = false;
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+        audio: false,
+      });
+    } catch {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+    if (this.disposed) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    this.stream = stream;
+    this.video.muted = true;
+    this.video.playsInline = true;
+    if (this.video.srcObject !== stream) {
+      this.video.srcObject = stream;
+    }
+    await new Promise<void>((resolve) => {
+      if (this.video.readyState >= 1) {
+        resolve();
+        return;
+      }
+      const onMeta = () => {
+        this.video.removeEventListener("loadedmetadata", onMeta);
+        resolve();
+      };
+      this.video.addEventListener("loadedmetadata", onMeta, { once: true });
+      window.setTimeout(() => {
+        this.video.removeEventListener("loadedmetadata", onMeta);
+        resolve();
+      }, 1500);
     });
-    this.video.srcObject = this.stream;
-    await this.video.play();
+    if (this.disposed) {
+      this.stop();
+      return;
+    }
+    try {
+      await this.video.play();
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      if (name === "AbortError" && !this.disposed) {
+        await new Promise((r) => window.setTimeout(r, 120));
+        if (!this.disposed) {
+          await this.video.play().catch(() => {});
+        }
+      } else if (!this.disposed) {
+        throw err;
+      }
+    }
+    if (this.disposed) {
+      this.stop();
+      return;
+    }
 
     const fileset = await FilesetResolver.forVisionTasks(VISION_WASM_PATH);
+    if (this.disposed) return;
+
+    let hand: HandLandmarker;
     try {
-      this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
+      hand = await HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: HAND_MODEL_PATH, delegate: "GPU" },
         runningMode: "VIDEO",
         numHands: 2,
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.55,
-        minTrackingConfidence: 0.55,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5,
       });
     } catch {
-      this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
+      hand = await HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: HAND_MODEL_PATH, delegate: "CPU" },
         runningMode: "VIDEO",
         numHands: 2,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5,
       });
     }
+    if (this.disposed) {
+      hand.close();
+      return;
+    }
+    this.handLandmarker = hand;
 
-    // Optional Holistic Face parallax (fail gracefully if unavailable)
+    // Optional Holistic Face parallax (GPU with CPU fallback)
     try {
-      this.faceLandmarker = await FaceLandmarker.createFromOptions(fileset, {
+      const face = await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: FACE_MODEL_PATH, delegate: "GPU" },
         runningMode: "VIDEO",
         numFaces: 1,
       });
+      if (this.disposed) {
+        face.close();
+        return;
+      }
+      this.faceLandmarker = face;
     } catch {
-      this.faceLandmarker = null;
+      try {
+        const face = await FaceLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: FACE_MODEL_PATH, delegate: "CPU" },
+          runningMode: "VIDEO",
+          numFaces: 1,
+        });
+        if (this.disposed) {
+          face.close();
+          return;
+        }
+        this.faceLandmarker = face;
+      } catch {
+        this.faceLandmarker = null;
+      }
     }
 
+    if (this.disposed) return;
     this.running = true;
     this.loop();
   }
 
   stop(): void {
+    this.disposed = true;
     this.running = false;
     cancelAnimationFrame(this.rafId);
     this.handLandmarker?.close();
@@ -244,24 +332,34 @@ export class HolisticGestureTracker {
     this.lastProcessMs = now;
     this.lastVideoTime = this.video.currentTime;
 
-    if (this.faceLandmarker) {
-      const fRes = this.faceLandmarker.detectForVideo(this.video, now);
-      const face = fRes.faceLandmarks?.[0];
-      if (face && face[1]) {
-        // Nose tip landmark #1 mirrored
-        const yaw = ((1 - face[1].x) - 0.5) * 2.0;
-        const pitch = (face[1].y - 0.5) * 2.0;
-        this.lastYaw = this.lastYaw * 0.75 + yaw * 0.25;
-        this.lastPitch = this.lastPitch * 0.75 + pitch * 0.25;
-        this.callbacks.onHeadParallax(this.lastYaw, this.lastPitch);
+    this.frameCount += 1;
+    // Run FaceLandmarker every 3rd frame to keep HandLandmarker FPS snappy on laptop hardware
+    if (this.faceLandmarker && this.frameCount % 3 === 1) {
+      try {
+        const fRes = this.faceLandmarker.detectForVideo(this.video, now);
+        const face = fRes.faceLandmarks?.[0];
+        if (face && face[1]) {
+          // Nose tip landmark #1 mirrored
+          const yaw = ((1 - face[1].x) - 0.5) * 2.0;
+          const pitch = (face[1].y - 0.5) * 2.0;
+          this.lastYaw = this.lastYaw * 0.75 + yaw * 0.25;
+          this.lastPitch = this.lastPitch * 0.75 + pitch * 0.25;
+          this.callbacks.onHeadParallax(this.lastYaw, this.lastPitch);
+        }
+      } catch {
+        // Skip transient face inference frame error
       }
     }
 
-    const hRes = this.handLandmarker.detectForVideo(this.video, now);
-    const lms = hRes.landmarks ?? [];
-    const labels = (hRes.handedness ?? []).map((h, i) => h[0]?.categoryName ?? `H${i}`);
-    this.processHands(lms, labels, now);
-    this.drawDebug(lms);
+    try {
+      const hRes = this.handLandmarker.detectForVideo(this.video, now);
+      const lms = hRes.landmarks ?? [];
+      const labels = (hRes.handedness ?? []).map((h, i) => h[0]?.categoryName ?? `H${i}`);
+      this.processHands(lms, labels, now);
+      this.drawDebug(lms);
+    } catch {
+      // Skip transient hand inference frame error so rAF loop stays alive
+    }
   };
 
   private isFingerExtended(lm: NormalizedLandmark[], tip: number, pip: number): boolean {
@@ -308,9 +406,15 @@ export class HolisticGestureTracker {
         anyThumbsUp = true;
       }
 
-      // Closed fist drag -> grab mode
-      if (!isPinching && !idxExt && !midExt && !ringExt && !pinkExt && !thumbUp) {
-        mode = "grab";
+      let fistGrabPt: Pt | null = null;
+      // Closed fist drag (3+ curled fingers) -> grab & move ORYON character in 3D space
+      if (!isPinching && !idxExt && !midExt && !ringExt && !thumbUp) {
+        mode = "grab_oryon";
+        fistGrabPt = this.smoothPt(`fist_${label}`, { x: 1 - lm[MIDDLE_MCP].x, y: lm[MIDDLE_MCP].y }, now);
+        this.callbacks.onGrabCharacter?.(fistGrabPt);
+        this.callbacks.onGestureFeedback?.("GRAB // MOVING ORYON");
+      } else if (idx === 0 && !isPinching) {
+        this.callbacks.onGrabCharacter?.(null);
       }
 
       // Index point cursor + dwell press
@@ -324,27 +428,46 @@ export class HolisticGestureTracker {
         this.dwellStart = 0;
       }
 
-      // Swipe / fling detection from primary wrist motion
+      // Swipe / fling detection from primary wrist motion (responsive thresholds + displacement guard)
       if (idx === 0) {
         const wx = 1 - lm[WRIST].x;
         const wy = lm[WRIST].y;
-        if (this.lastWristX !== null && this.lastWristY !== null && now - this.lastSwipeAt > 750) {
+        if (this.lastWristX !== null && this.lastWristY !== null && now - this.lastSwipeAt > 500) {
           const dt = Math.max(0.016, (now - this.lastWristT) / 1000);
           const vx = (wx - this.lastWristX) / dt;
           const vy = (wy - this.lastWristY) / dt;
-          if (Math.abs(vx) > 1.45 && Math.abs(vx) > Math.abs(vy) * 1.4 && !isPinching) {
+          const dx = wx - this.swipeStartX;
+          const dy = wy - this.swipeStartY;
+          if (Math.abs(vx) > 0.55 && Math.abs(dx) >= 0.11 && Math.abs(vx) > Math.abs(vy) * 1.15 && !isPinching) {
             this.lastSwipeAt = now;
+            this.swipeStartX = wx;
+            this.swipeStartY = wy;
             this.callbacks.onSwipeScene(vx > 0 ? 1 : -1);
             mode = vx > 0 ? "swipe_right" : "swipe_left";
-          } else if (vy > 1.45 && Math.abs(vy) > Math.abs(vx) * 1.5 && !isPinching) {
+            this.callbacks.onGestureFeedback?.(vx > 0 ? "SWIPE -> NEXT TAB" : "<- SWIPE PREV TAB");
+          } else if (vy > 0.7 && dy >= 0.11 && Math.abs(vy) > Math.abs(vx) * 1.2 && !isPinching) {
             this.lastSwipeAt = now;
+            this.swipeStartX = wx;
+            this.swipeStartY = wy;
             this.callbacks.onTogglePanels();
             mode = "swipe_down";
-          } else if (vy < -1.85 && !isPinching) {
+            this.callbacks.onGestureFeedback?.("TOGGLE HUD");
+          } else if (vy < -0.65 && dy <= -0.11 && !isPinching && landmarks.length === 1) {
             this.lastSwipeAt = now;
-            this.callbacks.onDismissOverlay();
-            mode = "fling";
+            this.swipeStartX = wx;
+            this.swipeStartY = wy;
+            this.callbacks.onSpaceClimb?.(0.35);
+            mode = "sky_ascend";
+            this.callbacks.onGestureFeedback?.("SKY FLIGHT -> SPACE");
           }
+          // Reset anchor when hand changes direction or slows
+          if (Math.abs(vx) < 0.15 && Math.abs(vy) < 0.15) {
+            this.swipeStartX = wx;
+            this.swipeStartY = wy;
+          }
+        } else if (this.lastWristX === null) {
+          this.swipeStartX = wx;
+          this.swipeStartY = wy;
         }
         this.lastWristX = wx;
         this.lastWristY = wy;
@@ -355,14 +478,20 @@ export class HolisticGestureTracker {
     if (landmarks.length === 0) {
       this.lastWristX = null;
       this.lastWristY = null;
+      this.callbacks.onGrabCharacter?.(null);
     }
 
-    // Hold timers: STOP palm
-    if (anyOpenPalm) {
+    // Hold timers: STOP palm only when hand is held STEADY for 1500ms (never fires during waving/swiping!)
+    const handStill =
+      this.lastWristX !== null &&
+      this.lastWristY !== null &&
+      Math.hypot(this.lastWristX - this.swipeStartX, this.lastWristY - this.swipeStartY) < 0.08;
+    if (anyOpenPalm && handStill) {
       mode = "stop_palm";
       if (this.palmHoldStart === 0) this.palmHoldStart = now;
-      if (!this.palmFired && now - this.palmHoldStart >= 450) {
+      if (!this.palmFired && now - this.palmHoldStart >= 1500) {
         this.palmFired = true;
+        this.callbacks.onGestureFeedback?.("STOP");
         this.callbacks.onEmergencyStop();
       }
     } else {
@@ -405,7 +534,15 @@ export class HolisticGestureTracker {
       const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       if (this.prevZoomDist !== null) {
         const factor = this.prevZoomDist / dist;
-        if (Math.abs(factor - 1) > 0.004) this.callbacks.onZoom(factor);
+        if (Math.abs(factor - 1) > 0.004) {
+          this.callbacks.onZoom(factor);
+          // Spreading two pinched hands wide zooms out & climbs toward the cosmos!
+          const spreadDelta = (dist - this.prevZoomDist) * 2.2;
+          if (Math.abs(spreadDelta) > 0.01) {
+            this.callbacks.onSpaceClimb?.(spreadDelta);
+            if (spreadDelta > 0.025) this.callbacks.onGestureFeedback?.("ZOOM SKY -> SPACE");
+          }
+        }
       }
       if (this.prevTwistAngle !== null) {
         let dAng = angle - this.prevTwistAngle;
@@ -467,24 +604,41 @@ export class HolisticGestureTracker {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const HAND_CONNS: Array<[number, number]> = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17],
+    ];
+    ctx.strokeStyle = "#38BDF8";
     ctx.fillStyle = "#FFC247";
-    ctx.strokeStyle = "#FF6B1A";
-    ctx.lineWidth = 1.5;
-
+    ctx.lineWidth = 1.6;
     for (const lm of landmarks) {
+      for (const [a, b] of HAND_CONNS) {
+        if (lm[a] && lm[b]) {
+          ctx.beginPath();
+          ctx.moveTo((1 - lm[a].x) * canvas.width, lm[a].y * canvas.height);
+          ctx.lineTo((1 - lm[b].x) * canvas.width, lm[b].y * canvas.height);
+          ctx.stroke();
+        }
+      }
       for (const p of lm) {
         const x = (1 - p.x) * canvas.width;
         const y = p.y * canvas.height;
         ctx.beginPath();
-        ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
       const thumb = lm[THUMB_TIP];
       const idx = lm[INDEX_TIP];
+      ctx.strokeStyle = "#FF6B1A";
       ctx.beginPath();
       ctx.moveTo((1 - thumb.x) * canvas.width, thumb.y * canvas.height);
       ctx.lineTo((1 - idx.x) * canvas.width, idx.y * canvas.height);
       ctx.stroke();
+      ctx.strokeStyle = "#38BDF8";
     }
   }
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import io
 import os
@@ -12,7 +13,15 @@ from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 import numpy as np
 import soundfile as sf
@@ -38,8 +47,14 @@ class TTSRequest(BaseModel):
 app = FastAPI(title="ORYON IndicF5 Worker", version="1.0.0")
 _MODEL: Any = None
 _LOAD_LOCK = threading.Lock()
+_SYNTH_LOCK = threading.Lock()
+_REF_CACHE: dict[str, tuple[str, str]] = {}
 _WARMED_UP: bool = False
 _DEVICE: str = "cuda" if torch.cuda.is_available() else "cpu"
+if _DEVICE == "cuda":
+    torch.backends.cuda.matmul.allow_tf32 = True
+    torch.backends.cudnn.allow_tf32 = True
+    torch.backends.cudnn.benchmark = True
 _CACHE_DIR = ROOT_DIR / "data" / "tts_cache" / "indicf5"
 _CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -89,9 +104,9 @@ def _load_model() -> Any:
         from transformers import AutoModel
 
         t0 = time.perf_counter()
+        # Must pass repo_id (not filesystem local_dir) because IndicF5 __init__ calls hf_hub_download(config.name_or_path)
         try:
-            local_dir = snapshot_download("ai4bharat/IndicF5", local_files_only=True)
-            model = AutoModel.from_pretrained(local_dir, trust_remote_code=True, local_files_only=True)
+            model = AutoModel.from_pretrained("ai4bharat/IndicF5", trust_remote_code=True, local_files_only=True)
         except Exception:
             model = AutoModel.from_pretrained("ai4bharat/IndicF5", trust_remote_code=True)
         if _DEVICE == "cuda":
@@ -101,6 +116,9 @@ def _load_model() -> Any:
                 model.vocoder = model.vocoder.float()
         model.eval()
         _MODEL = model
+        gc.collect()
+        if _DEVICE == "cuda":
+            torch.cuda.empty_cache()
         print(f"[IndicF5] loaded on {_DEVICE} in {time.perf_counter() - t0:.2f}s", flush=True)
         return _MODEL
 
@@ -113,16 +131,87 @@ def _default_ref() -> tuple[str, str]:
     return str(ref_wav), ref_txt
 
 
+def _get_preprocessed_ref(ref_audio: str, ref_text: str) -> tuple[str, str]:
+    mtime = int(Path(ref_audio).stat().st_mtime)
+    key = f"{ref_audio}|{mtime}|{ref_text}"
+    if key not in _REF_CACHE:
+        from f5_tts.infer.utils_infer import preprocess_ref_audio_text
+
+        proc_audio, proc_text = preprocess_ref_audio_text(ref_audio, ref_text, device=_DEVICE)
+        _REF_CACHE[key] = (proc_audio, proc_text)
+    return _REF_CACHE[key]
+
+
+def _synth_fast(model: Any, text: str, ref_audio: str, ref_text: str, cfg_strength: float = 2.0, nfe_step: int = 10) -> np.ndarray:
+    from f5_tts.infer.utils_infer import infer_process
+
+    proc_audio, proc_text = _get_preprocessed_ref(ref_audio, ref_text)
+    use_bf16 = bool(load_config().get("tts", {}).get("indicf5_bf16", True)) and _DEVICE == "cuda" and torch.cuda.is_bf16_supported()
+    with _SYNTH_LOCK, torch.inference_mode():
+        if use_bf16:
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                audio, _, _ = infer_process(
+                    proc_audio,
+                    proc_text,
+                    text,
+                    model.ema_model,
+                    model.vocoder,
+                    mel_spec_type="vocos",
+                    nfe_step=nfe_step,
+                    cfg_strength=cfg_strength,
+                    sway_sampling_coef=-1.0,
+                    speed=float(getattr(model.config, "speed", 1.0)),
+                    device=model.device,
+                )
+        else:
+            audio, _, _ = infer_process(
+                proc_audio,
+                proc_text,
+                text,
+                model.ema_model,
+                model.vocoder,
+                mel_spec_type="vocos",
+                nfe_step=nfe_step,
+                cfg_strength=cfg_strength,
+                sway_sampling_coef=-1.0,
+                speed=float(getattr(model.config, "speed", 1.0)),
+                device=model.device,
+            )
+    arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+    if arr.size > 0:
+        peak = float(np.max(np.abs(arr)))
+        if peak > 1e-5:
+            rms = float(np.sqrt(np.mean(arr**2)))
+            target_rms = 0.1
+            gain = min(target_rms / max(rms, 1e-5), 0.92 / peak)
+            arr = arr * gain
+    return arr
+
+
 def _background_warmup() -> None:
     global _WARMED_UP
     try:
         m = _load_model()
         ref_wav, ref_txt = _default_ref()
+        nfe_step = int(load_config().get("tts", {}).get("indicf5_nfe_step", 10))
         if Path(ref_wav).exists() and ref_txt:
-            with torch.inference_mode():
-                m("നമസ്കാരം", ref_audio_path=ref_wav, ref_text=ref_txt)
+            mtime = int(Path(ref_wav).stat().st_mtime)
+            ref_name = Path(ref_wav).name
+            _get_preprocessed_ref(ref_wav, ref_txt)
+            # Warm ONLY 1 short phrase so startup completes in ~20s instead of regenerating 8 phrases
+            phrase = "നമസ്കാരം"
+            cache_key = hashlib.sha256(f"indic_v3_bf16|{nfe_step}|{phrase}|{ref_name}|{mtime}|{ref_txt}".encode("utf-8")).hexdigest()[:24]
+            cached_wav = _CACHE_DIR / f"{cache_key}.wav"
+            arr = _synth_fast(m, phrase, ref_wav, ref_txt, nfe_step=nfe_step)
+            if not cached_wav.exists():
+                buf = io.BytesIO()
+                sf.write(buf, arr, samplerate=24000, format="WAV")
+                cached_wav.write_bytes(buf.getvalue())
+        gc.collect()
+        if _DEVICE == "cuda":
+            torch.cuda.empty_cache()
         _WARMED_UP = True
-        print("[IndicF5] warmup complete", flush=True)
+        print(f"[IndicF5] warmup complete (cuda bf16, nfe_step={nfe_step}, phrases cached)", flush=True)
     except Exception as exc:
         print(f"[IndicF5] startup defer/warn: {exc}", flush=True)
 
@@ -160,21 +249,17 @@ def synthesize(req: TTSRequest) -> Response:
         raise HTTPException(status_code=400, detail="Reference transcript missing.")
 
     mtime = int(Path(ref_audio).stat().st_mtime)
-    cache_key = hashlib.sha256(f"{text}|{ref_audio}|{mtime}|{ref_text}".encode("utf-8")).hexdigest()[:24]
+    ref_name = Path(ref_audio).name
+    nfe_step = int(load_config().get("tts", {}).get("indicf5_nfe_step", 10))
+    cache_key = hashlib.sha256(f"indic_v3_bf16|{nfe_step}|{text}|{ref_name}|{mtime}|{ref_text}".encode("utf-8")).hexdigest()[:24]
     cached_wav = _CACHE_DIR / f"{cache_key}.wav"
     if cached_wav.exists():
+        print(f"[IndicF5] CACHE HIT: {ascii(text[:40])}", flush=True)
         return Response(content=cached_wav.read_bytes(), media_type="audio/wav", headers={"X-Cache": "HIT", "X-Synth-Ms": "1.0"})
 
     model = _load_model()
     t0 = time.perf_counter()
-    with torch.inference_mode():
-        audio = model(text, ref_audio_path=ref_audio, ref_text=ref_text)
-
-    arr = np.asarray(audio)
-    if arr.dtype == np.int16:
-        arr = arr.astype(np.float32) / 32768.0
-    else:
-        arr = arr.astype(np.float32)
+    arr = _synth_fast(model, text, ref_audio, ref_text, cfg_strength=req.cfg_strength, nfe_step=nfe_step)
 
     buf = io.BytesIO()
     sf.write(buf, arr, samplerate=24000, format="WAV")
@@ -183,6 +268,7 @@ def synthesize(req: TTSRequest) -> Response:
     synth_ms = (time.perf_counter() - t0) * 1000.0
     dur_s = len(arr) / 24000.0
     rtf = (synth_ms / 1000.0) / max(dur_s, 1e-3)
+    print(f"[IndicF5] synth MISS {synth_ms:.0f}ms ({dur_s:.2f}s audio, RTF={rtf:.2f}): {ascii(text[:40])}", flush=True)
     return Response(
         content=wav_bytes,
         media_type="audio/wav",

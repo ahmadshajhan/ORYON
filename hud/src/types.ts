@@ -1,5 +1,5 @@
 export type AssistantState = "SLEEP" | "LISTENING" | "THINKING" | "SPEAKING" | "FOLLOW_UP";
-export type HudScene = "core" | "earth" | "solar" | "model" | "math" | "neural" | "mail" | "telemetry" | "harness" | "alerts";
+export type HudScene = "world" | "core" | "earth" | "solar" | "model" | "math" | "neural" | "mail" | "telemetry" | "harness" | "alerts";
 export type RenderQuality = "HIGH" | "BALANCED" | "ECO";
 
 export interface TelemetrySnapshot {
@@ -25,6 +25,11 @@ export interface TelemetrySnapshot {
     vram_percent?: number;
     gpu_util_percent?: number;
     temp_c?: number;
+  };
+  network?: {
+    online: boolean;
+    ping_ms?: number | null;
+    speed_mbps?: number | null;
   };
 }
 

@@ -29,6 +29,12 @@ export function MailFlowPanel({
   const [targetLevel, setTargetLevel] = useState("L3");
   const [statusMsg, setStatusMsg] = useState("");
   const [triageInfo, setTriageInfo] = useState<{ loss?: number; trained_samples?: number } | null>(null);
+  const [setupGuide, setSetupGuide] = useState<{
+    has_client_secret: boolean;
+    client_secret_path: string;
+    has_token: boolean;
+    steps: string[];
+  } | null>(null);
 
   const stageCounts: Record<string, number> = {};
   for (const ev of mailState?.events ?? []) {
@@ -87,6 +93,17 @@ export function MailFlowPanel({
         <button
           className="hud-btn"
           onClick={() => {
+            fetch("/api/mail/setup-guide")
+              .then((r) => r.json())
+              .then((d) => setSetupGuide((prev) => (prev ? null : d)))
+              .catch(() => {});
+          }}
+        >
+          {setupGuide ? "HIDE SETUP" : "CONNECT MAIL"}
+        </button>
+        <button
+          className="hud-btn"
+          onClick={() => {
             fetch("/api/mail/poll", { method: "POST" })
               .then(() => onRefreshMail())
               .catch(() => {});
@@ -106,6 +123,32 @@ export function MailFlowPanel({
           {mailState?.paused ? "RESUME WATCHER" : "PAUSE WATCHER"}
         </button>
       </div>
+
+      {setupGuide && (
+        <div
+          className="font-mono-hud"
+          style={{
+            padding: 8,
+            borderRadius: 6,
+            border: `1px solid ${palette.primary}`,
+            background: palette.surface,
+            color: palette.text,
+            fontSize: 10.5,
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+          }}
+        >
+          <div style={{ fontWeight: 700, color: palette.primary }}>
+            MAIL OAUTH STATUS: {setupGuide.has_token ? "CONNECTED" : setupGuide.has_client_secret ? "SECRET FOUND // RUN AUTH" : "SETUP NEEDED"}
+          </div>
+          {setupGuide.steps.map((st, idx) => (
+            <div key={idx} style={{ opacity: 0.9, wordBreak: "break-word" }}>
+              {st}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Stage Counters */}
       <div>

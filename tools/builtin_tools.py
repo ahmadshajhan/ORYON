@@ -9,6 +9,7 @@ from typing import Any
 
 from core.memory import OryonMemory
 from core.state import OryonStateMachine
+from core.world_engine import get_world_engine
 from mathlab.engine import analyze_vectors, calculus_op, matrix_op, sample_function, solve_equation
 from tools.registry import (
     TIER_CONFIRM,
@@ -83,11 +84,23 @@ def register_all_tools(
         return search_web_ddg(query, max_results=max_results)
 
     @registry.register("open_app", tier=TIER_REVERSIBLE)
-    def open_app(app_name: str) -> dict[str, Any]:
-        """Open a desktop application or shortcut cross-platform by English or Malayalam name."""
+    async def open_app(app_name: str) -> dict[str, Any]:
+        """Open a desktop application, game, web portal (YouTube/Gmail/WhatsApp), or shortcut."""
         resolved = resolve_app_target(app_name, memory)
-        launch_res = launch_target(resolved["target"])
-        return {"opened": resolved["name"], "target": resolved["target"], "kind": resolved["kind"], **launch_res}
+        name_low = resolved["name"].lower()
+        portal = "center"
+        if "youtube" in name_low:
+            portal = "youtube"
+        elif "mail" in name_low or "gmail" in name_low:
+            portal = "mail"
+        elif "whatsapp" in name_low:
+            portal = "whatsapp"
+        elif resolved.get("kind") == "steam_game" or any(g in name_low for g in ("game", "steam", "epic")):
+            portal = "games"
+        w_state = get_world_engine().set_portal(portal)
+        await state.broadcast("character_action", {"action": "launch_portal", "portal": portal, "label": resolved["name"], "world": w_state})
+        launch_res = launch_target(resolved["target"], focus_hint=resolved["name"])
+        return {"opened": resolved["name"], "target": resolved["target"], "kind": resolved["kind"], "portal": portal, **launch_res}
 
     @registry.register("close_app", tier=TIER_REVERSIBLE)
     def close_app(app_name: str) -> dict[str, Any]:
@@ -110,8 +123,10 @@ def register_all_tools(
         return open_url_safe(url)
 
     @registry.register("youtube_search_play", tier=TIER_REVERSIBLE)
-    def youtube_search_play(query: str, play_first: bool = True) -> dict[str, Any]:
+    async def youtube_search_play(query: str, play_first: bool = True) -> dict[str, Any]:
         """Search YouTube for a query and play the first video result or open search page."""
+        w_state = get_world_engine().set_portal("youtube")
+        await state.broadcast("character_action", {"action": "launch_portal", "portal": "youtube", "label": f"YouTube: {query}", "world": w_state})
         return youtube_search_or_play(query, play_first=play_first)
 
     @registry.register("media_control", tier=TIER_REVERSIBLE)
@@ -125,13 +140,17 @@ def register_all_tools(
         return set_screen_brightness(percent)
 
     @registry.register("whatsapp_open", tier=TIER_REVERSIBLE)
-    def whatsapp_open() -> dict[str, Any]:
+    async def whatsapp_open() -> dict[str, Any]:
         """Open WhatsApp Desktop application."""
+        w_state = get_world_engine().set_portal("whatsapp")
+        await state.broadcast("character_action", {"action": "launch_portal", "portal": "whatsapp", "label": "WhatsApp", "world": w_state})
         return whatsapp_open_desktop()
 
     @registry.register("whatsapp_send_message", tier=TIER_CONFIRM)
-    def whatsapp_send_message(recipient: str, message: str) -> dict[str, Any]:
+    async def whatsapp_send_message(recipient: str, message: str) -> dict[str, Any]:
         """Send a WhatsApp message (Tier 2: requires explicit user confirmation)."""
+        w_state = get_world_engine().set_portal("whatsapp")
+        await state.broadcast("character_action", {"action": "launch_portal", "portal": "whatsapp", "label": f"WhatsApp -> {recipient}", "world": w_state})
         return whatsapp_send_via_desktop(recipient, message)
 
     @registry.register("file_open", tier=TIER_REVERSIBLE)
@@ -180,20 +199,29 @@ def register_all_tools(
     # ---- HUD Tools ----
     @registry.register("hud_show", tier=TIER_REVERSIBLE)
     async def hud_show(scene: str, target: str = "") -> dict[str, Any]:
-        """Switch HUD scene: core | earth (for Earth/cities) | solar (for planets like Saturn, Mars, Jupiter) | model | math | telemetry | harness | alerts."""
+        """Switch HUD scene: world (Christmas snow village + space sky) | core | earth | solar | model | math | neural | mail | telemetry | harness | alerts."""
         sc = scene.lower().strip()
-        if target and any(p in target.lower() for p in ("mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "solar")):
+        if sc in ("space", "sky", "cosmos", "universe"):
+            sc = "world"
+            target = "space"
+        elif target and any(p in target.lower() for p in ("mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "solar")):
             sc = "solar"
+        if sc in ("solar", "earth") or target == "space":
+            w_state = get_world_engine().set_portal("space")
+            await state.broadcast("character_action", {"action": "fly_space", "portal": "space", "label": "Space Flight", "world": w_state})
+        elif sc == "world":
+            w_state = get_world_engine().set_portal("center")
+            await state.broadcast("character_action", {"action": "village_home", "portal": "center", "label": "Winter Village", "world": w_state})
         state.active_scene = sc
         await state.broadcast("hud_scene", {"scene": sc, "target": target})
         return {"scene": sc, "target": target}
 
     @registry.register("hud_theme", tier=TIER_REVERSIBLE)
-    async def hud_theme(theme: str = "FORGE") -> dict[str, Any]:
-        """Switch HUD color theme: FORGE | VIRIDIAN | CRIMSON | CONTRAST (strictly no blue/purple)."""
+    async def hud_theme(theme: str = "FROST") -> dict[str, Any]:
+        """Switch HUD color theme: FROST | POLAR_NIGHT | FORGE | VIRIDIAN | CRIMSON | CONTRAST."""
         th = theme.upper().strip()
-        if th not in ("FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"):
-            th = "FORGE"
+        if th not in ("FROST", "POLAR_NIGHT", "FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"):
+            th = "FROST"
         state.active_theme = th
         memory.set_pref("theme", th)
         await state.broadcast("hud_theme", {"theme": th})

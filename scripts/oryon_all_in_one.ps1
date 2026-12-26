@@ -34,6 +34,10 @@ function Stop-Spawned {
 }
 
 try {
+    $DllPath = Join-Path $Root "native\oryon_world.dll"
+    if (-not (Test-Path $DllPath)) {
+        & (Join-Path $PSScriptRoot "build_cpp.ps1") -Quiet
+    }
     if (-not $SkipUnitTests) {
         Write-Host "`n=== [1/5] HUD Build, TypeScript Neural Tests & Pytest Suite ===" -ForegroundColor Yellow
         Push-Location (Join-Path $Root "hud")

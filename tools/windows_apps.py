@@ -20,7 +20,10 @@ _APP_CACHE: list[dict[str, str]] | None = None
 
 BUILTIN_LAUNCHERS_WIN: dict[str, str] = {
     "youtube": "https://www.youtube.com",
+    "gmail": "https://mail.google.com",
+    "mail": "https://mail.google.com",
     "whatsapp": "whatsapp:",
+    "steam": "steam:",
     "chrome": "chrome.exe",
     "msedge": "msedge.exe",
     "edge": "msedge.exe",
@@ -35,6 +38,8 @@ BUILTIN_LAUNCHERS_WIN: dict[str, str] = {
 
 BUILTIN_LAUNCHERS_LINUX: dict[str, str] = {
     "youtube": "https://www.youtube.com",
+    "gmail": "https://mail.google.com",
+    "mail": "https://mail.google.com",
     "whatsapp": "https://web.whatsapp.com",
     "chrome": "google-chrome",
     "chromium": "chromium",
@@ -133,15 +138,40 @@ def _discover_win_apps() -> list[dict[str, str]]:
     start_dirs = [
         Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
         Path(os.environ.get("PROGRAMDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
+        Path.home() / "Desktop",
+        Path(os.environ.get("PUBLIC", "C:\\Users\\Public")) / "Desktop",
     ]
     for root in start_dirs:
         if not root.exists():
             continue
-        for lnk in root.rglob("*.lnk"):
+        for lnk in list(root.rglob("*.lnk")) + list(root.rglob("*.url")):
             name = lnk.stem.strip()
             if name and name.lower() not in seen:
                 seen.add(name.lower())
-                apps.append({"name": name, "target": str(lnk), "kind": "lnk"})
+                apps.append({"name": name, "target": str(lnk), "kind": lnk.suffix.lstrip(".")})
+
+    # Discover installed Steam games cleanly
+    steam_dirs = [
+        Path(os.environ.get("PROGRAMFILES(X86)", "C:\\Program Files (x86)")) / "Steam" / "steamapps",
+        Path("D:\\SteamLibrary\\steamapps"),
+    ]
+    for sdir in steam_dirs:
+        if not sdir.exists():
+            continue
+        for acf in sdir.glob("appmanifest_*.acf"):
+            try:
+                txt = acf.read_text(encoding="utf-8", errors="ignore")
+                import re
+
+                m_id = re.search(r'"appid"\s+"(\d+)"', txt)
+                m_nm = re.search(r'"name"\s+"([^"]+)"', txt)
+                if m_id and m_nm:
+                    gname = m_nm.group(1).strip()
+                    if gname and gname.lower() not in seen:
+                        seen.add(gname.lower())
+                        apps.append({"name": gname, "target": f"steam://rungameid/{m_id.group(1)}", "kind": "steam_game"})
+            except Exception:
+                pass
     return apps
 
 
@@ -199,16 +229,92 @@ def resolve_app_target(query: str, memory: OryonMemory) -> dict[str, Any]:
     return {"name": query, "target": query, "kind": "raw"}
 
 
-def launch_target(target: str) -> dict[str, Any]:
-    """Launch a resolved app, desktop entry, binary, or URI cross-platform and report truthful status."""
+def _bring_win32_foreground(title_hint: str) -> bool:
+    """Best-effort Win32 SetForegroundWindow bypassing HUD so launched apps appear visibly on top."""
+    if not is_windows() or not title_hint:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        matched_hwnd = None
+        hint = title_hint.lower().strip()
+
+        EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+        def _cb(hwnd: int, _lp: int) -> bool:
+            nonlocal matched_hwnd
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            title = buf.value
+            if _is_oryon_hud_title(title):
+                return True
+            if hint in title.lower():
+                matched_hwnd = hwnd
+                return False
+            return True
+
+        user32.EnumWindows(EnumWindowsProc(_cb), 0)
+        if matched_hwnd:
+            fg = user32.GetForegroundWindow()
+            cur_tid = kernel32.GetCurrentThreadId()
+            fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+            if fg_tid and fg_tid != cur_tid:
+                user32.AttachThreadInput(fg_tid, cur_tid, True)
+            user32.ShowWindow(matched_hwnd, 9)  # SW_RESTORE
+            user32.BringWindowToTop(matched_hwnd)
+            user32.SetForegroundWindow(matched_hwnd)
+            if fg_tid and fg_tid != cur_tid:
+                user32.AttachThreadInput(fg_tid, cur_tid, False)
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def launch_target(target: str, focus_hint: str = "") -> dict[str, Any]:
+    """Launch a resolved app, desktop entry, binary, or URI cross-platform and bring window forward."""
     if is_windows():
+        import threading
+        import time
+
         res = open_uri_or_path(target)
         if res.get("status") != "done":
             try:
                 subprocess.Popen(["cmd", "/c", "start", "", target], shell=False)
-                return {"status": "unverified", "target": target, "backend": "cmd_start"}
+                res = {"status": "unverified", "target": target, "backend": "cmd_start"}
             except Exception as exc:
                 return {"status": "failed", "target": target, "error": str(exc)}
+
+        hint = focus_hint
+        if not hint:
+            tl = target.lower()
+            if "youtube" in tl:
+                hint = "youtube"
+            elif "mail.google" in tl:
+                hint = "gmail"
+            elif "whatsapp" in tl:
+                hint = "whatsapp"
+            elif target.endswith((".lnk", ".url")):
+                hint = Path(target).stem
+
+        if hint:
+            def _delayed_focus() -> None:
+                for delay in (0.45, 0.9, 1.6):
+                    time.sleep(delay)
+                    if _bring_win32_foreground(hint):
+                        return
+                    if hint in ("youtube", "gmail") and (_bring_win32_foreground("chrome") or _bring_win32_foreground("edge")):
+                        return
+
+            threading.Thread(target=_delayed_focus, daemon=True).start()
         return res
 
     # Linux path

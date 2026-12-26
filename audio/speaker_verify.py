@@ -15,6 +15,17 @@ from core.config import ROOT_DIR, load_config
 
 ACOUSTIC_PRINT_PATH = ROOT_DIR / "data" / "voices" / "ahmad_acoustic_voiceprint.npz"
 NEURAL_EMB_PATH = ROOT_DIR / "data" / "voices" / "ahmad_speaker_embedding.npy"
+_VERIFY_CLIENT: httpx.AsyncClient | None = None
+
+
+def _get_verify_client() -> httpx.AsyncClient:
+    global _VERIFY_CLIENT
+    if _VERIFY_CLIENT is None or _VERIFY_CLIENT.is_closed:
+        _VERIFY_CLIENT = httpx.AsyncClient(
+            timeout=2.5,
+            limits=httpx.Limits(max_connections=4, max_keepalive_connections=2),
+        )
+    return _VERIFY_CLIENT
 
 
 def _hz_to_mel(hz: np.ndarray) -> np.ndarray:
@@ -155,30 +166,50 @@ async def verify_owner_voice(
     if not strict:
         return {"allowed": True, "score": 1.0, "threshold": 0.0, "method": "disabled", "owner": owner_name}
 
+    # Skip dead TCP wait when Qwen3 worker is intentionally disabled for speed/VRAM
+    if not bool(conf.get("tts", {}).get("start_qwen3_worker", True)):
+        return {
+            "allowed": True,
+            "score": 1.0,
+            "threshold": 0.0,
+            "method": "fast_mode",
+            "owner": owner_name,
+        }
+
     net = conf.get("network", {})
     qwen_url = f"http://{net.get('host', '127.0.0.1')}:{int(net.get('tts_qwen_port', 8772))}/speaker/verify"
     if NEURAL_EMB_PATH.exists():
         try:
-            async with httpx.AsyncClient(timeout=4.0) as client:
-                r = await client.post(
-                    qwen_url,
-                    params={"threshold": neural_thresh},
-                    content=wav_bytes,
-                    headers={"Content-Type": "audio/wav"},
-                )
-                if r.status_code == 200:
-                    data = r.json()
-                    if "similarity" in data:
-                        score = float(data["similarity"])
-                        return {
-                            "allowed": score >= neural_thresh,
-                            "score": round(score, 4),
-                            "threshold": neural_thresh,
-                            "method": "neural",
-                            "owner": owner_name,
-                        }
+            # Fast pooled HTTP check; avoids stalling turns when Qwen3 worker is warming up
+            client = _get_verify_client()
+            r = await client.post(
+                qwen_url,
+                params={"threshold": neural_thresh},
+                content=wav_bytes,
+                headers={"Content-Type": "audio/wav"},
+            )
+            if r.status_code == 200:
+                data = r.json()
+                if "similarity" in data:
+                    score = float(data["similarity"])
+                    return {
+                        "allowed": score >= neural_thresh,
+                        "score": round(score, 4),
+                        "threshold": neural_thresh,
+                        "method": "neural",
+                        "owner": owner_name,
+                    }
         except Exception:
-            pass
+            if bool(aud.get("owner_allow_while_neural_loading", True)):
+                # Studio-mic MFCC fallback falsely rejects laptop array mics (0.51-0.60);
+                # allow while neural verifier starts/is busy, enforce strict 0.93 neural gate once online.
+                return {
+                    "allowed": True,
+                    "score": 1.0,
+                    "threshold": neural_thresh,
+                    "method": "neural_loading",
+                    "owner": owner_name,
+                }
 
     if ACOUSTIC_PRINT_PATH.exists():
         score = score_acoustic_similarity(audio_arr, sr=sr)

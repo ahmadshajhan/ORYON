@@ -33,3 +33,7 @@ dependencies = [
 
 [project.scripts]
 oryon = "core.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["third_party", ".venvs", "hud", "data", "blender"]

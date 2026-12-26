@@ -51,7 +51,7 @@ class GmailHistoryWatcher:
                 th = await self.pipeline.mcp.call_tool("mail_get_thread", {"thread_id": m.get("thread_id", "")})
                 thread_msgs = th.get("messages", [])
                 owner = self.memory.get_mail_kv("owner_email", "") or ""
-                await self.pipeline.process_incoming_message(
+                res = await self.pipeline.process_incoming_message(
                     {
                         "id": mid,
                         "thread_id": m.get("thread_id", ""),
@@ -64,6 +64,26 @@ class GmailHistoryWatcher:
                     thread_msgs=thread_msgs,
                     owner_email=owner,
                 )
+                # Proactively speak urgent / important mail alerts when running live
+                cat = str(res.get("category", ""))
+                lvl = str(res.get("level", ""))
+                if lvl in ("L2", "L3") or cat in ("urgent", "work", "personal", "meeting_ack"):
+                    sender_clean = str(m.get("from_raw", "someone")).split("<")[0].strip() or "a sender"
+                    subj_clean = str(m.get("subject", "No subject"))
+                    await self.state.broadcast(
+                        "character_action",
+                        {"action": "mail_alert", "portal": "mail", "label": f"Mail: {sender_clean}"},
+                    )
+                    if self.speak_fn is not None:
+                        try:
+                            msg = (
+                                f"അഹ്മദ്, {sender_clean} എന്നയാളിൽ നിന്ന് പ്രധാനപ്പെട്ട മെയിൽ വന്നിട്ടുണ്ട്. വിഷയം: {subj_clean}."
+                                if self.state.language_override == "ml"
+                                else f"Ahmad, important email from {sender_clean}: {subj_clean}."
+                            )
+                            await self.speak_fn(msg)
+                        except Exception:
+                            pass
                 last_seen.add(mid)
                 processed += 1
             self.memory.set_mail_kv("processed_ids", ",".join(x for x in list(last_seen)[-200:] if x))

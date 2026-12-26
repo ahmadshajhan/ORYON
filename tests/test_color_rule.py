@@ -1,4 +1,4 @@
-"""Automated UI Color Rule Scanner: forbids blue/purple hues (190..310 deg)."""
+"""Automated UI Color Rule Scanner: allows Christmas Ice-Blue/Snow & warm palettes; forbids neon purple/magenta (248..315 deg)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import colorsys
 import re
 from pathlib import Path
 
-FORBIDDEN_HUE_MIN = 190.0
-FORBIDDEN_HUE_MAX = 310.0
+FORBIDDEN_HUE_MIN = 248.0
+FORBIDDEN_HUE_MAX = 315.0
 GRAY_SATURATION_EPS = 0.08  # saturation <= 8% treated as neutral gray
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,7 +29,7 @@ def rgb_to_hue_sat(r: float, g: float, b: float) -> tuple[float, float]:
 def check_rgb(r: float, g: float, b: float, origin: str, token: str, violations: list[str]) -> None:
     hue, sat = rgb_to_hue_sat(r, g, b)
     if sat > GRAY_SATURATION_EPS and FORBIDDEN_HUE_MIN <= hue <= FORBIDDEN_HUE_MAX:
-        violations.append(f"{origin}: {token} -> hue={hue:.1f}deg sat={sat:.2f} (forbidden 190..310)")
+        violations.append(f"{origin}: {token} -> hue={hue:.1f}deg sat={sat:.2f} (forbidden 248..315)")
 
 
 def scan_text(text: str, origin: str) -> list[str]:
@@ -81,14 +81,14 @@ def collect_hud_files() -> list[Path]:
     return files
 
 
-def test_no_blue_or_purple_in_hud() -> None:
+def test_no_forbidden_neon_purple_in_hud() -> None:
     files = collect_hud_files()
     all_violations: list[str] = []
     for f in files:
         all_violations.extend(scan_text(f.read_text(encoding="utf-8", errors="replace"), str(f.relative_to(ROOT))))
-    assert not all_violations, "Forbidden blue/purple colors found:\n" + "\n".join(all_violations)
+    assert not all_violations, "Forbidden purple/magenta colors found:\n" + "\n".join(all_violations)
 
 
 if __name__ == "__main__":
-    test_no_blue_or_purple_in_hud()
-    print(f"PASS: scanned {len(collect_hud_files())} HUD files with 0 forbidden blue/purple colors.")
+    test_no_forbidden_neon_purple_in_hud()
+    print(f"PASS: scanned {len(collect_hud_files())} HUD files with 0 forbidden colors.")

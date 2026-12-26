@@ -54,16 +54,29 @@ def run_tray() -> None:
         run_hotkey_loop()
         return
 
-    img = Image.new("RGBA", (64, 64), (10, 8, 6, 255))
+    img = Image.new("RGBA", (64, 64), (8, 12, 22, 255))
     d = ImageDraw.Draw(img)
-    d.ellipse((6, 6, 58, 58), outline=(255, 107, 26, 255), width=4)
-    d.ellipse((18, 18, 46, 46), outline=(255, 194, 71, 255), width=3)
-    d.ellipse((28, 28, 36, 36), fill=(255, 107, 26, 255))
+    d.ellipse((6, 6, 58, 58), outline=(56, 189, 248, 255), width=4)
+    d.ellipse((18, 18, 46, 46), outline=(224, 242, 254, 220), width=3)
+    d.ellipse((27, 27, 37, 37), fill=(14, 165, 233, 255))
 
     threading.Thread(target=run_hotkey_loop, daemon=True).start()
 
     def open_hud(_icon, _item) -> None:
-        open_uri_or_path("http://127.0.0.1:5173")
+        hud_url = "http://127.0.0.1:8765" if (ROOT_DIR / "hud" / "dist" / "index.html").is_file() else "http://127.0.0.1:5173"
+        if is_windows():
+            import shutil
+            import subprocess
+            edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+            exe = edge if Path(edge).exists() else (shutil.which("msedge") or shutil.which("chrome"))
+            if exe:
+                subprocess.Popen(
+                    [exe, f"--app={hud_url}", "--window-size=1440,860", "--window-position=40,20", "--autoplay-policy=no-user-gesture-required"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return
+        open_uri_or_path(hud_url)
 
     def toggle_autostart_on(_icon, _item) -> None:
         set_autostart(True)
@@ -71,7 +84,8 @@ def run_tray() -> None:
     def kill_all(_icon, _item) -> None:
         _post("/api/kill_switch")
 
-    def quit_tray(icon, _item) -> None:
+    def quit_all(icon, _item) -> None:
+        _post("/api/shutdown")
         icon.stop()
 
     autostart_label = "Enable Windows Auto-Start" if is_windows() else "Enable systemd User Auto-Start"
@@ -79,7 +93,7 @@ def run_tray() -> None:
         pystray.MenuItem("Open HUD", open_hud, default=True),
         pystray.MenuItem("Emergency Stop (Ctrl+Shift+X)", kill_all),
         pystray.MenuItem(autostart_label, toggle_autostart_on),
-        pystray.MenuItem("Quit Tray", quit_tray),
+        pystray.MenuItem("Quit ORYON (Stop All)", quit_all),
     )
     pystray.Icon("ORYON", img, "ORYON Assistant", menu).run()
 

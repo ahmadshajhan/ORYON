@@ -56,8 +56,8 @@ class OryonStateMachine:
         self.state: AssistantState = AssistantState.SLEEP
         self.last_timings: TurnTimings = TurnTimings()
         self.audio_level: float = 0.0
-        self.active_scene: str = "core"
-        self.active_theme: str = "FORGE"
+        self.active_scene: str = "world"
+        self.active_theme: str = "POLAR_NIGHT"
         self.language_override: str = "auto"
         self.privacy_screen: bool = False
         self.cancel_generation: int = 0

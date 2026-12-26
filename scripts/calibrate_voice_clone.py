@@ -59,17 +59,22 @@ def main() -> int:
     parser.add_argument("--train-count", type=int, default=45, help="Segments used for centroid (rest held out)")
     args = parser.parse_args()
 
+    from huggingface_hub import snapshot_download
     from qwen_tts import Qwen3TTSModel
 
     cfg = load_config()
     model_id = cfg.get("tts", {}).get("qwen3_model", "Qwen/Qwen3-TTS-12Hz-0.6B-Base")
+    try:
+        load_target = snapshot_download(model_id, local_files_only=True)
+    except Exception:
+        load_target = model_id
     dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
     print(f"[Calibrate] Loading {model_id} on {device}...", flush=True)
-    model = Qwen3TTSModel.from_pretrained(model_id, device_map=device, dtype=dtype, attn_implementation="sdpa")
+    model = Qwen3TTSModel.from_pretrained(load_target, device_map=device, dtype=dtype, attn_implementation="sdpa")
 
-    all_segs = sorted(SEGMENTS_DIR.glob("ahmad_*.wav"))
+    all_segs = [p for p in sorted(SEGMENTS_DIR.glob("ahmad_*.wav")) if p.name != "ahmad_000.wav"]
     if len(all_segs) < 5:
         raise RuntimeError(f"Expected segmented WAVs in {SEGMENTS_DIR}, found {len(all_segs)}")
 
@@ -95,7 +100,8 @@ def main() -> int:
     probe_text = "Systems online, Ahmad. All local controls and alerts are active in your voice."
 
     t0 = time.perf_counter()
-    items_fused = model.create_voice_clone_prompt(ref_audio=str(en_wav), ref_text=en_txt, x_vector_only_mode=False)
+    use_xvec = bool(cfg.get("tts", {}).get("qwen3_x_vector_only", True))
+    items_fused = model.create_voice_clone_prompt(ref_audio=str(en_wav), ref_text="" if use_xvec else en_txt, x_vector_only_mode=use_xvec)
     clip_norm = float(torch.linalg.norm(items_fused[0].ref_spk_embedding.float()).item())
     m_t = torch.from_numpy((master * clip_norm).astype(np.float32)).to(items_fused[0].ref_spk_embedding.device, items_fused[0].ref_spk_embedding.dtype)
     fused = 0.45 * items_fused[0].ref_spk_embedding.float() + 0.55 * m_t.float()
@@ -105,9 +111,9 @@ def main() -> int:
         text=probe_text,
         language="English",
         voice_clone_prompt=items_fused,
-        max_new_tokens=768,
+        max_new_tokens=384,
         do_sample=True,
-        temperature=0.68,
+        temperature=0.65,
         top_p=0.88,
         repetition_penalty=1.08,
     )

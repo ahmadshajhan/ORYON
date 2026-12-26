@@ -191,7 +191,7 @@ export function CommandPalette({
         hint: "SCENE",
         run: () => onSelectScene(s),
       })),
-      ...(["FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"] as ThemeName[]).map((t) => ({
+      ...(["FROST", "POLAR_NIGHT", "FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"] as ThemeName[]).map((t) => ({
         id: `theme-${t}`,
         label: `Theme: ${t}`,
         hint: "PALETTE",
@@ -262,7 +262,7 @@ export function CommandPalette({
           }}
           placeholder="Search commands, scenes, themes, or type request to ORYON..."
           style={{
-            background: "rgba(10, 8, 6, 0.92)",
+            background: palette.surface,
             border: `1px solid ${palette.primary}`,
             color: palette.text,
             padding: "8px 10px",
@@ -541,7 +541,7 @@ export function LiveCaptionsBar({
       className="hud-panel"
       style={{
         position: "fixed",
-        bottom: 58,
+        bottom: 162,
         left: "50%",
         transform: "translateX(-50%)",
         maxWidth: "min(680px, 88vw)",

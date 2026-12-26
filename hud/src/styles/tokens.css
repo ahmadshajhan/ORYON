@@ -1,22 +1,25 @@
 :root {
-  --bg: #0a0806;
-  --surface: #16110c;
-  --glass-bg: rgba(18, 13, 9, 0.78);
-  --edge-light: rgba(255, 194, 71, 0.28);
-  --primary: #ff6b1a;
-  --secondary: #ffc247;
-  --accent: #35e08a;
-  --alert: #ff3b3b;
-  --text: #f4ede4;
-  --muted: #9a9086;
-  --glow: rgba(255, 107, 26, 0.35);
+  --bg: #02050b;
+  --surface: #070d18;
+  --glass-bg: rgba(4, 8, 16, 0.72);
+  --btn-bg: rgba(8, 16, 30, 0.85);
+  --edge-light: rgba(103, 232, 249, 0.24);
+  --primary: #38bdf8;
+  --secondary: #bae6fd;
+  --accent: #fbbf24;
+  --alert: #f87171;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --glow: rgba(56, 189, 248, 0.38);
+  --glass-shadow: rgba(2, 5, 11, 0.82);
+  --scroll-track: rgba(15, 23, 42, 0.55);
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --motion-fast: 150ms;
-  --motion-slow: 320ms;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --motion-fast: 160ms;
+  --motion-slow: 340ms;
 }

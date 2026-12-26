@@ -45,6 +45,8 @@ interface TopBarProps {
   devMode: boolean;
   onToggleDebug: () => void;
   onEmergencyStop: () => void;
+  handsDetected?: number;
+  audioLevel?: number;
 }
 
 export function TopBar({
@@ -58,8 +60,6 @@ export function TopBar({
   quality,
   gesturesOn,
   onToggleGestures,
-  airDrawOn,
-  onToggleAirDraw,
   privacyScreen,
   onTogglePrivacy,
   ownerLock,
@@ -69,11 +69,9 @@ export function TopBar({
   alertsCount,
   onToggleAlertsDrawer,
   onOpenPalette,
-  onOpenWizard,
-  debugOn,
-  devMode,
-  onToggleDebug,
   onEmergencyStop,
+  handsDetected = 0,
+  audioLevel = 0,
 }: TopBarProps) {
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => {
@@ -87,111 +85,107 @@ export function TopBar({
 
   return (
     <header
-      className="hud-panel hud-bracket"
+      className="hud-panel"
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "8px 16px",
+        padding: "7px 16px",
+        margin: "10px 14px 0",
+        borderRadius: 999,
         gap: "12px",
-        zIndex: 20,
+        zIndex: 25,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
         <div
           style={{
-            width: 12,
-            height: 12,
+            width: 10,
+            height: 10,
             borderRadius: "50%",
-            background: assistantState === "SPEAKING" ? palette.secondary : palette.primary,
-            boxShadow: `0 0 12px ${palette.primary}`,
+            background: assistantState === "SPEAKING" ? palette.accent : audioLevel > 0.05 ? "#34D399" : palette.primary,
+            boxShadow: `0 0 ${Math.round(10 + audioLevel * 14)}px ${palette.primary}`,
+            transform: `scale(${1 + Math.min(0.45, audioLevel * 0.6)})`,
+            transition: "transform 80ms ease",
           }}
         />
-        <div>
-          <div className="font-hud" style={{ fontSize: "15px", color: palette.secondary, fontWeight: 700 }}>
-            ORYON // {tg.phase}
-          </div>
-          <div style={{ fontSize: "11px", color: palette.muted }}>
-            {tg.greeting} • {tg.greetingMl} • STATE:{" "}
-            <span style={{ color: palette.accent, fontWeight: 600 }}>{assistantState}</span>
-          </div>
-        </div>
+        <span className="font-hud" style={{ fontSize: "13px", color: palette.secondary, fontWeight: 700, whiteSpace: "nowrap" }}>
+          ORYON
+        </span>
+        <span style={{ fontSize: "11px", color: palette.muted, whiteSpace: "nowrap" }}>
+          {tg.greeting} •{" "}
+          <strong style={{ color: assistantState === "SPEAKING" ? palette.accent : assistantState === "LISTENING" ? "#34D399" : palette.secondary }}>
+            {assistantState === "SLEEP" ? "LIVE" : assistantState}
+          </strong>
+        </span>
       </div>
 
-      <div className="font-mono-hud" style={{ display: "flex", alignItems: "center", gap: "16px", fontSize: "12px" }}>
+      <div className="font-mono-hud" style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "11px", whiteSpace: "nowrap" }}>
         <span>
-          TIME <strong style={{ color: palette.secondary }}>{clock.toLocaleTimeString()}</strong>
+          <strong style={{ color: palette.secondary }}>{clock.toLocaleTimeString()}</strong>
         </span>
         <span>
           BAT{" "}
           <strong style={{ color: batPct !== null && batPct !== undefined && batPct <= 20 ? palette.alert : palette.accent }}>
-            {batPct !== null && batPct !== undefined ? `${batPct}%${plugged ? " ⚡" : ""}` : "AC"}
+            {batPct !== null && batPct !== undefined ? `${batPct}%${plugged ? "⚡" : ""}` : "AC"}
+          </strong>
+        </span>
+        <span>
+          NET{" "}
+          <strong
+            style={{
+              color:
+                telemetry?.network?.online === false || (telemetry?.network?.speed_mbps ?? 10) < 1.5
+                  ? palette.alert
+                  : palette.accent,
+            }}
+          >
+            {telemetry?.network?.online === false
+              ? "OFF"
+              : telemetry?.network?.speed_mbps != null
+              ? `${telemetry.network.speed_mbps}M`
+              : "OK"}
           </strong>
         </span>
         <span>
           CPU <strong style={{ color: palette.text }}>{telemetry?.cpu_percent ?? 0}%</strong>
         </span>
-        <span>
-          VRAM{" "}
-          <strong style={{ color: palette.primary }}>
-            {telemetry?.gpu?.available ? `${telemetry.gpu.vram_used_mb}/${telemetry.gpu.vram_total_mb}MB` : "N/A"}
-          </strong>
-        </span>
-        <span>
-          GFX <strong style={{ color: palette.accent }}>{quality}</strong>
-        </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap" }}>
-        {(["FORGE", "VIRIDIAN", "CRIMSON", "CONTRAST"] as ThemeName[]).map((t) => (
+      <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+        {(["POLAR_NIGHT", "FROST", "FORGE"] as ThemeName[]).map((t) => (
           <button
             key={t}
             className="hud-btn hud-dwell-target"
             data-active={themeName === t}
             onClick={() => onThemeChange(t)}
           >
-            {t === "CONTRAST" ? "HC" : t}
+            {t === "FROST" ? "ICE" : t === "POLAR_NIGHT" ? "BLACK" : t}
           </button>
         ))}
-        {(["auto", "ml", "en"] as const).map((l) => (
-          <button
-            key={l}
-            className="hud-btn hud-dwell-target"
-            data-active={language === l}
-            onClick={() => onLanguageChange(l)}
-          >
-            {l === "ml" ? "മലയാളം" : l.toUpperCase()}
-          </button>
-        ))}
+        <button
+          className="hud-btn hud-dwell-target"
+          data-active={language === "ml"}
+          onClick={() => onLanguageChange(language === "ml" ? "auto" : "ml")}
+          title="Toggle Malayalam / Auto"
+        >
+          {language === "ml" ? "മലയാളം" : language.toUpperCase()}
+        </button>
         <button className="hud-btn hud-dwell-target" data-active={gesturesOn} onClick={onToggleGestures}>
-          {gesturesOn ? "HANDS ON" : "HANDS"}
-        </button>
-        <button className="hud-btn hud-dwell-target" data-active={airDrawOn} onClick={onToggleAirDraw}>
-          DRAW
-        </button>
-        <button className="hud-btn hud-dwell-target" data-active={privacyScreen} onClick={onTogglePrivacy}>
-          {privacyScreen ? "PRIVATE" : "PRIVACY"}
+          {gesturesOn ? `HANDS (${handsDetected})` : "HANDS OFF"}
         </button>
         <button className="hud-btn hud-dwell-target" data-active={ownerLock} onClick={onToggleOwnerLock}>
-          {ownerLock ? "AHMAD LOCK" : "ANY VOICE"}
+          {ownerLock ? "AHMAD LOCK" : "ANY"}
         </button>
-        <button className="hud-btn hud-dwell-target" data-active={focusMode} onClick={onToggleFocus}>
-          FOCUS
+        <button className="hud-btn hud-dwell-target" data-active={!focusMode} onClick={onToggleFocus}>
+          PANELS
         </button>
         <button className="hud-btn hud-dwell-target" onClick={onToggleAlertsDrawer}>
           ALERTS{alertsCount > 0 ? ` (${alertsCount})` : ""}
         </button>
         <button className="hud-btn hud-dwell-target" onClick={onOpenPalette}>
-          CMD (K)
+          CMD
         </button>
-        <button className="hud-btn hud-dwell-target" onClick={onOpenWizard}>
-          GUIDE
-        </button>
-        {devMode && (
-          <button className="hud-btn hud-dwell-target" data-active={debugOn} onClick={onToggleDebug}>
-            DEV
-          </button>
-        )}
         <button className="hud-btn hud-btn-danger hud-dwell-target" onClick={onEmergencyStop}>
           STOP
         </button>
@@ -227,7 +221,7 @@ export function LeftTranscriptPanel({
     <aside
       className="hud-panel hud-bracket hud-side-panel"
       style={{
-        width: "clamp(250px, 24vw, 325px)",
+        width: "clamp(210px, 19.5vw, 275px)",
         minWidth: 0,
         display: "flex",
         flexDirection: "column",
@@ -237,7 +231,7 @@ export function LeftTranscriptPanel({
         maxHeight: "100%",
       }}
     >
-      <div className="font-hud" style={{ fontSize: "12px", color: palette.secondary }}>
+      <div className="font-hud" style={{ fontSize: "12px", color: palette.primary }}>
         VOICE & DIALOG STREAM
       </div>
 
@@ -308,13 +302,14 @@ export function LeftTranscriptPanel({
           style={{
             flex: 1,
             minWidth: 0,
-            background: "rgba(10, 8, 6, 0.9)",
+            background: palette.surface,
             border: `1px solid ${palette.primary}`,
             color: palette.text,
             padding: "8px 10px",
             fontSize: "13px",
             outline: "none",
             fontFamily: "inherit",
+            borderRadius: 4,
           }}
         />
         <button className="hud-btn hud-dwell-target" onClick={onSend}>
@@ -378,7 +373,7 @@ export function RightVaultPanel({
     <aside
       className="hud-panel hud-bracket hud-side-panel"
       style={{
-        width: "clamp(250px, 24vw, 325px)",
+        width: "clamp(210px, 19.5vw, 275px)",
         minWidth: 0,
         display: "flex",
         flexDirection: "column",

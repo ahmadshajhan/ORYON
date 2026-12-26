@@ -18,9 +18,11 @@ network:
   litellm_url: http://127.0.0.1:4000/v1
 llm:
   provider: ollama
-  model: gemma4:e4b
-  fallback_model: gemma4:e2b
-  num_ctx: 4096
+  model: gemma4:e2b
+  fallback_model: gemma4:e4b
+  num_ctx: 3072
+  num_predict: 64
+  keep_alive: 10m
   temperature: 0.35
   thinking_default: false
   thinking_math: true
@@ -29,27 +31,39 @@ llm:
 audio:
   sample_rate: 16000
   channels: 1
-  vad_silence_ms: 700
-  vad_threshold: 0.5
+  vad_silence_ms: 850
+  vad_threshold: 0.35
+  max_utterance_sec: 8.5
   half_duplex: true
+  use_silero_vad: false
+  hands_free_vad_wake: true
+  always_listen_owner: true
   owner_only_voice: true
-  owner_neural_threshold: 0.955
-  owner_acoustic_threshold: 0.85
+  owner_neural_threshold: 0.9
+  owner_acoustic_threshold: 0.62
+  owner_allow_while_neural_loading: true
   push_to_talk_hotkey: ctrl+space
   kill_switch_hotkey: ctrl+shift+x
 stt:
   malayalam_primary: indic_conformer
   malayalam_conformer: ai4bharat/indic-conformer-600m-multilingual
-  malayalam_conformer_decoding: rnnt
+  malayalam_conformer_decoding: ctc
+  warmup_malayalam: true
   malayalam_whisper: sajilck/whisper-small-malayalam-v2
   english_model: small.en
   device_ml: cpu
-  device_en: cpu
+  device_en: cuda
+  compute_type_en: int8_float16
   compute_type: int8
 tts:
   malayalam_engine: indicf5
-  english_engine: qwen3-tts
+  english_engine: sapi
+  start_qwen3_worker: false
   qwen3_model: Qwen/Qwen3-TTS-12Hz-0.6B-Base
+  qwen3_x_vector_only: true
+  indicf5_nfe_step: 10
+  indicf5_bf16: true
+  allow_sapi_fallback: true
   sample_rate: 24000
   ref_audio_ml: data/voices/user_ml.wav
   ref_text_ml_file: data/voices/user_ml.txt
@@ -63,15 +77,19 @@ alerts:
   announce_power_changes: true
   hourly_time_chime: false
   vram_warn_percent: 92
+  net_check_enabled: true
+  net_min_speed_mbps: 1.5
+  net_check_interval_ticks: 18
+  alerts_language: auto
 hud:
-  default_theme: FORGE
+  default_theme: POLAR_NIGHT
   target_fps: 60
   hand_tracking_fps: 30
   holistic_parallax: true
   max_pixel_ratio: 1.5
   gestures_config: gestures.yaml
   boot_sequence: true
-  ambient_idle_sec: 90
+  ambient_idle_sec: 0
   ui_sounds: true
   reduce_motion: false
   high_contrast: false

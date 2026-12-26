@@ -1,40 +1,125 @@
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
+
+Write-Host "=== ORYON Launcher Starting ===" -ForegroundColor Cyan
 
 # Inject HF_TOKEN from Windows User Environment securely into child processes (never logged)
 if (-not $env:HF_TOKEN) {
     $env:HF_TOKEN = [Environment]::GetEnvironmentVariable("HF_TOKEN", "User")
 }
 
+# Stop stale ORYON workers cleanly so ports 8765, 8771, 8772, 8773, 5173 don't collide
+$patterns = @("start_tts_workers.ps1", "oryon_tray.py", "indicf5_worker.py", "qwen3_worker.py", "stt_worker.py", "core.app:app", "core\app.py", "vite.js")
+Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='node.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+    $cmd = $_.CommandLine
+    foreach ($pat in $patterns) {
+        if ($cmd -and $cmd.Contains($pat)) {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+            break
+        }
+    }
+}
+Start-Sleep -Milliseconds 800
+
 # Ensure local Ollama & FFmpeg are on PATH
 $OllamaDir = Join-Path $env:LOCALAPPDATA "Programs\Ollama"
 if (Test-Path $OllamaDir) { $env:Path = "$OllamaDir;$env:Path" }
-$FfmpegBin = (Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs\FFmpeg") -Recurse -Filter "ffmpeg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
-if ($FfmpegBin) { $env:Path = "$FfmpegBin;$env:Path" }
-
-# Start Ollama serve if not already running
-if (-not (Get-Process -Name "ollama" -ErrorAction SilentlyContinue)) {
-    Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
-    Start-Sleep -Seconds 2
+$FfmpegDir = Join-Path $env:LOCALAPPDATA "Programs\FFmpeg"
+if (Test-Path $FfmpegDir) {
+    $ff = Get-ChildItem $FfmpegDir -Recurse -Filter "ffmpeg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($ff) { $env:Path = "$($ff.DirectoryName);$env:Path" }
 }
 
-# Launch isolated microservices
+# Ensure native C++ world engine is built
+$DllPath = Join-Path $Root "native\oryon_world.dll"
+if (-not (Test-Path $DllPath)) {
+    & (Join-Path $PSScriptRoot "build_cpp.ps1") -Quiet
+}
+
+# Start Ollama serve if not already running & pre-free stale heavy model VRAM
+if (-not (Get-Process -Name "ollama" -ErrorAction SilentlyContinue)) {
+    Write-Host "[1/5] Starting local LLM engine (Ollama)..." -ForegroundColor Yellow
+    Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
+    Start-Sleep -Seconds 2
+} else {
+    Write-Host "[1/5] Ollama already running." -ForegroundColor Green
+    try { & ollama stop gemma4:e4b 2>$null | Out-Null } catch {}
+}
+# Ensure stray llama-server isn't stuck using 3GB RAM/VRAM on bad context
+$freeGB = [math]::Round(((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory) / 1MB, 2)
+Write-Host "[MEM] Free RAM at startup: ${freeGB} GB" -ForegroundColor Cyan
+
 $CorePy = Join-Path $Root ".venvs\core\Scripts\python.exe"
 $IndicPy = Join-Path $Root ".venvs\tts-indicf5\Scripts\python.exe"
 $QwenPy = Join-Path $Root ".venvs\tts-qwen3\Scripts\python.exe"
 $SttPy = Join-Path $Root ".venvs\stt\Scripts\python.exe"
 
+# Enable live microphone, UTF-8 console/pipes (prevents Malayalam cp1252 crashes!), & local HF offline mode
 $env:ORYON_ENABLE_MIC = "1"
-if (Test-Path $IndicPy) { Start-Process -FilePath $IndicPy -ArgumentList "-u","tts\indicf5_worker.py" -WorkingDirectory $Root -WindowStyle Minimized; Start-Sleep -Seconds 20 }
-if (Test-Path $QwenPy)  { Start-Process -FilePath $QwenPy  -ArgumentList "-u","tts\qwen3_worker.py"   -WorkingDirectory $Root -WindowStyle Minimized; Start-Sleep -Seconds 15 }
-if (Test-Path $SttPy)   { Start-Process -FilePath $SttPy   -ArgumentList "-u","audio\stt_worker.py"   -WorkingDirectory $Root -WindowStyle Minimized }
-Start-Process -FilePath $CorePy -ArgumentList "core\app.py" -WorkingDirectory $Root -WindowStyle Minimized
+$env:HF_HUB_OFFLINE = "1"
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
 
-Push-Location (Join-Path $Root "hud")
-Start-Process -FilePath "npm.cmd" -ArgumentList "run","dev" -WorkingDirectory (Join-Path $Root "hud") -WindowStyle Minimized
-Pop-Location
+# Serve pre-built production HUD directly from Core (:8765) when available (zero Node/Vite dev overhead!)
+$HudDistIndex = Join-Path $Root "hud\dist\index.html"
+$UseProdHud = Test-Path $HudDistIndex
+$HudUrl = if ($UseProdHud) { "http://127.0.0.1:8765" } else { "http://127.0.0.1:5173" }
 
-Start-Sleep -Seconds 3
-Start-Process "http://127.0.0.1:5173"
-Write-Host "ORYON stack launched! Core=:8765 IndicF5=:8771 Qwen3-TTS=:8772 STT=:8773 HUD=:5173"
+# Start Core (:8765) + STT (:8773) IMMEDIATELY so interface, mic, and camera hands work in seconds
+Write-Host "[2/4] Starting ORYON Core + Production HUD (:8765) with Live Mic..." -ForegroundColor Yellow
+Start-Process -FilePath $CorePy -ArgumentList "-u","-m","uvicorn","core.app:app","--host","127.0.0.1","--port","8765" -WorkingDirectory $Root -RedirectStandardOutput "$env:TEMP\oryon_core.log" -RedirectStandardError "$env:TEMP\oryon_core.err.log" -WindowStyle Hidden
+
+if (-not $UseProdHud) {
+    Write-Host "[3/4] Starting HUD Dev Server (:5173)..." -ForegroundColor Yellow
+    Start-Process -FilePath "node.exe" -ArgumentList "node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","5173" -WorkingDirectory (Join-Path $Root "hud") -RedirectStandardOutput "$env:TEMP\oryon_hud.log" -RedirectStandardError "$env:TEMP\oryon_hud.err.log" -WindowStyle Hidden
+} else {
+    Write-Host "[3/4] Production HUD enabled (zero Vite dev overhead)." -ForegroundColor Green
+}
+
+if (Test-Path $SttPy) {
+    Write-Host "[4/4] Starting Speech-to-Text Worker (:8773)..." -ForegroundColor Yellow
+    Start-Process -FilePath $SttPy -ArgumentList "-u","audio\stt_worker.py" -WorkingDirectory $Root -RedirectStandardOutput "$env:TEMP\oryon_stt.log" -RedirectStandardError "$env:TEMP\oryon_stt.err.log" -WindowStyle Hidden
+}
+
+# Wait briefly for Core (& dev HUD if used) HTTP 200 before opening app window
+$ready = $false
+for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Milliseconds 500
+    $cOk = $false; $hOk = $UseProdHud
+    try { $cOk = ((Invoke-WebRequest "http://127.0.0.1:8765/health" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) } catch {}
+    if (-not $UseProdHud) {
+        try { $hOk = ((Invoke-WebRequest "http://127.0.0.1:5173/" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) } catch {}
+    }
+    if ($cOk -and $hOk) {
+        $ready = $true
+        Write-Host "[READY] ORYON online at $HudUrl in $([math]::Round(($i+1)*0.5, 1))s!" -ForegroundColor Green
+        break
+    }
+}
+if (-not $ready) {
+    Write-Host "[WARN] Core/HUD slow to respond. Logs at $env:TEMP\oryon_core.err.log" -ForegroundColor Red
+}
+
+# Start cloned-voice GPU TTS workers serialized in background so CUDA initialization doesn't collide
+Write-Host "[BG] Starting Cloned-Voice GPU TTS Workers (IndicF5 :8771 -> Qwen3 :8772) in background..." -ForegroundColor Yellow
+$ttsScript = Join-Path $PSScriptRoot "start_tts_workers.ps1"
+Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile","-ExecutionPolicy","Bypass","-File",$ttsScript -WindowStyle Hidden
+
+# Launch System Tray icon + global hotkeys so ORYON stays live in the background when YouTube/games are open
+$TrayPy = Join-Path $PSScriptRoot "oryon_tray.py"
+if (Test-Path $TrayPy) {
+    Start-Process -FilePath $CorePy -ArgumentList $TrayPy -WorkingDirectory $Root -WindowStyle Hidden
+}
+
+# Launch ORYON as a standalone frameless-style Desktop App window (no browser tabs/URL bar; keeps Edge Camera/Mic permissions!)
+$EdgeExe = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+if (-not (Test-Path $EdgeExe)) {
+    $EdgeExe = "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
+}
+if (Test-Path $EdgeExe) {
+    Start-Process -FilePath $EdgeExe -ArgumentList "--app=$HudUrl","--window-size=1440,860","--window-position=40,20","--autoplay-policy=no-user-gesture-required"
+} else {
+    Start-Process $HudUrl
+}
+Write-Host "ORYON Desktop App is LIVE on NVMe C:\ ($HudUrl)!" -ForegroundColor Green

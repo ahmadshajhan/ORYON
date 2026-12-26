@@ -9,6 +9,23 @@ import urllib.request
 from typing import Any
 
 from core.platform import is_windows, open_uri_or_path
+from tools.windows_apps import _bring_win32_foreground
+
+
+def _focus_hint_async(*hints: str) -> None:
+    if not is_windows():
+        return
+    import threading
+    import time
+
+    def _job() -> None:
+        for delay in (0.5, 1.1, 1.8):
+            time.sleep(delay)
+            for h in hints:
+                if _bring_win32_foreground(h):
+                    return
+
+    threading.Thread(target=_job, daemon=True).start()
 
 
 def open_url_safe(url: str) -> dict[str, Any]:
@@ -16,6 +33,7 @@ def open_url_safe(url: str) -> dict[str, Any]:
     if not u.startswith(("http://", "https://")):
         u = "https://" + u
     res = open_uri_or_path(u)
+    _focus_hint_async("chrome", "edge", "firefox")
     return {"opened_url": u, **res}
 
 
@@ -51,30 +69,44 @@ def search_web_ddg(query: str, max_results: int = 5) -> dict[str, Any]:
 
 
 def youtube_search_or_play(query: str, play_first: bool = True) -> dict[str, Any]:
-    """Search YouTube and optionally open the first watch?v= result directly."""
-    search_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query})
+    """Search YouTube (or fetch trending/top first video) and open watch?v= directly in the foreground."""
+    q = (query or "").strip()
+    is_home_first = (
+        not q
+        or q.lower() in ("first video", "first", "trending", "latest", "top video", "video", "home", "youtube")
+    )
+    eff_query = "latest trending videos today" if is_home_first else q
+    target_fetch = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": eff_query})
     if play_first:
         try:
             req = urllib.request.Request(
-                search_url,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+                target_fetch,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+                    "Accept-Language": "en-US,en;q=0.9",
+                },
             )
             with urllib.request.urlopen(req, timeout=8) as resp:
                 page = resp.read().decode("utf-8", errors="replace")
-            m = re.search(r'"videoId":"([A-Za-z0-9_-]{11})"', page)
-            if m:
-                vid_url = f"https://www.youtube.com/watch?v={m.group(1)}&autoplay=1"
+            ids = re.findall(r'"videoId":"([A-Za-z0-9_-]{11})"', page)
+            vid_id = ids[0] if ids else None
+            if vid_id:
+                vid_url = f"https://www.youtube.com/watch?v={vid_id}&autoplay=1"
                 op = open_uri_or_path(vid_url)
-                return {"mode": "play_first", "query": query, "url": vid_url, **op}
-        except Exception:
-            pass
-    op = open_uri_or_path(search_url)
-    return {"mode": "search_page", "query": query, "url": search_url, **op}
+                _focus_hint_async("youtube", "chrome", "edge", "firefox")
+                return {"mode": "play_first", "query": q or "home_first", "url": vid_url, "video_id": vid_id, **op}
+        except Exception as exc:
+            print(f"[YT] fetch warn ({target_fetch}): {exc}", flush=True)
+    fallback_url = target_fetch
+    op = open_uri_or_path(fallback_url)
+    _focus_hint_async("youtube", "chrome", "edge", "firefox")
+    return {"mode": "search_page", "query": q, "url": fallback_url, **op}
 
 
 def whatsapp_open_desktop() -> dict[str, Any]:
     uri = "whatsapp:" if is_windows() else "https://web.whatsapp.com"
     op = open_uri_or_path(uri)
+    _focus_hint_async("whatsapp", "chrome", "edge")
     return {"opened": uri, **op}
 
 
@@ -88,8 +120,10 @@ def whatsapp_send_via_desktop(recipient: str, message: str) -> dict[str, Any]:
         num = clean_phone.lstrip("+")
         uri = f"whatsapp://send?phone={num}&text={encoded}" if is_windows() else f"{scheme}/{num}?text={encoded}"
         op = open_uri_or_path(uri)
+        _focus_hint_async("whatsapp", "chrome", "edge")
         return {"status": op.get("status", "unverified"), "recipient": recipient, "uri": uri, "detail": op}
     encoded = urllib.parse.quote(f"{recipient}: {message}")
     uri = f"whatsapp://send?text={encoded}" if is_windows() else f"https://web.whatsapp.com"
     op = open_uri_or_path(uri)
+    _focus_hint_async("whatsapp", "chrome", "edge")
     return {"status": op.get("status", "unverified"), "recipient": recipient, "detail": op}
