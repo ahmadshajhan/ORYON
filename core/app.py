@@ -479,7 +479,7 @@ class OryonRuntime:
 
         if act == "send_email":
             mail_auth = auth_status()
-            if not mail_auth.get("has_token"):
+            if not (mail_auth.get("authorized") or mail_auth.get("has_token")):
                 from tools.web_media import open_url_safe
                 open_url_safe("https://mail.google.com/mail/?view=cm&fs=1")
                 return "blocked", (
@@ -1417,7 +1417,7 @@ def health_doctor_summary() -> dict[str, Any]:
         "status_detail": runtime.state.status_detail,
         "ready_to_listen": bool(stt_ok),
         "scene": runtime.state.active_scene,
-        "mail_auth_ready": bool(auth.get("has_token")),
+        "mail_auth_ready": bool(auth.get("authorized") or auth.get("has_token")),
         "mail_mode": cfg.get("mail", {}).get("mode", "drafts"),
         "mail_paused": runtime.mail_pipeline.paused,
         "cpu_percent": tel.get("cpu_percent"),
@@ -1572,7 +1572,7 @@ def mail_setup_guide() -> dict[str, Any]:
     return {
         "has_client_secret": sec_path.exists(),
         "client_secret_path": str(sec_path),
-        "has_token": bool(st.get("has_token")),
+        "has_token": bool(st.get("authorized") or st.get("has_token")),
         "owner_email": st.get("email", ""),
         "enabled": bool(cfg.get("enabled", False)),
         "steps": [

@@ -101,7 +101,7 @@ memory:
   draft_retention_days: 30
 mail:
   mode: drafts
-  enabled: false
+  enabled: true
   poll_interval_sec: 45
   max_sends_per_hour: 10
   max_sends_per_day: 40

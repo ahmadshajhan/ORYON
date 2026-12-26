@@ -47,7 +47,7 @@
 | **Search X + best link + rationale** | Skips ads, returns best link & reason | Skipped `duckduckgo.com/y.js`, selected `docs.python.org/3/` with rationale | **PASS** | `test_best_search_link_skips_ads_and_explains_reason` |
 | **Search X on Wikipedia** | Opens exact canonical article | Live OpenSearch returned `https://en.wikipedia.org/wiki/Python_(programming_language)` (`exact=True`) | **PASS** | `phase6_perf_sweep.py`, `test_wikipedia_exact_article_and_winget_confirm` |
 | **Play first YouTube video** | Full original video (no Short, no ad, ≥60s) | Skips `#shorts`/`0:32` & `adBadge`, selects full `14:25` video | **PASS** | `test_youtube_filter_skips_shorts_and_short_clips` |
-| **Send email (Gmail)** | Read-back confirm + send | OAuth `client_secret.json` & `token.json` absent; Tier-2 confirm gate intact | **BLOCKED** | `B-20`: add Gmail OAuth JSON + run `core\cli.py mail auth` |
+| **Send email (Gmail)** | OAuth connected, drafts/send with confirm | **Gmail OAuth live & verified** (`In production`, `drafts` mode, `has_refresh_token: true`, `getProfile` + unread list OK, `mail.enabled: true`); fixed `has_token`→`authorized` bug in `core/app.py` (send requires `--mode full` + Tier-2 confirm) | **PASS (drafts)** | `cli.py mail status`, live `gmail v1` check |
 | **Send WhatsApp message** | Read-back confirm + send | `WhatsApp` Desktop not installed (`whatsapp_installed: false`) | **BLOCKED** | `B-20`: install WhatsApp from Microsoft Store |
 | **Ask Copilot** | Opens, types question & submits | `Copilot` found via StartApps; dry-run path verified (live GUI typing not triggered in automated suite) | **PASS (dry-run)** | `tools/phase5_workflows.py` |
 | **Lenovo Vantage scan** | Opens & triggers scan via UIA | `Lenovo Vantage` found via StartApps; dry-run + UIA helper verified (live click not run in tests) | **PASS (dry-run)** | `tools/phase5_workflows.py` |
@@ -74,5 +74,5 @@
 ## 4. Open / Honest Remaining Items
 1. **`B-03` (`not verified`):** Reboot PC and verify `READY_TO_LISTEN_SEC <= 15` in `C:\Assistant\data\startup.log`.
 2. **`B-15` (`not verified`):** Rig `main_char.glb` (`pixellabs-glb-3347.glb`) in Blender/Mixamo for skeletal palm-grip climbing, or approve switching to a rigged model (`george` / `leela` / `robot`).
-3. **`B-20` (`blocked`):** Add Gmail OAuth JSON (`data/mail/client_secret.json`) and install `WhatsApp` Desktop from Microsoft Store.
+3. **`B-20` (`blocked` — partial):** Gmail OAuth is now live & verified (`drafts` mode, `mail.enabled: true`). Only **`WhatsApp` Desktop** install from Microsoft Store remains.
 4. **English Clone RAM Trade-off (`B-06` resolved):** Both approved voice samples are enrolled and verified (`owner_neural_threshold: 0.955`). Default stays `english_engine: sapi` (`start_qwen3_worker: false`) to prevent 16 GB RAM exhaustion alongside `IndicF5` + `gemma4:e2b`; flip to `qwen3` + `true` for cloned English output when VRAM/RAM headroom permits.
