@@ -62,7 +62,7 @@ if (Test-Path $IndicPy) {
     }
 }
 
-# Skip Qwen3-TTS (:8772) when tts.start_qwen3_worker is false (saves ~2.14 GB VRAM + ~3 GB RAM; IndicF5 handles BOTH ML & EN 5x faster!)
+# Skip Qwen3-TTS (:8772) when tts.start_qwen3_worker is false (saves ~2.1 GB VRAM + ~2-3 GB RAM; IndicF5 handles ML, SAPI handles EN)
 $cfgText = Get-Content (Join-Path $Root "config.yaml") -Raw -ErrorAction SilentlyContinue
 $wantQwen = -not ($cfgText -match 'start_qwen3_worker:\s*false')
 if ($wantQwen) {
@@ -78,7 +78,7 @@ if ($wantQwen) {
         Write-TtsLog "Critical RAM (${freeMB} MB free < 200 MB) — skipping Qwen3-TTS to prevent system freeze."
     }
 } else {
-    Write-TtsLog "Skipping Qwen3-TTS (using unified fast CUDA BF16 IndicF5 for ML+EN; frees 2.1GB VRAM + 3GB RAM)."
+    Write-TtsLog "Skipping Qwen3-TTS (IndicF5 handles Malayalam, SAPI handles English; saves ~2.1GB VRAM + ~2-3GB RAM)."
 }
 
 Get-Job | Wait-Job -Timeout 30 | Out-Null
