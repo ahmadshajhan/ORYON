@@ -80,6 +80,7 @@ class TTSRouter:
                 # Zero-RAM instant (<50ms) clear English voice on Windows without competing with IndicF5/Ollama VRAM
                 return b"", {"x-engine": "sapi-direct"}
             if eng == "indicf5":
+                print("[TTS] WARN: english_engine=indicf5 is Indic-script only and produces garbled Latin English.", flush=True)
                 url = f"http://{host}:{int(net.get('tts_indic_port', 8771))}/tts"
                 tts_cfg = cfg.get("tts", {})
                 # Route English through fast CUDA BF16 IndicF5 using Ahmad's English reference clip when available
@@ -95,7 +96,7 @@ class TTSRouter:
                 url = f"http://{host}:{int(net.get('tts_qwen_port', 8772))}/tts"
                 payload = {"text": norm_text, "engine": "kokoro" if eng == "kokoro" else "qwen3", "language": "English"}
 
-        req_timeout = 12.0 if (resolved != "ml" and "8772" in url) else (45.0 if resolved != "ml" else 35.0)
+        req_timeout = 30.0 if (resolved != "ml" and "8772" in url) else (45.0 if resolved != "ml" else 35.0)
         client = self._get_http()
         resp = await client.post(url, json=payload, timeout=req_timeout)
         resp.raise_for_status()

@@ -39,7 +39,7 @@ audio:
   hands_free_vad_wake: true
   always_listen_owner: true
   owner_only_voice: true
-  owner_neural_threshold: 0.9
+  owner_neural_threshold: 0.955
   owner_acoustic_threshold: 0.62
   owner_allow_while_neural_loading: true
   push_to_talk_hotkey: ctrl+space

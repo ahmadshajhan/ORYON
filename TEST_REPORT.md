@@ -54,8 +54,8 @@
 | **Check GPU workload** | Usage, VRAM & temp in plain words | `"CPU 0%, RAM 63%, GPU 0% (3351.8 of 8151.0 MB VRAM, temp 45C), Ahmad."` (`52.2 ms`) | **PASS** | `phase6_perf_sweep.py` |
 | **Install from Store / `winget`** | Confirms first, installs, reports | Blocks without `confirmed=True`; dry-run prints exact `winget install` command | **PASS (dry-run)** | `test_wikipedia_exact_article_and_winget_confirm` |
 | **VS Code open / folder / write & run** | Saves, runs, reports stdout/stderr | Real Python `print(6 * 7)` returned `exit_code=0`, `stdout="42"` | **PASS** | `test_vscode_create_folder_write_and_run_real_python` |
-| **Malayalam voice clone (`IndicF5`)** | Cloned voice speaks Malayalam | Configured BF16 CUDA (`:8771`); not started during headless Phase 6 sweep | **PASS (prior)** | Enrolled from `refrence.adding`; `doctor` reports when offline |
-| **English voice clone** | Cloned English voice | `user_en.wav` verified to contain Malayalam speech (`avg_logprob=-1.45`); stays on `sapi-direct` honestly | **NOT VERIFIED** | `B-06`: record clean English reference clip |
+| **Malayalam voice clone (`IndicF5`)** | Cloned voice speaks Malayalam | BF16 CUDA (`:8771`), `893 ms` warm (`RTF=0.594`), neural `0.9781`, acoustic `0.9265`, STT round-trip verified | **PASS** | `data/voices/calibration_report.json`, `ahmad_verified_ml_2026.wav` |
+| **English voice clone (`Qwen3-TTS`)** | Cloned English voice from approved sample | Enrolled `en_seg_009` (`SNR 48.76 dB`). `Qwen3-TTS` verified clear (`7.0 s`, `RTF=1.904`, neural `0.9816`, acoustic `0.9762`); `IndicF5` garbles EN; simultaneous 3-model RAM drops to `1.15 GB` → `config.yaml` defaults to `sapi` (safe 16 GB laptop mode) with `qwen3` opt-in & `30s` timeout | **PASS (opt-in)** | `data/voices/calibration_report.json`, `ahmad_verified_en_2026.wav` |
 
 ---
 
@@ -73,6 +73,6 @@
 
 ## 4. Open / Honest Remaining Items
 1. **`B-03` (`not verified`):** Reboot PC and verify `READY_TO_LISTEN_SEC <= 15` in `C:\Assistant\data\startup.log`.
-2. **`B-06` (`not verified`):** Record a clean English reference audio clip to replace Malayalam speech in `data/voices/user_en.wav`.
-3. **`B-15` (`not verified`):** Rig `main_char.glb` (`pixellabs-glb-3347.glb`) in Blender/Mixamo for skeletal palm-grip climbing, or approve switching to a rigged model (`george` / `leela` / `robot`).
-4. **`B-20` (`blocked`):** Add Gmail OAuth JSON (`data/mail/client_secret.json`) and install `WhatsApp` Desktop from Microsoft Store.
+2. **`B-15` (`not verified`):** Rig `main_char.glb` (`pixellabs-glb-3347.glb`) in Blender/Mixamo for skeletal palm-grip climbing, or approve switching to a rigged model (`george` / `leela` / `robot`).
+3. **`B-20` (`blocked`):** Add Gmail OAuth JSON (`data/mail/client_secret.json`) and install `WhatsApp` Desktop from Microsoft Store.
+4. **English Clone RAM Trade-off (`B-06` resolved):** Both approved voice samples are enrolled and verified (`owner_neural_threshold: 0.955`). Default stays `english_engine: sapi` (`start_qwen3_worker: false`) to prevent 16 GB RAM exhaustion alongside `IndicF5` + `gemma4:e2b`; flip to `qwen3` + `true` for cloned English output when VRAM/RAM headroom permits.
