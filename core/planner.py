@@ -104,6 +104,8 @@ ACTION_CATALOG: dict[str, str] = {
     "world_weather": "Set weather snow/rain/clear (args: {mode: 'snow'|'rain'|'clear'})",
     "world_time_of_day": "Set sky day/sunset/night/auto (args: {mode: 'day'|'sunset'|'night'|'auto'})",
     "world_goto": "Walk to location desk/pond/garden/center (args: {target: 'desk'|'pond'|'garden'|'center'})",
+    "world_goto_object": "Walk to any 3D object, face it, and touch it (args: {target: str})",
+    "unsupported_action": "Honestly refuse impossible action in this world (args: {requested: str})",
     "world_wave": "Wave hand at user (args: {})",
     "world_rl": "Toggle autonomous patrol mode (args: {enabled: bool})",
     "world_inside": "Show interior view of villa (args: {enabled: bool})",
@@ -458,6 +460,8 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
             "world_weather": f"കാലാവസ്ഥ: {args.get('mode', 'snow')}",
             "world_time_of_day": f"ആകാശം: {args.get('mode', 'day')}",
             "world_goto": f"{args.get('target', 'center')}-ലേക്ക് നടക്കുക",
+            "world_goto_object": f"{args.get('target', 'object')}-അടുത്തേക്ക് നടന്ന് തൊടുക",
+            "unsupported_action": "ഇത് ഇപ്പോൾ സാധ്യമല്ല",
             "world_wave": "കൈ വീശുക",
             "world_rl": "പട്രോൾ മോഡ് മാറ്റുക",
             "world_inside": "അകത്തേക്ക് നോക്കുക",
@@ -507,6 +511,8 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
         "world_weather": f"Set weather: {args.get('mode', 'snow')}",
         "world_time_of_day": f"Set sky: {args.get('mode', 'day')}",
         "world_goto": f"Walk to {args.get('target', 'center')}",
+        "world_goto_object": f"Walk to & touch {args.get('target', 'object')}",
+        "unsupported_action": "Cannot perform in this world",
         "world_wave": "Wave hand",
         "world_rl": "Start auto patrol" if args.get("enabled") else "Stop auto patrol",
         "world_inside": "Show villa interior",
@@ -578,6 +584,10 @@ def _classify_clause(
         return "step", _mk(step_id, "lang_switch", {"language": "ml"}, lang), "", 0.96
     if any(k in norm for k in ("auto language", "both languages", "bilingual", "ഓട്ടോ ലാംഗ്വേജ്")):
         return "step", _mk(step_id, "lang_switch", {"language": "auto"}, lang), "", 0.95
+
+    # 1B. Honest refusal for clearly unsupported physical/impossible actions (Rule 5 & Phase 4)
+    if any(k in norm for k in ("swim underwater", "dive underwater", "cook biryani", "cook food", "bake a cake", "teleport to another galaxy", "build a skyscraper", "fly to another galaxy", "time travel")):
+        return "step", _mk(step_id, "unsupported_action", {"requested": raw_clause.strip()}, lang, tier=0), "", 0.94
 
     # 2. Short greeting
     greet_toks = {"hi", "hello", "hey", "yo", "namaskaram", "ഹലോ", "നമസ്കാരം", "ഹായ്"}
@@ -775,6 +785,12 @@ def _classify_clause(
         return "step", _mk(step_id, "world_goto", {"target": "pond"}, lang, tier=1), "", 0.90
     if bool(toks & {"farm", "farms", "crops", "garden", "കൃഷി", "പൂന്തോട്ട"}) and bool(toks & {"go", "walk", "visit", "head", "show", "check", "see", "to", "കൃഷിയിടത്തിലേക്ക്", "പൂന്തോട്ടത്തിലേക്ക്"}):
         return "step", _mk(step_id, "world_goto", {"target": "garden"}, lang, tier=1), "", 0.90
+
+    # Generic walk-to-any-object / face / touch (resolved dynamically from worldLayout.ts!)
+    if bool(toks & {"walk", "go", "approach", "touch", "reach", "visit", "head"}) and bool(toks & {"windmill", "barn", "silo", "cabin", "house", "villa", "bar", "table", "sofa", "bookcase", "shelf", "christmas", "xmas", "suv", "rocks", "steampunk", "rocket", "spaceship"}):
+        for obj_key in ("steampunk bar", "open barn", "small barn", "christmas tree", "xmas tree", "sports car", "tea table", "windmill", "barn", "silo", "cabin", "sofa", "table", "bookcase", "shelf", "suv", "rocks", "villa", "house"):
+            if obj_key in norm:
+                return "step", _mk(step_id, "world_goto_object", {"target": obj_key}, lang, tier=1), "", 0.92
 
     # 10. System telemetry: screenshot, volume, time, date, battery, GPU/CPU/RAM, status
     if bool(toks & {"screenshot", "snap", "capture", "സ്ക്രീൻഷോട്ട്"}) or (

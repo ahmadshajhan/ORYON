@@ -179,7 +179,13 @@ export function App() {
   const [rlStats, setRlStats] = useState<RlHudStats>({ score: 0, orbs: 0, goal: "FREE ROAM" });
   const [d3dOpen, setD3dOpen] = useState(false);
   const [spawnedAssetUrl, setSpawnedAssetUrl] = useState<string | null>(null);
-  const [worldTask, setWorldTask] = useState<{ id: number; mode: WorldTaskMode; planet?: PlanetId; autoReturn?: boolean } | null>(null);
+  const [worldTask, setWorldTask] = useState<{
+    id: number;
+    mode: WorldTaskMode;
+    planet?: PlanetId;
+    autoReturn?: boolean;
+    targetObj?: { id: string; x: number; z: number; r: number };
+  } | null>(null);
   const taskIdRef = useRef(1);
   const [grabTarget, setGrabTarget] = useState<[number, number, number] | null>(null);
   const [gestureBanner, setGestureBanner] = useState("");
@@ -551,6 +557,19 @@ export function App() {
               setRlMode(false);
               setInsideView(false);
               setWorldTask({ id: ++taskIdRef.current, mode: act as WorldTaskMode });
+            } else if (act === "goto_object" && msg.target) {
+              setRlMode(false);
+              setInsideView(false);
+              setWorldTask({
+                id: ++taskIdRef.current,
+                mode: "goto_object",
+                targetObj: {
+                  id: String(msg.target),
+                  x: Number(msg.x ?? 0),
+                  z: Number(msg.z ?? 0),
+                  r: Number(msg.r ?? 1),
+                },
+              });
             } else if (act === "rocket_trip") {
               setRlMode(false);
               setWorldTask({

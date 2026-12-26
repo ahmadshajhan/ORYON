@@ -505,6 +505,34 @@ class OryonRuntime:
             tgt = str(args.get("target", "center"))
             await self.state.broadcast("world_interact", {"action": tgt})
             return "done", (f"{tgt}-ലേക്ക് നടക്കുന്നു, {owner_ml}." if is_ml else f"Heading over to the {tgt}, {owner_display}.")
+        if act == "world_goto_object":
+            from core.character_env import load_world_layout, resolve_object_id
+            raw_tgt = str(args.get("target", "")).strip()
+            _, objs = load_world_layout()
+            oid = resolve_object_id(raw_tgt, objs)
+            if not oid:
+                return "blocked", (
+                    f"'{raw_tgt}' എന്ന വസ്തു ഈ ലോകത്തിൽ കാണാനില്ല, {owner_ml}."
+                    if is_ml
+                    else f"I cannot find '{raw_tgt}' in this 3D world, {owner_display}."
+                )
+            obj = objs[oid]
+            await self.state.broadcast(
+                "world_interact",
+                {"action": "goto_object", "target": oid, "x": obj["x"], "z": obj["z"], "r": obj["r"]},
+            )
+            return "done", (
+                f"{raw_tgt}-അടുത്തേക്ക് നടന്ന് തൊടുകയാണ്, {owner_ml}."
+                if is_ml
+                else f"Walking over to the {raw_tgt}, facing it, and touching it, {owner_display}."
+            )
+        if act == "unsupported_action":
+            req_s = str(args.get("requested", "that"))
+            return "blocked", (
+                f"ക്ഷമിക്കണം {owner_ml}, '{req_s}' ഈ 3D ലോകത്തിൽ ഇപ്പോൾ ചെയ്യാൻ എനിക്ക് കഴിയില്ല."
+                if is_ml
+                else f"Sorry {owner_display}, I can't do '{req_s}' in this 3D world yet."
+            )
         if act == "world_rl":
             en = bool(args.get("enabled", True))
             await self.state.broadcast("world_interact", {"action": "rl", "enabled": en})

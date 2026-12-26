@@ -88,7 +88,13 @@ export interface SnowWorldSceneProps {
   poseOverride?: "auto" | "sit" | "wave";
   rlMode?: boolean;
   spawnedAssetUrl?: string | null;
-  worldTask?: { id: number; mode: WorldTaskMode; planet?: PlanetId; autoReturn?: boolean } | null;
+  worldTask?: {
+    id: number;
+    mode: WorldTaskMode;
+    planet?: PlanetId;
+    autoReturn?: boolean;
+    targetObj?: { id: string; x: number; z: number; r: number };
+  } | null;
   onRlStats?: (stats: RlHudStats) => void;
   onStationViewChange?: (inStation: boolean) => void;
   onObservingMoonChange?: (observing: boolean) => void;
@@ -121,6 +127,7 @@ export type WorldTaskMode =
   | "space_station"
   | "observe_moon"
   | "stop_and_return"
+  | "goto_object"
   | "rocket_trip"
   | "rocket_land";
 export type PlanetId = "earth" | "moon" | "mars" | "saturn";
@@ -1467,6 +1474,20 @@ export function SnowWorldScene({
       const plotIdx = plantedTrees.length % GARDEN_PLOTS.length;
       taskStageRef.current = "plant_go";
       setTaskCmd({ id: 7000 + worldTask.id, portal: `plant_${plotIdx}`, target: GARDEN_PLOTS[plotIdx], action: "run" });
+    } else if (worldTask.mode === "goto_object" && worldTask.targetObj) {
+      leaveStation();
+      setCarDriving(false);
+      setRocketStage("idle");
+      onSpaceAltitudeChange(0);
+      const o = worldTask.targetObj;
+      const stopR = o.r + 0.55 + 0.15;
+      const dx = heroPosRef.current.x - o.x;
+      const dz = heroPosRef.current.z - o.z;
+      const dist = Math.hypot(dx, dz) || 1.0;
+      const tx = o.x + (dx / dist) * stopR;
+      const tz = o.z + (dz / dist) * stopR;
+      taskStageRef.current = "return_home";
+      setTaskCmd({ id: 7000 + worldTask.id, portal: o.id, target: [tx, 0.05, tz], action: "walk" });
     } else if (worldTask.mode === "climb" || worldTask.mode === "drop_coconuts") {
       leaveStation();
       setRocketStage("idle");
@@ -1487,7 +1508,8 @@ export function SnowWorldScene({
       setTaskCmd({
         id: 7000 + worldTask.id,
         portal: "climb",
-        target: [CLIMB_PALM_POS[0] - 0.85, 0.05, CLIMB_PALM_POS[2] + 0.85],
+        // Stop cleanly at palm trunk surface (palm r=0.42 + hero r=0.55 = 0.97m), zero clipping!
+        target: [CLIMB_PALM_POS[0] - 0.97, 0.05, CLIMB_PALM_POS[2]],
         action: "run",
       });
     } else if (worldTask.mode === "pick_coconuts") {
@@ -1600,11 +1622,12 @@ export function SnowWorldScene({
         taskStageRef.current = "none";
       }
     } else if (taskStageRef.current === "climb_go") {
-      if (Math.hypot(hp.x - (CLIMB_PALM_POS[0] - 0.85), hp.z - (CLIMB_PALM_POS[2] + 0.85)) < 1.15) {
+      if (Math.hypot(hp.x - (CLIMB_PALM_POS[0] - 0.97), hp.z - CLIMB_PALM_POS[2]) < 1.15) {
         taskStageRef.current = "climb_up";
         taskClockRef.current = 0;
         setClimbing(true);
-        setTaskCmd({ id: 7900, portal: "climb_top", target: [CLIMB_PALM_POS[0], 6.4, CLIMB_PALM_POS[2] + 0.25], action: "walk" });
+        // Surface-hugging vertical climb beside trunk (0.97m offset, zero trunk center clipping!)
+        setTaskCmd({ id: 7900, portal: "climb_top", target: [CLIMB_PALM_POS[0] - 0.97, 6.9, CLIMB_PALM_POS[2]], action: "walk" });
       }
     } else if (taskStageRef.current === "climb_up") {
       taskClockRef.current += dt;
@@ -1632,7 +1655,7 @@ export function SnowWorldScene({
         setTaskCmd({
           id: 7901,
           portal: "climb_down",
-          target: [CLIMB_PALM_POS[0] - 0.85, 0.05, CLIMB_PALM_POS[2] + 0.85],
+          target: [CLIMB_PALM_POS[0] - 0.97, 0.05, CLIMB_PALM_POS[2]],
           action: "walk",
         });
       }
@@ -1763,6 +1786,22 @@ export function SnowWorldScene({
         }
       }
     }
+
+    // Expose live read-only world telemetry for automated Phase 4/6 E2E checks
+    (window as unknown as Record<string, unknown>).__ORYON_WORLD__ = {
+      heroPos: [Number(hp.x.toFixed(2)), Number(hp.y.toFixed(2)), Number(hp.z.toFixed(2))],
+      spaceAltitude: Number(spaceAltitude.toFixed(2)),
+      spaceBaseY: SPACE_BASE_Y,
+      taskStage: taskStageRef.current,
+      rocketStage,
+      climbing,
+      sitting,
+      fishing,
+      holdingTool,
+      carryingCoconut,
+      insideStation,
+      observingMoon,
+    };
   });
 
   const effMode: "day" | "sunset" | "night" = useMemo(() => {
