@@ -318,5 +318,22 @@
   - **PlayMode ([unity_playmode_phase6b.xml](file:///C:/Assistant/data/unity_playmode_phase6b.xml)):** **`10/10 PASS, 0 FAIL`** (`17.99s`)
   - **GPU Screenshots:** [unity_home_overview.png](file:///C:/Assistant/data/unity_home_overview.png), [unity_home_hero_thunder.png](file:///C:/Assistant/data/unity_home_hero_thunder.png), [unity_puranadu_overview.png](file:///C:/Assistant/data/unity_puranadu_overview.png), [unity_puranadu_palms_lake.png](file:///C:/Assistant/data/unity_puranadu_palms_lake.png), [unity_puranadu_farms.png](file:///C:/Assistant/data/unity_puranadu_farms.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png)
 
+---
+
+## 19. Phase 7 `Earth_Meadow` (`naturekit2.unitypackage` Audited & Optimized) (`2026-12-27`)
+
+- **Rule 6 Safe Inspection (`D:\3d` untouched):** Unpacked `naturekit2.unitypackage` (`118 MB`, `164` entries) in scratch — confirmed **`0` scripts / `0` DLLs / `0` EXEs**. Extracted & optimized `cozy_cabin.fbx`, `nk_rock01..04.fbx`, `bird_01/05/10.fbx`, `groundgrass01` PBR grass + normal, and cabin PBR maps down to **`2.86 MB` (`41×` lighter)**.
+- **Scene Build (`v2`):** `renderers=549, missing_or_pink=0, meshColliders=0, cars=2` — [BuildMeadowScene.cs](file:///C:/OryonUnity/Assets/Editor/BuildMeadowScene.cs):
+  - Enterable PBR **`Meadow_CozyCabin`** (`floor_geo` turntable removed, porch/door/lamp facing `+Z`, warm timber tint, `E` portal into furnished cabin interior room).
+  - Recessed **`Oryon/RealisticWater`** pond (`-14.5, 0, 2.0`) showing real sandy pebble bed & swimming orange fish, `5` pink lotuses, `12` Megascans mossy banks, bonsai boulder, `20` reeds, `4` climbable coconut palms.
+  - **`3` real soaring bird flocks** (`bird_01`, `birds_05`, `birds_10` via `WildlifeMotionAI.FlutterAir`).
+  - `44` `Tree+1`/`Pine` trees, `5` solid `Meadow_Hill` `BoxCollider`s, mossy textured `nk_rock01..04` boulders, `72` cutout grass clumps, `WhiteHorse`, `Cow`, `2` hopping `Rabbit`s, `Kiwi`, `Stag`, `Deer`, `Fox`, `Frog`, deep-forest `Lioness`, `Thunder`, `Crimson GT`, `VW_Beetle`, `Sedan`, `Ranger Mike` (Utility AI), and **2×2 top-right HUD travel grid** (`Home`, `Puranadu`, `Camp`, `Meadow`).
+- **Build Settings:** `Earth_Home` (`0`), `Earth_Puranadu` (`1`), `Earth_Camping` (`2`), `Earth_Meadow` (`3`).
+- **Verification:**
+  - **EditMode ([unity_editmode_phase7_v2.xml](file:///C:/Assistant/data/unity_editmode_phase7_v2.xml)):** **`33/33 PASS, 0 FAIL`** (`2.34s`)
+  - **PlayMode ([unity_playmode_phase7_v2.xml](file:///C:/Assistant/data/unity_playmode_phase7_v2.xml)):** **`11/11 PASS, 0 FAIL`** (`18.41s`)
+  - **GPU Screenshots:** [unity_meadow_overview.png](file:///C:/Assistant/data/unity_meadow_overview.png), [unity_meadow_cabin_crew.png](file:///C:/Assistant/data/unity_meadow_cabin_crew.png), [unity_meadow_pond_wildlife.png](file:///C:/Assistant/data/unity_meadow_pond_wildlife.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png)
+
+
 
 
