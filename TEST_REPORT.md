@@ -225,3 +225,17 @@
   - **EditMode ([unity_editmode_phase4f.xml](file:///C:/Assistant/data/unity_editmode_phase4f.xml)):** **`23/23 PASS, 0 FAIL`** (`2.28s`)
   - **PlayMode ([unity_playmode_phase4f.xml](file:///C:/Assistant/data/unity_playmode_phase4f.xml)):** **`8/8 PASS, 0 FAIL`** (`11.22s`) — including `Puranadu_CurvedPalmHugClimbWindSwayRainWetnessAndBatteryAlerts` (wind sway, hug-climb `<0.95m`, bouncing coconut, `Robot` trunk push-out `>0.55m`, rain wetness `>0.08`, battery thresholds/charger/unplug alerts!).
 - **Honest Note:** Visual rendering of live **rain particles + wet glossy sheen + audio volume balance** in Play mode should be checked interactively by pressing `R` and `C`/`K` in Unity (`batchmode -nographics` validates state/material/physics values, not speaker acoustics).
+
+---
+
+## 13. Phase 4.6 Main `Earth_Home` Cottage Garden Upgrade & Auto-Startup (`2026-12-27`)
+
+- **Rebuilt `Earth_Home` (`v16`):** `renderers=980, missing_or_pink=0, meshColliders=0, cars=5, lamps=7`
+- **Changes (`B-43`):**
+  - Added [OpenMainSceneOnStartup.cs](file:///C:/OryonUnity/Assets/Editor/OpenMainSceneOnStartup.cs) so Unity automatically opens `Earth_Home.unity` when starting on an empty `Untitled` scene, plus 1-click **`Home` / `Puranadu`** buttons under the top-right Battery pill.
+  - Transformed `Earth_Home` to match the user's Wooden Cottage Garden House reference: procedural emerald grass meadow (`Mat_GrassMeadow.png`, `420×420m`), cobblestone garden walkway, blooming lavender/pink/white/marigold flowerbeds, rolling green hills, 15 extra background forest trees, warm honey-cedar trim + terracotta roof + crisp white picket fence, and crisp blue sunny Day sky (`_AtmosphereThickness=0.78`).
+  - Fixed `BuildHomeScene.cs` to preserve `Earth_Puranadu.unity` in `EditorBuildSettings.scenes` (`Earth_Home` always index `0`).
+- **Verification:**
+  - **EditMode ([unity_editmode_homev16.xml](file:///C:/Assistant/data/unity_editmode_homev16.xml)):** **`23/23 PASS, 0 FAIL`** (`1.09s`)
+  - **PlayMode ([unity_playmode_homev16.xml](file:///C:/Assistant/data/unity_playmode_homev16.xml)):** **`8/8 PASS, 0 FAIL`** (`9.07s`)
+  - **GPU Screenshots:** [unity_home_overview.png](file:///C:/Assistant/data/unity_home_overview.png), [unity_home_hero_thunder.png](file:///C:/Assistant/data/unity_home_hero_thunder.png), [unity_home_falcon_street.png](file:///C:/Assistant/data/unity_home_falcon_street.png)
