@@ -263,3 +263,21 @@
 - **Build Settings:** `Earth_Home` (`0`), `Earth_Puranadu` (`1`), `Earth_Camping` (`2`).
 - **Verification:** **`28/28` EditMode** ([unity_editmode_phase5b.xml](file:///C:/Assistant/data/unity_editmode_phase5b.xml)) + **`10/10` PlayMode** ([unity_playmode_phase5b.xml](file:///C:/Assistant/data/unity_playmode_phase5b.xml)) = **`38/38 PASS`** (`0` failures).
 - **GPU Proof Screenshots:** [unity_camping_overview.png](file:///C:/Assistant/data/unity_camping_overview.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png), [unity_camping_vehicles.png](file:///C:/Assistant/data/unity_camping_vehicles.png)
+
+---
+
+## 16. Phase 5.5 `Earth_Camping` Live Play-Mode Fixes (`v8`) (`2026-12-27`)
+
+- **Rebuilt `Earth_Camping` (`v8`):** `renderers=637, missing_or_pink=0, meshColliders=0, cars=2`
+- **Honest `D:\3d\camping(1).rar` Inventory:** Raw archive holds only an `11.67×11.67m` campsite diorama (2 tents, 2 pillows, 3 bench logs + 6 roundwood caps, 5 campfire sticks, 1 mossy rock, 1 stump, 1 conifer, 1 low-poly tree proxy, dandelions, flat fire billboard). The pond, coconut palms, dense 56-tree woodland, bushes, and fanned grass clumps were added from verified `D:\3d` assets.
+- **Fixes (`B-46`):**
+  - Rotated `camping_clean.glb` `-90°` Y, grounded directly on `tent1_Plane.005.bounds.min.y` (fixes `1.2m` float caused by sunk conifer root), enabled double-sided tent canvas (`_Cull=0`), aligned pack `campfirestick` cluster inside the stone hearth (`tent1`/`tent2`/`wood_Cylinder.004` all `min.y=0.0`), removed duplicate floating `Camp_BenchLog`, added warm tent-front fill lights. Zero tent roofs hang over crew (`Physics.Raycast` straight up hits open sky).
+  - [CampfireFlicker.cs](file:///C:/OryonUnity/Assets/Scripts/World/CampfireFlicker.cs): replaced plastic egg sphere with 4-layer volumetric flames/smoke/embers using full URP transparency keywords (`_Surface=1`, `_SURFACE_TYPE_TRANSPARENT`, `RenderType=Transparent`), rain-dimming + extra smoke in rain, and real **`1.55m` burn recoil hazard** (`OnFireBurn` bounces Hero safely back `3.0m`).
+  - [NpcBehaviorAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/NpcBehaviorAI.cs): auto-advance `_wpIndex=1` when spawning directly on `Waypoints[0]`, fixing frame-1 freeze on `Camper_Maya` (open unobstructed camp perimeter loop).
+  - Added **`Camp_Pond`** (`r=5.6m`, `5` pink-lotus `Lilypad.glb`, `4` swimming `Fish.glb`, `3` mossy rock clusters, `2` bank bushes, `14` reed clumps), **`6` curved climbable `CoconutPalm.glb` trees (`Palm_0..5`)**, **`56` forest trees**, **`24` shrubs**, **`42` multi-blade fanned grass clumps** strictly off the road, and **`130m` textured dirt woodland track** lined with border stones.
+  - Stabilized `WorldPlayModeTests.Home_VehicleThunderAcceleratesSpinsAndTogglesLights` by pausing `OryonInputController` during the deterministic `StepControl` loop.
+- **Verification:**
+  - **EditMode ([unity_editmode_phase55_v8.xml](file:///C:/Assistant/data/unity_editmode_phase55_v8.xml)):** **`28/28 PASS, 0 FAIL`** (`1.39s`)
+  - **PlayMode ([unity_playmode_phase55_v8.xml](file:///C:/Assistant/data/unity_playmode_phase55_v8.xml)):** **`10/10 PASS, 0 FAIL`** (`11.97s`)
+  - **GPU Screenshots:** [unity_camping_overview.png](file:///C:/Assistant/data/unity_camping_overview.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png), [unity_camping_pond_palms.png](file:///C:/Assistant/data/unity_camping_pond_palms.png), [unity_camping_vehicles.png](file:///C:/Assistant/data/unity_camping_vehicles.png)
+
