@@ -366,6 +366,25 @@
   - **Total:** **`45/45 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_home_overview.png](file:///C:/Assistant/data/unity_home_overview.png), [unity_home_interior.png](file:///C:/Assistant/data/unity_home_interior.png), [unity_puranadu_overview.png](file:///C:/Assistant/data/unity_puranadu_overview.png), [unity_puranadu_palms_lake.png](file:///C:/Assistant/data/unity_puranadu_palms_lake.png), [unity_puranadu_interior_tv.png](file:///C:/Assistant/data/unity_puranadu_interior_tv.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png)
 
+---
+
+## 22. Phase 8 `Earth_MotelRoad` + Crow/Fox Spam Fix + Voice Move Commands (`2026-12-28`)
+
+- **Cross-Scene AI & UX Fixes:**
+  - `C:\Assistant` (`3d32259`): fixed `/` `404 Not Found` when `D:\3d` is offline.
+  - [BoidsFlockAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/BoidsFlockAI.cs): flock-wide `26s` `_nextGlobalPeckTime` cooldown (`d < 14m`).
+  - [AnimalBrainAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/AnimalBrainAI.cs): global `26s` `_nextGlobalAlertTime` cooldown & peaceful `Fox`.
+  - [OryonInputController.cs](file:///C:/OryonUnity/Assets/Scripts/Input/OryonInputController.cs): voice `walk`/`run`/`jump`/`stop`, `Hold Alt / Esc for mouse cursor` hint, **3×2 travel grid** (`Home`, `Puranadu`, `Camp`, `Meadow`, `Motel`, `Map (M)`).
+- **`Earth_MotelRoad` (`v2`, `renderers=302, missing_or_pink=0, meshColliders=0, cars=2`):**
+  - Mounted real **`motel_sign.glb` (`49.4 KB`, 3D glowing `MOTEL` letters from `D:\3d\Cinematic-Motel-Environment.rar`; original Corona RAR omitted external textures)** at rooftop `y=5.35m` with unobstructed lamp spacing (`x=±9.5m`).
+  - Sculpted **textured rounded desert sandstone ridges** w/ solid `BoxCollider`s, Route-66 2-lane highway, diner/road-mart/caretaker house, enterable Motel Room #103 w/ **`Motel_SmartTV`**, `2` climbable palms, `Thunder` + `Crimson GT` + `VW_Beetle` + `Sedan` + `Coupe` (all `minY=0.00`), `Motel_Clerk_Stan` (Utility AI), `12` Boids crows, `10` `GrazingPatch`es & `7` `AnimalBrainAI` wildlife.
+  - **Build Settings (`5` Earth scenes):** `Home (0)`, `Puranadu (1)`, `Camping (2)`, `Meadow (3)`, `MotelRoad (4)`.
+- **Verification:**
+  - **EditMode ([unity_editmode_phase8_v2.xml](file:///C:/Assistant/data/unity_editmode_phase8_v2.xml)):** **`38/38 PASS, 0 FAIL`** (`2.55s`)
+  - **PlayMode ([unity_playmode_phase8_v2.xml](file:///C:/Assistant/data/unity_playmode_phase8_v2.xml)):** **`12/12 PASS, 0 FAIL`** (`17.66s`)
+  - **Total:** **`50/50 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_motel_overview.png](file:///C:/Assistant/data/unity_motel_overview.png), [unity_motel_neon_sign.png](file:///C:/Assistant/data/unity_motel_neon_sign.png), [unity_motel_highway.png](file:///C:/Assistant/data/unity_motel_highway.png), [unity_motel_room_tv.png](file:///C:/Assistant/data/unity_motel_room_tv.png)
+
 
 
 
