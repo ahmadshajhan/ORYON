@@ -143,3 +143,13 @@
   - `CodeQualityNoMultiClassFilenameMismatches` — PASS (every `MonoBehaviour` matches its `.cs` filename)
   - Plus all 8 earlier animation, sidewalk, wheel, headlight, grounding, material, and 22-place catalog tests — PASS
 - **New Proof Screenshot:** `unity_home_interior.png` (`382 KB`)
+
+---
+
+## 9. Phase 3.8 GTA San Andreas Driving, Speed, Tire Spin & Chase Camera (2026-12-27)
+
+- **Build Result:** `BUILD_V12_EXIT: 0`, `renderers=772`, `missing_or_pink=0`, `meshColliders=0`, zero C# or shader errors
+- **EditMode Suite (`data/unity_phase38_tests.xml`):** **`14 passed, 0 failed, 0 skipped`** (`1.204s`)
+  - `GtaSpeedWheelSpinAutoStraightenAndFastSteeringReturn` — PASS (`>75 km/h` w/ boost, `>720°` continuous wrapped spin, `SteerAngle < 1.5°` after release, `BodyRoll < 0.5°`, `Dot(steer*up, up) > 0.9999`, `Dot(spin*right, right) > 0.9999` across full 360°!)
+  - All 13 earlier collision, side-pass, reverse-escape, road-sweep, interior, bone-motion, sidewalk, wheel/headlight, material, and code-quality tests — PASS
+- **Note:** Live Play-mode driving feel (mouse-look orbit + auto-align behind car + FOV rush + tire spin visually) remains `not verified` until user presses Play in Unity.
