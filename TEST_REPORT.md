@@ -153,3 +153,15 @@
   - `GtaSpeedWheelSpinAutoStraightenAndFastSteeringReturn` — PASS (`>75 km/h` w/ boost, `>720°` continuous wrapped spin, `SteerAngle < 1.5°` after release, `BodyRoll < 0.5°`, `Dot(steer*up, up) > 0.9999`, `Dot(spin*right, right) > 0.9999` across full 360°!)
   - All 13 earlier collision, side-pass, reverse-escape, road-sweep, interior, bone-motion, sidewalk, wheel/headlight, material, and code-quality tests — PASS
 - **Note:** Live Play-mode driving feel (mouse-look orbit + auto-align behind car + FOV rush + tire spin visually) remains `not verified` until user presses Play in Unity.
+
+---
+
+## 10. Phase 3.9 Utility AI NPC Brain, Husky Fix & GTA On-Foot Walking (2026-12-27)
+
+- **Build Result:** `BUILD_V13_EXIT: 0`, `renderers=779`, `missing_or_pink=0`, `meshColliders=0`, zero C# or shader errors
+- **EditMode Suite (`data/unity_phase39_tests.xml`):** **`17 passed, 0 failed, 0 skipped`** (`0.889s`)
+  - `NpcsHaveDistinctUtilityPersonalitiesAndSafeReactionClips` — PASS (`Arjun/Commuter`, `Maya/Stroller`, `Mike/FriendlyNeighbor`, `Stan/Jogger`, `Bruno/PlayfulDog`)
+  - `HuskyPathClearsChristmasTreePresentsAndCottageFence` — PASS (`>3.2m` clear of Christmas tree skirt & gifts)
+  - `GtaWalkModeHasSmoothInertiaAndCollisionFreeCamera` — PASS (`WalkAccel=14`, `WalkDecel=18`, `SphereCast` camera pullback)
+  - Plus all 14 earlier collision, side-pass, reverse-escape, road-sweep, interior, bone-motion, sidewalk, wheel/headlight, GTA driving, material, code-quality, and 22-place catalog tests — PASS
+- **Honest Note:** Live Play-mode AI reactions (`FleeFastCar`, `SocialGreet`, `PlayFollowHero`) and smooth mouse walking feel remain `not verified` until user presses Play in Unity.
