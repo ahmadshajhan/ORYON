@@ -50,6 +50,42 @@ def cdp_is_available(cdp_url: str = DEFAULT_CDP_URL, timeout_s: float = 0.35) ->
         return False
 
 
+def has_open_youtube_window() -> bool:
+    """Fast Win32 check for an already-open visible browser window titled with YouTube."""
+    import sys
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        found = False
+        EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+        def _cb(hwnd: int, _lp: int) -> bool:
+            nonlocal found
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            ln = user32.GetWindowTextLengthW(hwnd)
+            if ln <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(ln + 1)
+            user32.GetWindowTextW(hwnd, buf, ln + 1)
+            t = buf.value.lower()
+            if "oryon" in t:
+                return True
+            if "youtube" in t:
+                found = True
+                return False
+            return True
+
+        user32.EnumWindows(EnumProc(_cb), 0)
+        return found
+    except Exception:
+        return False
+
+
 def _parse_duration_secs(text: str) -> int | None:
     m = re.search(r"\b(\d+(?::\d{2}){1,2})\b", text or "")
     if not m:

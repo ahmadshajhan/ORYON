@@ -394,16 +394,19 @@ class OryonRuntime:
         if act == "youtube_play":
             q = str(args.get("query", "")).strip()
             pf = bool(args.get("play_first", True))
-            if not q and pf:
-                from tools.screen_browser import cdp_is_available, select_video_on_screen
-                if cdp_is_available():
-                    sel = select_video_on_screen(index=1, title_query="")
-                    if sel.get("ok") and not sel.get("dry_run"):
-                        title = str((sel.get("selected") or {}).get("title") or "first video")
+            if pf:
+                from tools.screen_browser import cdp_is_available, has_open_youtube_window, select_video_on_screen
+                yt_open = cdp_is_available() or has_open_youtube_window()
+                if yt_open and (not q or cdp_is_available()):
+                    sel = select_video_on_screen(index=1, title_query=q)
+                    if sel.get("ok"):
+                        if sel.get("dry_run"):
+                            return "done", f"Dry-run: would play '{q or 'first video'}' in the open YouTube window."
+                        title = str((sel.get("selected") or {}).get("title") or (q or "first video"))
                         return "done", (
-                            f"സ്ക്രീനിലെ ആദ്യത്തെ വീഡിയോ പ്ലേ ചെയ്യുന്നു: {title}, {owner_ml}."
+                            f"തുറന്നിരിക്കുന്ന യൂട്യൂബ് വിൻഡോയിൽ പ്ലേ ചെയ്യുന്നു: {title}, {owner_ml}."
                             if is_ml
-                            else f"Playing the first visible video on YouTube: {title}, {owner_display}."
+                            else f"Playing in your open YouTube window: {title}, {owner_display}."
                         )
             await self.registry.execute("youtube_search_play", {"query": q, "play_first": pf})
             if q:
@@ -591,6 +594,15 @@ class OryonRuntime:
             tgt = str(args.get("target", "center"))
             await self.state.broadcast("world_interact", {"action": tgt})
             return "done", (f"{tgt}-ലേക്ക് നടക്കുന്നു, {owner_ml}." if is_ml else f"Heading over to the {tgt}, {owner_display}.")
+        if act == "world_goto_place":
+            place_id = str(args.get("place", "home"))
+            plabel = str(args.get("label") or place_id.replace("_", " ").title())
+            await self.state.broadcast("world_interact", {"action": "goto_place", "place": place_id, "label": plabel})
+            return "done", (
+                f"{plabel}-ലേക്ക് യാത്ര തുടങ്ങുകയാണ്, {owner_ml}."
+                if is_ml
+                else f"Traveling to {plabel}, {owner_display}."
+            )
         if act == "world_goto_object":
             from core.character_env import load_world_layout, resolve_object_id
             raw_tgt = str(args.get("target", "")).strip()

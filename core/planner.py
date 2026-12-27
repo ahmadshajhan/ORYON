@@ -107,6 +107,7 @@ ACTION_CATALOG: dict[str, str] = {
     "world_weather": "Set weather snow/rain/clear (args: {mode: 'snow'|'rain'|'clear'})",
     "world_time_of_day": "Set sky day/sunset/night/auto (args: {mode: 'day'|'sunset'|'night'|'auto'})",
     "world_goto": "Walk to location desk/pond/garden/center (args: {target: 'desk'|'pond'|'garden'|'center'})",
+    "world_goto_place": "Travel to a named Earth or Space world place (Home, Puranadu, Camping, Meadow, Lion Plains, Highlands, Motel Road, Greenridge, Snow Peak, Last Tide, Port Rustiko, Cobalt City, Neon City, Enlanda, Orbit Station, Babbage Station, Up Base, Bridge Bay, Dark Chamber, Taris, Blue Moon, Black Hole) (args: {place: str, label: str})",
     "world_goto_object": "Walk to any 3D object, face it, and touch it (args: {target: str})",
     "unsupported_action": "Honestly refuse impossible action in this world (args: {requested: str})",
     "world_wave": "Wave hand at user (args: {})",
@@ -249,6 +250,7 @@ _ACTION_STARTERS = {
 }
 
 _APP_MAP: list[tuple[tuple[str, ...], str, str]] = [
+    (("antigravity", "anti gravity", "anti-gravity", "ആന്റി ഗ്രാവിറ്റി", "ആന്റിഗ്രാവിറ്റി"), "antigravity", "Antigravity"),
     (("vs code", "vscode", "visual studio code", "വി എസ് കോഡ്", "വിഎസ് കോഡ്"), "vscode", "VS Code"),
     (("calculator", "കാൽക്കുലേറ്റർ"), "calculator", "Calculator"),
     (("notepad", "നോട്ട്പാഡ്"), "notepad", "Notepad"),
@@ -466,6 +468,7 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
             "world_weather": f"കാലാവസ്ഥ: {args.get('mode', 'snow')}",
             "world_time_of_day": f"ആകാശം: {args.get('mode', 'day')}",
             "world_goto": f"{args.get('target', 'center')}-ലേക്ക് നടക്കുക",
+            "world_goto_place": f"{args.get('label') or args.get('place', 'place')}-ലേക്ക് യാത്ര",
             "world_goto_object": f"{args.get('target', 'object')}-അടുത്തേക്ക് നടന്ന് തൊടുക",
             "unsupported_action": "ഇത് ഇപ്പോൾ സാധ്യമല്ല",
             "world_wave": "കൈ വീശുക",
@@ -520,6 +523,7 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
         "world_weather": f"Set weather: {args.get('mode', 'snow')}",
         "world_time_of_day": f"Set sky: {args.get('mode', 'day')}",
         "world_goto": f"Walk to {args.get('target', 'center')}",
+        "world_goto_place": f"Travel to {args.get('label') or args.get('place', 'place')}",
         "world_goto_object": f"Walk to & touch {args.get('target', 'object')}",
         "unsupported_action": "Cannot perform in this world",
         "world_wave": "Wave hand",
@@ -654,10 +658,15 @@ def _classify_clause(
         wants_first = any(k in norm for k in ("first video", "first on youtube", "ഫസ്റ്റ് വീഡിയോ", "ആദ്യത്തെ വീഡിയോ", "കിടക്കുന്ന വീഡിയോ"))
         if wants_play:
             q_clean = re.sub(
-                r"(youtube|yt|utube|yutube|യൂട്യൂബിലെ|യൂട്യൂബിൽ|യൂട്യൂബ്|യൂട്യൂബ|യുട്യൂബ്|open|launch|play|watch|search|find|put|first|video|result|for|on|in|the|a|me|please|can|you|could|full|original|ഒന്ന്|പ്ലേ|ചെയ്യൂ|ചെയ്യ്|ചെയ്യാൻ|എടുക്കൂ|തുറക്കൂ|കാണിക്കൂ|വേണം)",
+                r"\b(?:youtube|yt|utube|yutube|open|launch|play|watch|search|find|put|first|video|result|for|on|in|the|a|me|please|can|you|could|full|original)\b",
                 " ",
                 raw_clause,
                 flags=re.IGNORECASE,
+            )
+            q_clean = re.sub(
+                r"(യൂട്യൂബിലെ|യൂട്യൂബിൽ|യൂട്യൂബ്|യൂട്യൂബ|യുട്യൂബ്|ഒന്ന്|പ്ലേ|ചെയ്യൂ|ചെയ്യ്|ചെയ്യാൻ|എടുക്കൂ|തുറക്കൂ|കാണിക്കൂ|വേണം)",
+                " ",
+                q_clean,
             )
             q_clean = re.sub(r"\s+", " ", q_clean).strip(" .,!?")
             if not q_clean and ("trailer" in norm or "ട്രെയിലർ" in norm):
@@ -667,6 +676,39 @@ def _classify_clause(
             if q_clean:
                 return "step", _mk(step_id, "youtube_play", {"query": q_clean, "play_first": True}, lang, tier=1), "", 0.95
         return "step", _mk(step_id, "open_app", {"app_name": "youtube", "label": "YouTube"}, lang, tier=1), "", 0.94
+
+    # 2D. Named World Places (Earth & Space from WORLD_PLAN.md — checked BEFORE world_weather so "Snow Peak" never toggles snow!)
+    _named_places: list[tuple[tuple[str, ...], str, str]] = [
+        (("puranadu", "open house", "പുറനാട്", "പുറനാട്ട", "ഓപ്പൺ ഹൗസ്"), "puranadu", "Puranadu"),
+        (("camping", "camp site", "campsite", "ക്യാമ്പിംഗ്", "ക്യാമ്പ്"), "camping", "Camping"),
+        (("snow peak", "snow mountain", "സ്നോ പീക്ക്"), "snow_peak", "Snow Peak"),
+        (("greenridge", "green ridge"), "greenridge", "Greenridge"),
+        (("lion plains", "savannah"), "lion_plains", "Lion Plains"),
+        (("motel road", "motel"), "motel_road", "Motel Road"),
+        (("last tide",), "last_tide", "Last Tide"),
+        (("port rustiko", "puerto rustiko", "rustiko"), "port_rustiko", "Port Rustiko"),
+        (("cobalt city", "cobalt"), "cobalt_city", "Cobalt City"),
+        (("neon city", "scifi city", "sci fi city"), "neon_city", "Neon City"),
+        (("highlands", "highland"), "highlands", "Highlands"),
+        (("meadow",), "meadow", "Meadow"),
+        (("enlanda", "എൻലാൻഡ"), "enlanda", "Enlanda"),
+        (("orbit station",), "orbit_station", "Orbit Station"),
+        (("babbage station", "babbage"), "babbage_station", "Babbage Station"),
+        (("up base",), "up_base", "Up Base"),
+        (("bridge bay",), "bridge_bay", "Bridge Bay"),
+        (("dark chamber", "dead space chamber"), "dark_chamber", "Dark Chamber"),
+        (("blue moon",), "blue_moon", "Blue Moon"),
+        (("black hole", "ബ്ലാക്ക് ഹോൾ"), "black_hole", "Black Hole"),
+        (("taris",), "taris", "Taris"),
+        (("go home", "go to home", "travel to home", "back to home", "return to home", "head home", "home cottage", "ഹോമിലേക്ക്"), "home", "Home"),
+    ]
+    for keys, pid, plabel in _named_places:
+        if any(k in norm for k in keys):
+            has_nav = pid == "home" or bool(toks & {"go", "travel", "drive", "fly", "visit", "take", "head", "open", "enter", "show", "reach", "move", "walk", "bring"}) or any(
+                k in norm for k in ("പോക", "പോ", "വരൂ", "യാത്ര", "തുറ", "എടു")
+            ) or len(toks) <= 3
+            if has_nav:
+                return "step", _mk(step_id, "world_goto_place", {"place": pid, "label": plabel}, lang, tier=1), "", 0.94
 
     if "wikipedia" in toks or "വിക്കിപീഡിയ" in norm:
         q = _strip_leading_verb_noise(raw_clause, ("search", "open", "find", "look", "up", "read", "show", "on", "in", "about", "for", "wikipedia", "wiki", "article", "page", "the", "please", "വിക്കിപീഡിയ", "വിക്കിപീഡിയയിൽ", "സേർച്ച്", "തുറക്കൂ", "തിരയൂ", "കാണിക്കൂ"))

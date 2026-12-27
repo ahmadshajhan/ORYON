@@ -53,31 +53,79 @@ def discover_start_apps(force_refresh: bool = False) -> list[dict[str, str]]:
         return []
 
 
+def _find_direct_exe(app_query: str) -> str | None:
+    """Find per-user or Program Files .exe directly (handles Electron apps like Antigravity reliably)."""
+    q = re.sub(r"[^a-z0-9]", "", (app_query or "").lower())
+    if not q:
+        return None
+    exe = shutil.which(app_query) or shutil.which(f"{app_query}.exe")
+    if exe:
+        return exe
+    roots = [
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs",
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files")),
+        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")),
+    ]
+    for r in roots:
+        if not r.is_dir():
+            continue
+        try:
+            for d in r.iterdir():
+                if not d.is_dir():
+                    continue
+                if q in re.sub(r"[^a-z0-9]", "", d.name.lower()):
+                    for cand in d.glob("*.exe"):
+                        cn = re.sub(r"[^a-z0-9]", "", cand.stem.lower())
+                        if "uninstall" in cn or "update" in cn:
+                            continue
+                        if cn == q or q in cn:
+                            return str(cand)
+        except Exception:
+            continue
+    return None
+
+
 def open_installed_app_runtime(app_name: str, dry_run: bool | None = None) -> dict[str, Any]:
-    """Open ANY installed desktop or Microsoft Store app discovered at runtime via Get-StartApps."""
+    """Open or focus ANY installed desktop or Microsoft Store app (StartApps + direct .exe fallback)."""
     bridge = get_automation_bridge()
     dr = bridge.is_dry_run(dry_run)
     q = (app_name or "").strip().lower()
     if not q:
         return {"ok": False, "status": "clarify", "error": "No app name provided."}
 
+    direct_exe = _find_direct_exe(q)
     apps = discover_start_apps()
     exact = next((a for a in apps if a["name"].lower() == q), None)
     partial = exact or next((a for a in apps if q in a["name"].lower()), None)
-    if not partial:
-        # Honest fallback: check PATH executable
-        exe = shutil.which(q) or shutil.which(f"{q}.exe")
-        if exe:
-            if not dr:
-                subprocess.Popen([exe])
-            log_automation_action("open_app_runtime", {"app": app_name, "exe": exe}, "dry_run" if dr else "ok", dry_run=dr)
-            return {"ok": True, "status": "launched", "name": app_name, "target": exe, "dry_run": dr}
-        log_automation_action("open_app_runtime", {"app": app_name}, "not_installed", "Not found in StartApps/PATH", dry_run=dr)
+
+    if not dr:
+        # Focus already-running window first so apps like Antigravity jump straight to the foreground
+        try:
+            from tools.windows_apps import _bring_win32_foreground
+            if _bring_win32_foreground(partial["name"] if partial else app_name):
+                log_automation_action("open_app_runtime", {"app": app_name}, "focused", "Brought running window to front")
+                return {"ok": True, "status": "focused", "name": partial["name"] if partial else app_name, "target": direct_exe or "", "dry_run": False}
+        except Exception:
+            pass
+
+    if not partial and not direct_exe:
+        log_automation_action("open_app_runtime", {"app": app_name}, "not_installed", "Not found in StartApps/PATH/Programs", dry_run=dr)
         return {"ok": False, "status": "not_installed", "error": f"{app_name} is not installed on this laptop."}
 
+    # Prefer direct executable launch when found (more reliable than shell:AppsFolder for Electron apps like Antigravity)
+    if direct_exe:
+        if not dr:
+            subprocess.Popen([direct_exe], shell=False)
+        log_automation_action("open_app_runtime", {"app": app_name, "exe": direct_exe}, "dry_run" if dr else "ok", dry_run=dr)
+        return {"ok": True, "status": "launched", "name": partial["name"] if partial else app_name, "target": direct_exe, "dry_run": dr}
+
+    assert partial is not None
     target_uri = f"shell:AppsFolder\\{partial['app_id']}"
     if not dr:
-        os.startfile(target_uri)
+        try:
+            os.startfile(target_uri)
+        except OSError:
+            subprocess.Popen(["explorer.exe", target_uri], shell=False)
     log_automation_action("open_app_runtime", {"app": app_name, "matched": partial["name"]}, "dry_run" if dr else "ok", dry_run=dr)
     return {"ok": True, "status": "launched", "name": partial["name"], "target": target_uri, "dry_run": dr}
 
