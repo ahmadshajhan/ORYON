@@ -1,0 +1,112 @@
+# ORYON — Asset Manifest (`D:\3d` originals NEVER modified)
+
+- **Last updated:** 2026-12-27 (Phase 1)
+- **Source folder:** `D:\3d` (`223` files, `15.772 GB` — read-only originals)
+- **Target Unity project:** `C:\OryonUnity` (Git + Git LFS, URP)
+- **Rule:** Every extracted archive goes into its own folder under `C:\OryonUnity\Assets\ThirdParty\[Name]\`. Zero scripts/executables inside archives are executed. Every `.unitypackage` is inspected in a throwaway test project first.
+
+Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-export` | `blocked-engine` | `broken-empty` | `missing-deps` | `excluded-security` | `imported-verified` | `replaced`
+
+---
+
+## 1. Main Starting Place: Home (§3.1)
+
+| File | Size | Contents / Audit | Target Use | Status | Licence |
+|---|---|---|---|---|---|
+| `Realistic+Wooden+Cottage+Garden+House,+PBR+Textured+3D+Model.zip` | `2288.54 MB` | 162 items: `.fbx`, `.obj`/`.mtl`, `Countryside Wooden Cottage.blend`, 45 `.png`, 45 `.tx`, 17 `.jpg`, 2 `.hdr`, 2 nested `.zip` | **Home** textures & source geometry (generate 2K/1K runtime copies) | `pending` | Unknown (CGTrader download — personal/check EULA) |
+| `cgtrader_optimized_Realistic+Wooden+Cottage+Garden+House_+3D+Model.fbx` | `24.49 MB` | Optimized standalone FBX | **Home** primary mesh | `pending` | Unknown (CGTrader) |
+
+## 2. Existing ORYON Place: Puranadu / Open House (§3.2)
+
+| Asset | Source | Target Use | Status | Licence |
+|---|---|---|---|---|
+| Existing snow village, coconut palms, villa, lake, props | `C:\Assistant\hud\src\scenes\SnowWorldScene.tsx`, `worldLayout.ts`, `blender\oryon_world.glb` | **Puranadu** Unity scene (kept intact with snow, palms, controls) | `pending` | Project-owned + CC0 props |
+
+## 3. Earth Cities & Places (§3.3)
+
+| Place | File(s) | Size | Contents / Issues | Status | Licence |
+|---|---|---|---|---|---|
+| **Camping** | `camping(1).rar` | `606.00 MB` | 222 items: `camping.blend/.fbx/.obj/.mtl`, 127 `.jpg`, 15 `.png`, 10+ swamp `.fbx`, 9 `.exr` | `pending` | Unknown |
+| **Meadow** | `SampleScene.unity` | `16.41 MB` | Standalone medieval/dungeon scene (`Arch and Chains`, `Weapons`, `Shields`, `PolybrushMesh-1426`); **63 unique GUID refs missing assets** | `missing-deps` *(build Meadow from `naturekit2` unless missing package provided)* | Unknown |
+| **Nature Kit** | `naturekit2.unitypackage` | `123.64 MB` | 164 assets: 30 `.prefab`, 30 `.mat`, 23 `.png`, 19 `.tga`, 10 `.fbx`, 9 `.controller`, 4 `.hdr`, **0 `.cs` scripts** (`NatureKit`, `House/cozy_cabin`, **`birdsS/Birds`**) | `pending` *(import in throwaway project first)* | Unknown |
+| **Highlands** | `landscape.rar`, `landscape.blend` | `125.48` / `461.00 MB` | `landscape.blend` + 30 `.png` (duplicate `.blend`) | `needs-blender-export` | Unknown |
+| **Motel Road** | `Cinematic-Motel-Environment.rar` | `87.24 MB` | `.max`, `.dwg`, `.fbx`, `.obj`/`.mtl` (check embedded textures) | `pending` | Unknown |
+| **Greenridge** | `Hieght+Map.tif`, `Details+Normal+Map.tif`, `Quite+Greenish+one.tif`, `The+One+u+saw+in+Thumbnail.tif`, `High.obj`, `textures.zip`, `Tree+1.glb`, `Tree+1.obj` | `268.44` / `805.31×3` / `501.04` / `2.14` / `30.04` / `5.22 MB` | **`High.obj` has no `mtllib`**. **`Tree+1.obj` missing `.mtl`**. `Tree+1.glb` has `skins=1, anims=0`. **Exact `"Hieght Map"` typo matches Snow Peak** (likely higher-res sibling of Snow Peak; 3 raw TIFFs = `2.4 GB`!) | `pending` *(confirm whether merged with Snow Peak)* | Unknown |
+| **Snow Peak** | `Snow+MountaIN.rar` | `361.49 MB` | `High Poly.obj` (`241 MB`), `Low Poly.obj` (`19.6 MB`), `Normal Map.tif`, `a bit Lighter.tif`, `Hieght Map.tif` (`268.44 MB`), `Base Color.jpg`, `Render.jpg` | `pending` | Unknown |
+| **Last Tide** | `The+Last+Tide+glb.zip`, `textures (1).zip` | `494.25` / `484.81 MB` | `The Last Tide.glb` (`meshes=10, mats=9, imgs=17, skins=0`); 25 external textures | `pending` | Unknown |
+| **Port Rustiko** | `puerto+rustiko.obj`, `puerto_rustiko.mtl`, `tex.rar` | `11.21` / `0.003` / `30.55 MB` | `mtllib ./puerto_rustiko.mtl` **matches** disk file; 9 textures in `tex.rar` | `pending` | Unknown |
+| **Cobalt City** | `cobalt_city.zip` | `2.36 MB` | `cobalt city.obj`, `cobalt_city.mtl`, 6 `.jpg`, 2 `.txt` (verify `mtllib` after extract) | `pending` | Unknown |
+| **Neon City** | `SciFy+Environment.blend`, `Textures.rar` | `1.08` / `46.14 MB` | `.blend` + 5 `.png` | `needs-blender-export` | Unknown |
+| **Lion Plains** | *(built from `naturekit2` + Lioness/Rabbit)* | — | Savannah/plains zone with roaming animals | `pending` | — |
+
+## 4. Animals & Birds (§3.4)
+
+| Who | File(s) | Size | Audit | Status | Licence |
+|---|---|---|---|---|---|
+| **Birds** | `Realistic+Kwi_GLB.zip` | `17.62 MB` | Static (`skins=0, anims=[]`), named **`Kwi` (likely flightless kiwi!)** → use `naturekit2`'s `Assets/birdsS/Birds` for flying flocks; place `Kwi` as ground bird | `needs-blender-rig` | Unknown |
+| **Lioness** | `Realistic+Lioness_GLB.zip`, `Textures (2).zip` | `5.47` / `5.23 MB` | Static (`skins=0, anims=[]`) — must rig in Blender before walk/run/hunt | `needs-blender-rig` | Unknown |
+| **Rabbit** | `Realistic+Rabbit_GLB.zip`, `Textures (3).zip` | `1.52` / `1.41 MB` | Static (`skins=0, anims=[]`) — must rig in Blender before hopping | `needs-blender-rig` | Unknown |
+
+## 5. Characters (§3.5)
+
+| Who | File(s) | Size | Audit | Status | Licence |
+|---|---|---|---|---|---|
+| **Main villain** | `FantasyFox.obj` | `188.37 MB` | `mtllib FantasyFox.mtl` **missing**; static OBJ | `needs-blender-rig` | Unknown |
+| **Enemy** | `Iron-Stalker-Blender-v005.zip` | `207.34 MB` | `Iron-Stalker.blend` + `.txt` (inspect rig in Blender 5.3) | `needs-blender-export` | Unknown |
+| **Monster** | `Uv+Ready.obj`, `Texture.rar` | `24.54` / `626.03 MB` | `mtllib Uv Ready.mtl` **missing**; 204 `.png` textures; static OBJ | `needs-blender-rig` | Unknown |
+| **Robot characters** | `Enceladus.obj`, `Texture (1).rar` | `79.91` / `690.49 MB` | `mtllib Enceladus.mtl` **missing**; 100 `.png` textures; static OBJ | `needs-blender-rig` | Unknown |
+| **Space robots** | `Main.blend`, `Textures (4).zip` | `12.50` / `41.61 MB` | `.blend` + 6 `.png` | `needs-blender-export` | Unknown |
+| **Space trooper** | `TOON+TROOPER.7z` | `7.67 MB` | `.blend/.fbx/.obj/.mtl` + 2 `.jpg` | `pending` | Unknown |
+
+## 6. Vehicles (§3.6)
+
+| Name | File(s) | Size | Audit | Status | Licence |
+|---|---|---|---|---|---|
+| **Thunder** (main + flying car) | `Post_Apocalyptic_UAZ.glb`, `Post_Apocalyptic_UAZ_textures.7z` | `152.66` / `147.58 MB` | `meshes=8, mats=4, imgs=12, skins=0`; **separate wheel nodes (`_body_source`, `_whels`, `wheels_left_1`)** | `pending` | Unknown |
+| **Scout** | `gltf.glb` | `0.016 MB` | **EMPTY ARMATURE (`meshes=0, mats=0, imgs=0, skins=1`) — no mesh!** | `broken-empty` *(needs replacement)* | Unknown |
+| **Bumble** | `Beetle+-+OBJ.obj/.mtl`, `Textures+and+Materials.zip` | `15.27` / `0.001` / `1.59 MB` | **`mtllib` mismatch:** expects `Beetle - OBJ.mtl` (disk: `Beetle+-+OBJ.mtl`) | `pending` *(fix `mtllib` on copy)* | Unknown |
+| **Comet** | `CAR+VAZ+2101+obj++.obj/.mtl`, `TEXTURA+CAR+VAZ+2101.rar` | `92.84` / `0.006` / `2.07 MB` | **`mtllib` mismatch:** expects `CAR VAZ 2101 obj  .mtl` (disk: `CAR+VAZ+2101+obj++.mtl`) | `pending` *(fix `mtllib` on copy)* | Unknown |
+| **Falcon** | `2.glb` | `19.86 MB` | Ford Mustang **GT500** (`meshes=116, mats=18, imgs=0` — **no embedded textures**) | `pending` *(check external mats/assign URP paints)* | Unknown |
+| **Titan** (truck) | `LIAZ+300+truck+for+SALE.rar` | `478.87 MB` | `LIAZ_300_truck for sale.blend` + 14 `.jpg` + `.exr` *(listed twice in prompt; "another city" file missing)* | `needs-blender-export` | Unknown |
+| **Blaze** | `Toyota_MR2_SW20_Rev_2_1993_OBJ_by_Nominous.zip` | `46.51 MB` | `.obj` + `.mtl` + `.txt` | `pending` | Unknown |
+| **Street cars** | `CARS.zip` | `195.94 MB` | `Low Poly Cars Set.fbx/.max/.obj/.mtl` + 13 textures (name each car on extract) | `pending` | Unknown |
+| **E-45** (plane) | `E-45-Aircraft.zip` | `81.28 MB` | 3 `.blend`, 3 `.fbx`, `.dae`, `.3ds`, `.abc`, 7 `.jpg` | `pending` | Unknown |
+| **Voyager** (spaceship) | `3D+Models+and+Textures(1).rar` | `262.71 MB` | `bsdtar` failed (RAR5 dict size) — inspecting via `7-Zip` once installed | `pending-7z` | Unknown |
+| **Nova** (spaceship) | `DEtaile+SpaceShip.blend` | `124.85 MB` | `.blend` | `needs-blender-export` | Unknown |
+
+## 7. Space (§3.7)
+
+| Name | File(s) | Size | Audit | Status | Licence |
+|---|---|---|---|---|---|
+| **Enlanda** | `Enlanda_Project_Base.zip` | `1602.22 MB` | **UNREAL ENGINE project** (`.uproject`, 2 `.umap`, 60 `.uasset`) — **cannot import directly into Unity** | `blocked-engine` *(needs UE export or approved replacement hub)* | Unknown |
+| **Galaxy sky** | `Free+Galaxies+8k.hdr` | `114.26 MB` | 8K HDR (keep original; make 2K/4K Unity copy) | `pending` | Unknown |
+| **Sky HDRI** | `Free+HDRI+8k.hdr` | `60.73 MB` | 8K HDR (keep original; make 2K/4K Unity copy) | `pending` | Unknown |
+| **Earth** | `earth-00-glb.rar`, `texture (2).rar` | `15.90` / `120.98 MB` | `earth-00.glb` + 3 `.tif`, 2 `.png` | `pending` | Unknown |
+| **Moon** | `MOON05.glb`, `Moon+texture.rar` | `47.89` / `97.38 MB` | `meshes=1, mats=1, imgs=1`; 2 `.tif` | `pending` | Unknown |
+| **Blue Moon** | `BlueMoon_AndyModel_v01.fbx`, `Textures (5).zip` | `4.36` / `376.57 MB` | FBX + 51 `.png` | `pending` | Unknown |
+| **Solar System** | `Solar+System.obj`, `Textures (1).rar`, `Planets_Blendfile_Textures.rar` | `55.82` / `8.20` / `17.85 MB` | `Solar System.mtl` **missing**; `Planets.blend` + 14 `.jpg`, 2 `.tif` available | `needs-blender-export` | Unknown |
+| **Black Hole** | `BlackHole.c4d`, `Tex.zip` | `0.45` / `0.19 MB` | Cinema 4D native (no C4D installed); `Tex.zip` only has `galaxy.jpg` | `replaced` *(custom Unity accretion-disk shader planned)* | Unknown |
+| **Babbage Station** | `BabbageStation.zip` | `12.22 MB` | 11 modular `.obj` parts + 13 `.jpg` | `pending` | Unknown |
+| **Up Base** | `up_base.zip` | `5.75 MB` | `up_base.fbx/.obj/.mtl` + 40 `.bmp` | `pending` | Unknown |
+| **Bridge Bay** | `BridgeBay_GLB.zip` | `9.77 MB` | 13 modular `.glb` deck/corridor/holo-table modules | `pending` | Unknown |
+| **Orbit Station** | `blend.zip` | `9.26 MB` | `Space Station Scene.blend` + 17 `.jpg` | `needs-blender-export` | Unknown |
+| **Dark Chamber** | `Dead+Space+chamber.obj` | `75.46 MB` | `mtllib Dead Space chamber.mtl` **missing** | `pending` | Unknown |
+
+## 8. Unlabelled Files (§3.8)
+
+| File | Size | Contents | Proposed Use | Status |
+|---|---|---|---|---|
+| `Project+Files.rar` | `88.17 MB` | `SM_SkyDome01.FBX`, `kloppenheim_06_8k.jpg`, `SkyDome01.tmi`, `Twinmotion Landscape.tm` | Earth sky dome FBX + 8K sky jpg (`.tm`/`.tmi` Twinmotion proprietary) | `pending` |
+| `Blender.zip` | `1.16 MB` | `Purple Voxel Wave.blend` + duplicate nested zip | Optional abstract prop / skip | `pending` |
+| `Taris+(4k).zip` | `70.84 MB` | 6× 4K maps (`Diffuse`, `Bump`, `Clouds`, `Clouds Bump`, `Lights Metropolis`, `Specular`) | **Sci-fi inhabited city planet "Taris"** in Space | `pending` |
+
+## 9. Unlisted Files in `D:\3d` (`146` Files)
+
+| Category | Key Files | Count | Planned Use | Status |
+|---|---|---|---|---|
+| **Rocket** | `arunangshubanerjee-rocket-ship-2090.glb` (`10.98 MB`) | 1 | Primary launch **Rocket** (solves §3.9 "no rocket"!) | `pending` |
+| **Rigged hero/companions** | `quaternius_cc0-raccoon-1287.glb` (`8 anims`), `quaternius_cc0-robot-1296.glb` (`14 anims`), `quaternius_cc0-george-1063.glb` (`20 anims`), `quaternius_cc0-leela-1117.glb` (`18 anims`), `male/female/mike/stan` | 8 | **Playable Raccoon hero**, robot & NPC companions | `pending` (CC0) |
+| **Extra cities/buildings** | `steampunk_bar.glb`, `fantastic_city_25_xyzdaily.glb`, `abandoned_city_street_for_games.glb`, `abandoned_horror_city___night_street_for_game.glb`, `christmas_gingerbread_house.glb`, `stylized_house_with_tent.glb`, `stylized_palm_tree_set.glb`, `low_poly_city_v2.glb`, `lighthouse_of_x-six.glb`, `crypt_of_kings.glb`, `egyptian_portal.glb`, `bahay_kubo_balikat_ulo.glb`, `maple_lantern_house.glb` | 13+ | Extra districts / replacement for missing `"another city"` & Enlanda props | `pending` |
+| **Extra vehicles/props/animals** | `m_mini_hoo-plane-4948.glb`, `blendertimer-biplane-131.glb`, `the_iop-christmas-tree-2994.glb`, `quaternius_cc0-*` props & animals, `pixellabs-*` (9 files incl. unrigged `3347`) | ~115 | Props, ambient wildlife, optional Scout replacement | `pending` |
+| **Duplicates (`(1)`)** | `quaternius_cc0-frog-1060 (1).glb`, `quaternius_cc0-mike-1167 (1).glb`, `quaternius_cc0-spider-1368 (1).glb` | 3 | Ignore duplicates | `pending` |
+| **Non-3D / SECURITY** | **`client_secret_779633938526-*.json`** (Google OAuth secret!), `ORYON_MASTER_PROMPT.md`, `ORION_FIX_PROMPT.md`, `oryon_voiceover.wav`, `The_Keynote_Shift.mp3`, `Gemini_Generated_Image_*.png` | 6 | **DO NOT IMPORT into Unity.** Remove duplicate OAuth JSON from `D:\3d` manually (already safely in `C:\Assistant\data\mail\`). | `excluded-security` |
