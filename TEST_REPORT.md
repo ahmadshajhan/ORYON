@@ -207,3 +207,21 @@
   - **`B-20` (re-auth needed):** `get_secret('gmail_oauth_token_json')` in `WinVaultKeyring` returned `False` right now — run one-time browser consent when ready to use Gmail tools.
   - **`B-24` (live click `not verified`):** No YouTube browser window was open to test clicking `#1` live.
   - **Security:** Duplicate `D:\3d\client_secret_779633938526-*.json` (`408 B`) still exists — delete manually from `D:\3d` (Rule 5: we never modify `D:\3d`).
+
+---
+
+## 12. Phase 4.5 Living Weather, Wind Sway, Nature Audio, Curved Palm Fix & Battery Guardian (`2026-12-27`)
+
+- **Rebuilt Both Scenes:** `Earth_Home` (`v14`: `renderers=779, missing_or_pink=0, meshColliders=0`) & `Earth_Puranadu` (`v7`: `renderers=625, missing_or_pink=0, meshColliders=0`)
+- **Fixed Bugs & New Innovations (`B-41`, `B-42`):**
+  - Curved `Cube.001` trunk mesh vertex sampler → **3 stacked offset `CapsuleCollider`s** + **ALL 10 `Palm_0..9` climbable/shakeable** (`C` hug-climb, `K` shake) + bouncing physical `FallingCoconut`
+  - `CompanionFollower` `PushOutOfSolids` + tangent slide (prevents clipping inside trunks/walls)
+  - `WindAndNatureSystem` multi-octave gusts swaying all palms, trees, wheat, and bushes
+  - `DecemberAtmosphere` auto-cycling `ClearBreeze → Snowfall → TropicalRain → RainStorm` (`R` toggle), soft circular snow (no white squares!), diagonal wind-angled rain, splashes, drifting leaves, **real surface wetness (`_Smoothness → 0.72` + darkening, dries back out)**, lightning flash
+  - `NatureAudioEngine` 100% procedural C# DSP audio (wind, palm rustle, rain muffled indoors `28%`, distant thunder, coconut thud, battery chime)
+  - `LaptopBatteryMonitor` real Windows `SystemInfo.batteryLevel` alerts (`30%/20%/10%`, charger connected, unplugged+low combo) + top-right HUD pill & Coconut counter
+  - Clean non-overlapping HUD (`toast y=98`), scene-aware minimap (`Puranadu` road `Z=18`, lake, rocket vs `Home` road `Z=27`, cottage)
+- **Test Results:**
+  - **EditMode ([unity_editmode_phase4f.xml](file:///C:/Assistant/data/unity_editmode_phase4f.xml)):** **`23/23 PASS, 0 FAIL`** (`2.28s`)
+  - **PlayMode ([unity_playmode_phase4f.xml](file:///C:/Assistant/data/unity_playmode_phase4f.xml)):** **`8/8 PASS, 0 FAIL`** (`11.22s`) — including `Puranadu_CurvedPalmHugClimbWindSwayRainWetnessAndBatteryAlerts` (wind sway, hug-climb `<0.95m`, bouncing coconut, `Robot` trunk push-out `>0.55m`, rain wetness `>0.08`, battery thresholds/charger/unplug alerts!).
+- **Honest Note:** Visual rendering of live **rain particles + wet glossy sheen + audio volume balance** in Play mode should be checked interactively by pressing `R` and `C`/`K` in Unity (`batchmode -nographics` validates state/material/physics values, not speaker acoustics).
