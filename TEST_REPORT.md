@@ -188,4 +188,22 @@
     - `ThunderCollidesSolidlyWithRocketAndVillageHut` (verified clear-space impact on **both** `Village_KeralaHut` & `LaunchRocket`, plus `Puranadu_Hut_Enter` strictly outside hut collider!)
     - `PuranaduAnimalsAndVillagerHaveBoneBoundLegacyClips`
 - **GPU Proof Screenshots:** [unity_puranadu_overview.png](file:///C:/Assistant/data/unity_puranadu_overview.png), [unity_puranadu_palms_lake.png](file:///C:/Assistant/data/unity_puranadu_palms_lake.png), [unity_puranadu_farms.png](file:///C:/Assistant/data/unity_puranadu_farms.png), [unity_puranadu_rocket.png](file:///C:/Assistant/data/unity_puranadu_rocket.png)
-- **Honest Notes:** `PalmTreeSet.glb` is imported into `Assets/ThirdParty/Puranadu/` (`pending` placement in a later polish). Live interactive Play-mode checks (`C` climb coconut tree & drop coconut, `E` enter/exit `Puranadu Hut`, fish swimming orbit, `M` World Map scene switch `Earth_Home ↔ Earth_Puranadu`, voice WebSocket routing) remain **`not verified`** until user opens `C:\OryonUnity` in Unity and presses Play.
+- **Phase 4b Closeout — `PalmTreeSet.glb` (`14/14` GLBs placed), Git LFS & Live PlayMode Suite (`v6`):**
+  - **Git LFS:** `git-lfs/3.8.1` verified installed; `C:\OryonUnity` `git lfs fsck` **OK** (`281.94 MB`, 18 patterns, under 1 GB cap — local repo); `C:\Assistant` `git lfs install --local` initialized + binary patterns added to `.gitattributes`.
+  - **Standard `.asmdef` architecture:** `Oryon.Runtime`, `Oryon.Editor`, `Oryon.Tests.Editor`, `Oryon.Tests.PlayMode`.
+  - **Build `v6`:** `renderers=625`, `missing_or_pink=0`, `meshColliders=0`, **14/14 Puranadu `.glb`s placed** (`GrovePalm_0..3` upright `-90°`).
+  - **EditMode Suite ([unity_editmode_phase4d.xml](file:///C:/Assistant/data/unity_editmode_phase4d.xml)):** **`23/23 PASS, 0 FAIL`** (`1.69s`).
+  - **Real Unity PlayMode Suite ([unity_playmode_phase4d.xml](file:///C:/Assistant/data/unity_playmode_phase4d.xml)):** **`7/7 PASS, 0 FAIL`** (`6.91s`):
+    - `Puranadu_PalmClimberClimbsDropsCoconutAndDescends` — PASS
+    - `Puranadu_FishOrbitsAndLilypadBobsInLake` — PASS
+    - `Puranadu_HutPortalTeleportsIntoInteriorAndBackOutside` — PASS
+    - `SceneTravelManager_RoundTripsBetweenPuranaduAndHome` — PASS (`Earth_Puranadu ↔ Earth_Home`)
+    - `Home_DayNightAtmosphereCyclesDuskNightDay` — PASS
+    - `Home_VehicleThunderAcceleratesSpinsAndTogglesLights` — PASS
+    - `Home_NpcUtilityAIStaysActiveAndGreetsHero` — PASS (caught & fixed real `_greetCooldown` bug `B-40`!)
+- **Remaining Honest Manual Items (cannot run autonomously without user):**
+  - **`B-03` (`not verified`):** Cold Windows reboot + verify `READY_TO_LISTEN_SEC <= 15` in `C:\Assistant\data\startup.log` (currently only launcher start line logged at `10:21:51`).
+  - **`B-15` (`not verified`):** `pixellabs-glb-3347.glb` / `main_char.glb` unrigged static mesh (`D:\Downloads-Windows\pixellabs-glb-3347.glb` not present; Unity uses rigged CC0 `Raccoon`, `Robot`, `George`, `Leela`).
+  - **`B-20` (re-auth needed):** `get_secret('gmail_oauth_token_json')` in `WinVaultKeyring` returned `False` right now — run one-time browser consent when ready to use Gmail tools.
+  - **`B-24` (live click `not verified`):** No YouTube browser window was open to test clicking `#1` live.
+  - **Security:** Duplicate `D:\3d\client_secret_779633938526-*.json` (`408 B`) still exists — delete manually from `D:\3d` (Rule 5: we never modify `D:\3d`).
