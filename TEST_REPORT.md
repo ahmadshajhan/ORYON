@@ -239,3 +239,17 @@
   - **EditMode ([unity_editmode_homev16.xml](file:///C:/Assistant/data/unity_editmode_homev16.xml)):** **`23/23 PASS, 0 FAIL`** (`1.09s`)
   - **PlayMode ([unity_playmode_homev16.xml](file:///C:/Assistant/data/unity_playmode_homev16.xml)):** **`8/8 PASS, 0 FAIL`** (`9.07s`)
   - **GPU Screenshots:** [unity_home_overview.png](file:///C:/Assistant/data/unity_home_overview.png), [unity_home_hero_thunder.png](file:///C:/Assistant/data/unity_home_hero_thunder.png), [unity_home_falcon_street.png](file:///C:/Assistant/data/unity_home_falcon_street.png)
+
+---
+
+## 14. Phase 4.7 Solid Hills, Gentle Audio, Vehicle Engine Sound, Smooth Traffic & Door Fix (`2026-12-27`)
+
+- **Rebuilt `Earth_Home` (`v17`):** `renderers=1000, missing_or_pink=0, meshColliders=0, cars=5, lamps=7`
+- **Fixes (`B-44`):**
+  - Snug solid `BoxCollider`s on all 5 `Home_Hill`s + 19 extra forest trees framing cottage & slopes
+  - [NatureAudioEngine.cs](file:///C:/OryonUnity/Assets/Scripts/World/NatureAudioEngine.cs): `MasterVolume=0.22`, warm low-passed drizzle (zero static pops), **`N` Mute/Unmute** toggle
+  - [VehicleAudioEngine.cs](file:///C:/OryonUnity/Assets/Scripts/Vehicles/VehicleAudioEngine.cs): ignition crank, gentle RPM engine purr, dual-tone **`H` horn**, soft shutoff fade
+  - [TrafficCarAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/TrafficCarAI.cs): smooth lane recycling off-screen (zero spinning donuts)
+  - Razor-thin translucent rain streaks (`0.012..0.022`, alpha `0.22`, `58s` weather cycle)
+  - Widened cottage gate + `Home_Door_Trigger_Enter` (`InteractRadius=5.8m`) + visible golden Welcome Mat + NPC/crew speech chatter
+- **Verification:** **`23/23` EditMode** ([unity_editmode_phase47.xml](file:///C:/Assistant/data/unity_editmode_phase47.xml)) + **`9/9` PlayMode** ([unity_playmode_phase47.xml](file:///C:/Assistant/data/unity_playmode_phase47.xml)) = **`32/32 PASS`** (`0` failures).
