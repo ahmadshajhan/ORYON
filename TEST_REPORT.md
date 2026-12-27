@@ -253,3 +253,13 @@
   - Razor-thin translucent rain streaks (`0.012..0.022`, alpha `0.22`, `58s` weather cycle)
   - Widened cottage gate + `Home_Door_Trigger_Enter` (`InteractRadius=5.8m`) + visible golden Welcome Mat + NPC/crew speech chatter
 - **Verification:** **`23/23` EditMode** ([unity_editmode_phase47.xml](file:///C:/Assistant/data/unity_editmode_phase47.xml)) + **`9/9` PlayMode** ([unity_playmode_phase47.xml](file:///C:/Assistant/data/unity_playmode_phase47.xml)) = **`32/32 PASS`** (`0` failures).
+
+---
+
+## 15. Phase 5 Unity `Earth_Camping` Scene (`camping(1).rar` → `camping_clean.glb`) (`2026-12-27`)
+
+- **Asset Optimization (`D:\3d` untouched):** Extracted safely to scratch (`0` scripts/EXEs). Converted `camping.obj` via **Blender 5.3** → slim Y-up **`camping_clean.glb` (`8.30 MB`, 51 meshes, 32 named mats)** + 11 downscaled 1K JPEGs (`3.81 MB`, **50× lighter** than raw `606 MB` archive).
+- **Scene Build (`v5`):** `renderers=141, missing_or_pink=0, meshColliders=0, cars=2` — flickering [CampfireFlicker.cs](file:///C:/OryonUnity/Assets/Scripts/World/CampfireFlicker.cs) hearth + embers, lanterns, chairs, sideways bench log, `36` perimeter forest trees w/ solid trunk colliders, `5` solid `Camp_Ridge` `BoxCollider`s, tent colliders, `Thunder`, `Crimson GT`, `Raccoon`, `Robot`, `George`, `Leela`, `Camper_Maya`, dynamic wind/rain/wetness/soft audio/battery guardian, and 1-click **`Home` / `Puranadu` / `Camp`** buttons!
+- **Build Settings:** `Earth_Home` (`0`), `Earth_Puranadu` (`1`), `Earth_Camping` (`2`).
+- **Verification:** **`28/28` EditMode** ([unity_editmode_phase5b.xml](file:///C:/Assistant/data/unity_editmode_phase5b.xml)) + **`10/10` PlayMode** ([unity_playmode_phase5b.xml](file:///C:/Assistant/data/unity_playmode_phase5b.xml)) = **`38/38 PASS`** (`0` failures).
+- **GPU Proof Screenshots:** [unity_camping_overview.png](file:///C:/Assistant/data/unity_camping_overview.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png), [unity_camping_vehicles.png](file:///C:/Assistant/data/unity_camping_vehicles.png)

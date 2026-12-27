@@ -31,7 +31,7 @@ Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-e
 
 | Place | File(s) | Size | Contents / Issues | Status | Licence |
 |---|---|---|---|---|---|
-| **Camping** | `camping(1).rar` | `606.00 MB` | 222 items: `camping.blend/.fbx/.obj/.mtl`, 127 `.jpg`, 15 `.png`, 10+ swamp `.fbx`, 9 `.exr` | `pending` | Unknown |
+| **Camping** | `camping(1).rar` | `606.00 MB` | Extracted safely to scratch (`0` scripts/EXEs). Converted `camping.obj` via **Blender 5.3** → slim Y-up **`camping_clean.glb` (`8.30 MB`, 51 meshes, 32 named mats)** + 11 downscaled 1K JPEGs (`3.81 MB`, **50× smaller**!). Skipped raw `527 MB` `.blend`, giant `.exr`s, and vertical-axis `camping.fbx`. Placed in **`Earth_Camping.unity`** (`renderers=141, missing_or_pink=0, meshColliders=0`) w/ flickering campfire, lanterns, crew, `Thunder` & `Crimson GT`, solid ridges & **`38/38` tests PASS**. | `imported-verified` *(Phase 5)* | Unknown |
 | **Meadow** | `SampleScene.unity` | `16.41 MB` | Standalone medieval/dungeon scene (`Arch and Chains`, `Weapons`, `Shields`, `PolybrushMesh-1426`); **63 unique GUID refs missing assets** | `missing-deps` *(build Meadow from `naturekit2` unless missing package provided)* | Unknown |
 | **Nature Kit** | `naturekit2.unitypackage` | `123.64 MB` | 164 assets: 30 `.prefab`, 30 `.mat`, 23 `.png`, 19 `.tga`, 10 `.fbx`, 9 `.controller`, 4 `.hdr`, **0 `.cs` scripts** (`NatureKit`, `House/cozy_cabin`, **`birdsS/Birds`**) | `pending` *(import in throwaway project first)* | Unknown |
 | **Highlands** | `landscape.rar`, `landscape.blend` | `125.48` / `461.00 MB` | `landscape.blend` + 30 `.png` (duplicate `.blend`) | `needs-blender-export` | Unknown |
