@@ -350,6 +350,22 @@
   - **PlayMode ([unity_playmode_phase75c.xml](file:///C:/Assistant/data/unity_playmode_phase75c.xml)):** **`11/11 PASS, 0 FAIL`** (`21.66s`)
   - **GPU Screenshots:** [unity_meadow_overview.png](file:///C:/Assistant/data/unity_meadow_overview.png), [unity_meadow_cabin_crew.png](file:///C:/Assistant/data/unity_meadow_cabin_crew.png), [unity_meadow_pond_wildlife.png](file:///C:/Assistant/data/unity_meadow_pond_wildlife.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png), [unity_meadow_interior_tv.png](file:///C:/Assistant/data/unity_meadow_interior_tv.png)
 
+---
+
+## 21. Phase 7.6 Unified Algorithmic Ecosystem & Smart TV Across ALL 4 Earth Worlds (`2026-12-27`)
+
+- **Shared Helpers Added in [RealisticNatureHelper.cs](file:///C:/OryonUnity/Assets/Editor/RealisticNatureHelper.cs):** `EnsureAllFourBuildScenes`, `SpawnBoidsFlock`, `SpawnGrazingPatches`, `AddAnimalBrain`, `AttachInteractiveTV`.
+- **Rebuilt Scenes (ZERO errors, ZERO missing/pink, ZERO MeshColliders):**
+  - **`Earth_Home`:** `renderers=1161, missing_or_pink=0, meshColliders=0, cars=5, lamps=7` — `12` `BoidsFlockAI` crows (`8` sky + `4` perched), `10` `GrazingPatch`es, `7` `AnimalBrainAI` wildlife (`Deer`, `Fox`, `Rabbit_0/1`, `Lioness`, `Stag`, `Cat`; `Bruno` Husky kept on `NpcBehaviorAI`), **`Home_SmartTV`** on wooden console facing `Furn_Sofa`.
+  - **`Earth_Puranadu`:** `renderers=855, missing_or_pink=0, meshColliders=0, cars=2` — `12` `BoidsFlockAI` crows (`8` sky + `4` perched), `12` `GrazingPatch`es, `9` `AnimalBrainAI` farm & wildlife (`Cow`, `WhiteHorse`, `Chicken`, `Rabbit_0/1`, `Lioness`, `Stag`, `Donkey`, `Frog`), **`Puranadu_SmartTV`** facing `Furn_Sofa`, and `ShowCar_ForestSUV` aligned parallel to road (`yaw=0°`, `size=(4.85, 1.44, 2.04) minY=0.00`).
+  - **`Earth_Camping`:** `renderers=745, missing_or_pink=0, meshColliders=0, cars=2` — `12` `BoidsFlockAI` crows (`8` sky + `4` perched), `12` `GrazingPatch`es, `9` `AnimalBrainAI` wildlife (`Lioness_0/1`, `Rabbit_0/1/2`, `Kiwi`, `Stag`, `Fox`, `PondFrog`). Forest tents intentionally kept TV-free.
+  - **`Earth_Meadow`:** Untouched Phase 7.5 verified baseline; all 4 scenes remain locked in `EditorBuildSettings` (`Home=0, Puranadu=1, Camping=2, Meadow=3`).
+- **Verification:**
+  - **EditMode ([unity_editmode_phase76.xml](file:///C:/Assistant/data/unity_editmode_phase76.xml)):** **`34/34 PASS, 0 FAIL`** (`3.19s`) — added `HomeHasBoidsCrowsGrazingPatchesAndAnimalBrains` + Boids/Grazing/AnimalBrain/TV assertions across `PuranaduSceneTests` & `CampingSceneTests`.
+  - **PlayMode ([unity_playmode_phase76.xml](file:///C:/Assistant/data/unity_playmode_phase76.xml)):** **`11/11 PASS, 0 FAIL`** (`22.06s`)
+  - **Total:** **`45/45 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_home_overview.png](file:///C:/Assistant/data/unity_home_overview.png), [unity_home_interior.png](file:///C:/Assistant/data/unity_home_interior.png), [unity_puranadu_overview.png](file:///C:/Assistant/data/unity_puranadu_overview.png), [unity_puranadu_palms_lake.png](file:///C:/Assistant/data/unity_puranadu_palms_lake.png), [unity_puranadu_interior_tv.png](file:///C:/Assistant/data/unity_puranadu_interior_tv.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png)
+
 
 
 
