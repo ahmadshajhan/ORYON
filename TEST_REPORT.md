@@ -116,3 +116,16 @@
   - `RequiredObjectsExistAndAreGrounded`, `SceneIsRegisteredInBuildSettings`, `WorldCatalogContainsAll22NamedPlaces` — PASS
 - **GPU Proof Screenshots:** `unity_home_overview.png` (`412 KB`), `unity_home_hero_thunder.png` (`640 KB`), `unity_home_falcon_street.png` (`533 KB`), `unity_home_thunder_wheels.png` (`696 KB`)
 - **Honest Notes:** `Falcon_GT500.glb` (`2.glb`) flagged `needs-blender-rig` (`B-30`); live Play-mode driving/collision/headlights/day-night + Malayalam IMGUI glyph shaping remain `not verified` until user re-opens Unity.
+
+---
+
+## 7. Phase 3.6 Walking, Footsteps, Sidewalks & Script-Serialization Fix (2026-12-27)
+
+- **Build Result:** `BUILD_V10_EXIT: 0`, `renderers=746`, `missing_or_pink=0`, `meshColliders=0`, `cars=5`, `lamps=7`, zero C# or shader errors
+- **Root Causes Fixed (`B-31`, `B-32`):**
+  - Split `TrafficAndPedestrian.cs` → `TrafficCarAI.cs` + `AmbientWalker.cs` (fixed Unity `Missing Script` drop on reload!)
+  - Switched all 7 NPC/animal `.glb.meta` files (`Ped_Male/Female/Mike/Stan`, `Husky`, `Deer`, `Fox`) from `animationMethod: 2` (`Mecanim`) to `1` (`Legacy`)
+  - Exact-token `FindClip` (animals now pick `Idle` instead of `Jump_ToIdle`) + stride-synced walk/run speed (`Robot` takes visible footsteps, peer separation prevents clumping)
+  - Moved `Streetlight_0..6` onto road curb edge (`Z=21.75`) so sidewalks (`Z=20.0` north / `Z=33.9` south, `y=0.06` top surface) are wide open & unobstructed
+- **EditMode Test Suite (`data/unity_phase36_tests.xml`):** **`9 passed, 0 failed, 0 skipped`** (`1.073s`) — includes `AllCharactersAndAnimalsHaveRealMovingWalkClipsAndExactIdleClips` (bone-motion proof on all 11 actors) and `PedestrianSidewalkPathsClearAllStreetlightsAndParkedCars` (checks all 4 `AmbientWalker`s + 2 `TrafficCarAI`s survive scene reload).
+- **New Proof Screenshots:** `unity_home_sidewalk_proof.png` (`431 KB`), `unity_home_walk_stride.png` (`552 KB`)
