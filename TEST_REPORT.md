@@ -129,3 +129,17 @@
   - Moved `Streetlight_0..6` onto road curb edge (`Z=21.75`) so sidewalks (`Z=20.0` north / `Z=33.9` south, `y=0.06` top surface) are wide open & unobstructed
 - **EditMode Test Suite (`data/unity_phase36_tests.xml`):** **`9 passed, 0 failed, 0 skipped`** (`1.073s`) — includes `AllCharactersAndAnimalsHaveRealMovingWalkClipsAndExactIdleClips` (bone-motion proof on all 11 actors) and `PedestrianSidewalkPathsClearAllStreetlightsAndParkedCars` (checks all 4 `AmbientWalker`s + 2 `TrafficCarAI`s survive scene reload).
 - **New Proof Screenshots:** `unity_home_sidewalk_proof.png` (`431 KB`), `unity_home_walk_stride.png` (`552 KB`)
+
+---
+
+## 8. Phase 3.7 Barrier Side-Sliding, Road Clearance, Furnished Interior & Code Quality (2026-12-27)
+
+- **Build Result:** `BUILD_V11_EXIT: 0`, `renderers=772`, `missing_or_pink=0`, `meshColliders=0`, zero C# or shader errors
+- **EditMode Suite (`data/unity_phase37_tests.xml`):** **`13 passed, 0 failed, 0 skipped`** (`1.263s`)
+  - `ThunderSlidesPastFenceSideAndReversesAwayWithoutFalseBarrier` — PASS (`>9.5m` clean side-pass at `0.35m` clearance + `>4.5m` reverse escape!)
+  - `AllDrivewaysAndRoadLanesAre100PercentObstacleFree` — PASS (Thunder driveway, Westbound, Eastbound & Cross Street 100% clear)
+  - `ThunderCollidesSolidlyWithHouseAndFenceInsteadOfPassingThrough` — PASS (exact collider name reported)
+  - `CottageAndBuildingsHaveEnterableDoorPortalsAndFurnishedInterior` — PASS (`E` portals + real CC0 furnished room)
+  - `CodeQualityNoMultiClassFilenameMismatches` — PASS (every `MonoBehaviour` matches its `.cs` filename)
+  - Plus all 8 earlier animation, sidewalk, wheel, headlight, grounding, material, and 22-place catalog tests — PASS
+- **New Proof Screenshot:** `unity_home_interior.png` (`382 KB`)
