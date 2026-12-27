@@ -76,3 +76,23 @@
 2. **`B-15` (`not verified`):** Rig `main_char.glb` (`pixellabs-glb-3347.glb`) in Blender/Mixamo for skeletal palm-grip climbing, or approve switching to a rigged model (`george` / `leela` / `robot`).
 3. **`B-20` (`fixed and verified`):** Gmail OAuth connected (`In production`, `mail.mode: full`, 11 MCP tools wired — complete the open browser consent for `gmail.modify`+`gmail.send`) and `WhatsApp` Desktop (`9NKSQGP7F2NH`) installed via Microsoft Store (scan QR once).
 4. **English Clone RAM Trade-off (`B-06` resolved):** Both approved voice samples are enrolled and verified (`owner_neural_threshold: 0.955`). Default stays `english_engine: sapi` (`start_qwen3_worker: false`) to prevent 16 GB RAM exhaustion alongside `IndicF5` + `gemma4:e2b`; flip to `qwen3` + `true` for cloned English output when VRAM/RAM headroom permits.
+5. **`B-24` live YouTube window click (`not verified`):** Unit-tested with open-window CDP→UIA fallback; needs interactive test against a real open YouTube tab.
+6. **Phase 3 Unity `Earth_Home` Play-mode (`not verified`):** Scene build, GPU screenshots (`unity_home_overview.png`, `unity_home_hero_thunder.png`), material audit (`418` renderers, `0` pink), and EditMode tests (`7/7` PASS, `0.86s`) are verified. Live interactive Play-mode WASD/Shift/Space/Enter drive/fly/companion follow/voice WebSocket test requires opening `C:\OryonUnity` in Unity and pressing Play.
+7. **`B-28` (`open`):** `Wooden_Cottage:polySurface*` PhysX large-triangle warnings (`859,125` tris) — swap 391 submesh `MeshCollider`s to box colliders in optimization pass.
+
+---
+
+## 5. Phase 3 Unity `Earth_Home` Test Run (2026-12-27)
+
+- **Engine:** Unity `6000.7.1f1` URP (`com.unity.cloud.gltfast@6.22.0`, `com.unity.ai.navigation@2.0.17`, `com.unity.test-framework@1.9.0`, `com.unity.inputsystem@6.7.0`)
+- **Build Result:** `BUILD_HOME_V2_EXIT: 0`, `renderers=418`, `missing_or_pink=0`, zero C# or shader errors
+- **Assets Grounded (`minY = 0.000`):** `Home_WoodenCottage` (`859,125` tris), `Vehicle_Thunder` (`118,411` tris, `2+2` wheels + `4` seats), `Hero_Raccoon` (`2,876` tris, `Idle`), `Companion_Robot` (`3,238` tris, `Robot_Idle`), `Companion_George` (`7,864` tris, `Idle`), `Companion_Leela` (`2,368` tris, `Idle`)
+- **EditMode Suite (`data/unity_phase3_tests.xml`):** **`7 passed, 0 failed, 0 skipped`** (`0.86s`)
+  - `SceneIsRegisteredInBuildSettings` — PASS
+  - `RequiredObjectsExistAndAreGrounded` — PASS
+  - `ZeroMissingOrErrorMaterials` — PASS
+  - `ThunderHasExactWheelsSeatsColliderAndFlightMode` — PASS
+  - `CharactersHaveLegacyIdleClipsAndCompanionsWired` — PASS
+  - `WorldCatalogContainsAll22NamedPlaces` — PASS
+  - `ThunderDoesNotOverlapCottageFence` — PASS
+- **Visual Proof:** `C:\Assistant\data\unity_home_overview.png` (`231 KB`), `C:\Assistant\data\unity_home_hero_thunder.png` (`480 KB`)

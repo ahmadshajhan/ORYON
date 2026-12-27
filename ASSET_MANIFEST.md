@@ -1,6 +1,6 @@
 # ORYON — Asset Manifest (`D:\3d` originals NEVER modified)
 
-- **Last updated:** 2026-12-27 (Phase 1)
+- **Last updated:** 2026-12-27 (Phase 3 — Home)
 - **Source folder:** `D:\3d` (`223` files, `15.772 GB` — read-only originals)
 - **Target Unity project:** `C:\OryonUnity` (Git + Git LFS, URP)
 - **Rule:** Every extracted archive goes into its own folder under `C:\OryonUnity\Assets\ThirdParty\[Name]\`. Zero scripts/executables inside archives are executed. Every `.unitypackage` is inspected in a throwaway test project first.
@@ -13,8 +13,8 @@ Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-e
 
 | File | Size | Contents / Audit | Target Use | Status | Licence |
 |---|---|---|---|---|---|
-| `Realistic+Wooden+Cottage+Garden+House,+PBR+Textured+3D+Model.zip` | `2288.54 MB` | 162 items: `.fbx`, `.obj`/`.mtl`, `Countryside Wooden Cottage.blend`, 45 `.png`, 45 `.tx`, 17 `.jpg`, 2 `.hdr`, 2 nested `.zip` | **Home** textures & source geometry (generate 2K/1K runtime copies) | `pending` | Unknown (CGTrader download — personal/check EULA) |
-| `cgtrader_optimized_Realistic+Wooden+Cottage+Garden+House_+3D+Model.fbx` | `24.49 MB` | Optimized standalone FBX | **Home** primary mesh | `pending` | Unknown (CGTrader) |
+| `Realistic+Wooden+Cottage+Garden+House,+PBR+Textured+3D+Model.zip` | `2288.54 MB` | 162 items: `.fbx`, `.obj`/`.mtl`, `Countryside Wooden Cottage.blend`, 45 `.png`, 45 `.tx`, 17 `.jpg`, 2 `.hdr`, 2 nested `.zip` — **44 2K PBR JPEGs extracted** into `Assets/ThirdParty/HomeCottage/Textures/` (scalar matte URP roughness; no JPEG `_MetallicGlossMap` mirror) | **Home** textures & source geometry | `imported-verified` *(Phase 3: `unity_home_overview.png`, `unity_home_hero_thunder.png`)* | Unknown (CGTrader download — personal/check EULA) |
+| `cgtrader_optimized_Realistic+Wooden+Cottage+Garden+House_+3D+Model.fbx` | `24.49 MB` | Copied as `Assets/ThirdParty/HomeCottage/WoodenCottage.fbx` (`23.36 MB`), **`tris=859,125`**, `size=(24.85, 9.20, 19.72)m`, `minY=0.000`, `391` renderers mapped (`Base=25, Door=1, Fench=1, Floor_Rock=1, Lamp=1, Metal=4, Rock=5, Roof=147, Window=6, Wood=194, Wood_Railling=6`). *(Note: PhysX warns on large raw FBX triangles for `MeshCollider` — simplify to box colliders during polish.)* | **Home** primary mesh | `imported-verified` *(Phase 3: `7/7` EditMode PASS)* | Unknown (CGTrader) |
 
 ## 2. Existing ORYON Place: Puranadu / Open House (§3.2)
 
@@ -62,7 +62,7 @@ Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-e
 
 | Name | File(s) | Size | Audit | Status | Licence |
 |---|---|---|---|---|---|
-| **Thunder** (main + flying car) | `Post_Apocalyptic_UAZ.glb`, `Post_Apocalyptic_UAZ_textures.7z` | `152.66` / `147.58 MB` | `meshes=8, mats=4, imgs=12, skins=0`; **separate wheel nodes (`_body_source`, `_whels`, `wheels_left_1`)** | `pending` | Unknown |
+| **Thunder** (main + flying car) | `Post_Apocalyptic_UAZ.glb`, `Post_Apocalyptic_UAZ_textures.7z` | `152.66` / `147.58 MB` | Copied as `Assets/ThirdParty/Thunder/Thunder_UAZ.glb` (`145.58 MB`), **`tris=118,411`**, `size=(2.82, 3.54, 5.00)m`, `minY=0.000`; exact `2+2` wheel split (`wheels_left_1, wheels_right_1` front / `wheels_left_2, wheels_right_2` rear; `_whels` spare roof tire excluded) + 4 seat anchors + flight mode wired | `imported-verified` *(Phase 3: `7/7` EditMode PASS, screenshots verified)* | Unknown |
 | **Scout** | `gltf.glb` | `0.016 MB` | **EMPTY ARMATURE (`meshes=0, mats=0, imgs=0, skins=1`) — no mesh!** | `broken-empty` *(needs replacement)* | Unknown |
 | **Bumble** | `Beetle+-+OBJ.obj/.mtl`, `Textures+and+Materials.zip` | `15.27` / `0.001` / `1.59 MB` | **`mtllib` mismatch:** expects `Beetle - OBJ.mtl` (disk: `Beetle+-+OBJ.mtl`) | `pending` *(fix `mtllib` on copy)* | Unknown |
 | **Comet** | `CAR+VAZ+2101+obj++.obj/.mtl`, `TEXTURA+CAR+VAZ+2101.rar` | `92.84` / `0.006` / `2.07 MB` | **`mtllib` mismatch:** expects `CAR VAZ 2101 obj  .mtl` (disk: `CAR+VAZ+2101+obj++.mtl`) | `pending` *(fix `mtllib` on copy)* | Unknown |
@@ -105,7 +105,7 @@ Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-e
 | Category | Key Files | Count | Planned Use | Status |
 |---|---|---|---|---|
 | **Rocket** | `arunangshubanerjee-rocket-ship-2090.glb` (`10.98 MB`) | 1 | Primary launch **Rocket** (solves §3.9 "no rocket"!) | `pending` |
-| **Rigged hero/companions** | `quaternius_cc0-raccoon-1287.glb` (`8 anims`), `quaternius_cc0-robot-1296.glb` (`14 anims`), `quaternius_cc0-george-1063.glb` (`20 anims`), `quaternius_cc0-leela-1117.glb` (`18 anims`), `male/female/mike/stan` | 8 | **Playable Raccoon hero**, robot & NPC companions | `pending` (CC0) |
+| **Rigged hero/companions** | `quaternius_cc0-raccoon-1287.glb` (`8 anims`, `2,876` tris, `0.72m` tall), `quaternius_cc0-robot-1296.glb` (`14 anims`, `3,238` tris, `1.55m`), `quaternius_cc0-george-1063.glb` (`20 anims`, `7,864` tris, `1.75m`), `quaternius_cc0-leela-1117.glb` (`18 anims`, `2,368` tris, `1.68m`), `male/female/mike/stan` | 8 | **Phase 3 `imported-verified` (Raccoon, Robot, George, Leela):** legacy `Animation` clips wired (`Idle`, `Walk`, `Run`, `Jump`, `Sitting`, `Wave`/`Hello`), grounded `minY=0.000`, `missing_or_pink=0`. *(Others `male/female/mike/stan` still `pending`.)* | `imported-verified` (4 of 8) | CC0 |
 | **Extra cities/buildings** | `steampunk_bar.glb`, `fantastic_city_25_xyzdaily.glb`, `abandoned_city_street_for_games.glb`, `abandoned_horror_city___night_street_for_game.glb`, `christmas_gingerbread_house.glb`, `stylized_house_with_tent.glb`, `stylized_palm_tree_set.glb`, `low_poly_city_v2.glb`, `lighthouse_of_x-six.glb`, `crypt_of_kings.glb`, `egyptian_portal.glb`, `bahay_kubo_balikat_ulo.glb`, `maple_lantern_house.glb` | 13+ | Extra districts / replacement for missing `"another city"` & Enlanda props | `pending` |
 | **Extra vehicles/props/animals** | `m_mini_hoo-plane-4948.glb`, `blendertimer-biplane-131.glb`, `the_iop-christmas-tree-2994.glb`, `quaternius_cc0-*` props & animals, `pixellabs-*` (9 files incl. unrigged `3347`) | ~115 | Props, ambient wildlife, optional Scout replacement | `pending` |
 | **Duplicates (`(1)`)** | `quaternius_cc0-frog-1060 (1).glb`, `quaternius_cc0-mike-1167 (1).glb`, `quaternius_cc0-spider-1368 (1).glb` | 3 | Ignore duplicates | `pending` |
