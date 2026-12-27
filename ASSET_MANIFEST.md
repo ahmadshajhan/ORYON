@@ -71,7 +71,7 @@ Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-e
 | **Blaze** | `Toyota_MR2_SW20_Rev_2_1993_OBJ_by_Nominous.zip` | `46.51 MB` | `.obj` + `.mtl` + `.txt` | `pending` | Unknown |
 | **Street cars** | `CARS.zip` | `195.94 MB` | `Low Poly Cars Set.fbx/.max/.obj/.mtl` + 13 textures (name each car on extract) | `pending` | Unknown |
 | **E-45** (plane) | `E-45-Aircraft.zip` | `81.28 MB` | 3 `.blend`, 3 `.fbx`, `.dae`, `.3ds`, `.abc`, 7 `.jpg` | `pending` | Unknown |
-| **Voyager** (spaceship) | `3D+Models+and+Textures(1).rar` | `262.71 MB` | `bsdtar` failed (RAR5 dict size) — inspecting via `7-Zip` once installed | `pending-7z` | Unknown |
+| **Voyager** (spaceship) | `3D+Models+and+Textures(1).rar` | `262.71 MB` | **Verified via `7-Zip 26.06` (Rar5):** modular sci-fi Warship with FBX+OBJ+MTL+4K PBR textures (`Control Tower`, `Engine Part 1/2`, `Hangar`, `Hangar Door`, `Warship`, `Weapons/Canon`). Use JPG/PNG maps (skip `100–200 MB` `.exr` bumps for runtime). | `pending` | Unknown |
 | **Nova** (spaceship) | `DEtaile+SpaceShip.blend` | `124.85 MB` | `.blend` | `needs-blender-export` | Unknown |
 
 ## 7. Space (§3.7)
