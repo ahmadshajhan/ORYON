@@ -96,3 +96,23 @@
   - `WorldCatalogContainsAll22NamedPlaces` — PASS
   - `ThunderDoesNotOverlapCottageFence` — PASS
 - **Visual Proof:** `C:\Assistant\data\unity_home_overview.png` (`231 KB`), `C:\Assistant\data\unity_home_hero_thunder.png` (`480 KB`)
+
+---
+
+## 6. Phase 3.5 Living `Earth_Home` Physics & Neighborhood Upgrade (2026-12-27)
+
+- **Build Result:** `BUILD_V8_EXIT: 0`, `renderers=746`, `missing_or_pink=0`, **`meshColliders=0`**, `cars=5`, `lamps=7`, zero C# or shader errors
+- **Fleet Verified (`tireMinY = 0.000`, `2` SpotLight headlights + emissive lenses/tail glow, enclosed `seatY < roofY - 0.65m`, `HideRidersInsideCabin = true`):**
+  - `Vehicle_Thunder` (`2.82 × 3.54 × 5.00 m`, flying UAZ, `front=2`, `rear=2` aligned pivots)
+  - `Vehicle_Crimson_GT` (`2.17 × 1.39 × 4.55 m`, metallic crimson coupe, `front=2`, `rear=1`)
+  - `Vehicle_SportsCar_Blue` (`2.12 × 1.36 × 4.45 m`, cobalt coupe, `front=2`, `rear=1`)
+  - `Vehicle_SUV_Traffic` (`2.41 × 1.74 × 4.80 m`, emerald AI cruiser with hero yield)
+  - `Vehicle_SportsCar_Traffic` (`2.10 × 1.35 × 4.40 m`, orange AI cruiser with hero yield)
+- **EditMode Physics & Scene Suite (`data/unity_phase35_tests.xml`):** **`7 passed, 0 failed, 0 skipped`** (`0.998s`)
+  - `ThunderCollidesSolidlyWithHouseAndFenceInsteadOfPassingThrough` — PASS
+  - `ThunderAndFleetHaveSolidPhysicsAlignedWheelPivotsTiresOnGroundAndLights` — PASS
+  - `CharactersHaveLegacyIdleClipsCharacterControllerAndHeadlightsToggle` — PASS (checks `SteerPivot` pure `Y` and `SpinPivot` pure `X` rotation!)
+  - `ZeroMissingOrErrorMaterialsAndZeroCottageMeshColliders` — PASS (`meshColliders == 0`)
+  - `RequiredObjectsExistAndAreGrounded`, `SceneIsRegisteredInBuildSettings`, `WorldCatalogContainsAll22NamedPlaces` — PASS
+- **GPU Proof Screenshots:** `unity_home_overview.png` (`412 KB`), `unity_home_hero_thunder.png` (`640 KB`), `unity_home_falcon_street.png` (`533 KB`), `unity_home_thunder_wheels.png` (`696 KB`)
+- **Honest Notes:** `Falcon_GT500.glb` (`2.glb`) flagged `needs-blender-rig` (`B-30`); live Play-mode driving/collision/headlights/day-night + Malayalam IMGUI glyph shaping remain `not verified` until user re-opens Unity.
