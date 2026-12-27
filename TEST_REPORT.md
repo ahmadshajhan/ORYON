@@ -334,6 +334,23 @@
   - **PlayMode ([unity_playmode_phase7_v2.xml](file:///C:/Assistant/data/unity_playmode_phase7_v2.xml)):** **`11/11 PASS, 0 FAIL`** (`18.41s`)
   - **GPU Screenshots:** [unity_meadow_overview.png](file:///C:/Assistant/data/unity_meadow_overview.png), [unity_meadow_cabin_crew.png](file:///C:/Assistant/data/unity_meadow_cabin_crew.png), [unity_meadow_pond_wildlife.png](file:///C:/Assistant/data/unity_meadow_pond_wildlife.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png)
 
+---
+
+## 20. Phase 7.5 Algorithmic Ecosystem AI: Boids Crows, Grazing Brains, Swinging Door & Smart TV (`2026-12-27`)
+
+- **Rebuilt `Earth_Meadow` (`v3`):** `renderers=668, missing_or_pink=0, meshColliders=0, cars=2`
+- **Real Game-AI Algorithms Delivered (zero fake placeholders):**
+  - **[BoidsFlockAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/BoidsFlockAI.cs):** Craig Reynolds Boids (`Separation + Alignment + Cohesion + Bounds + Banking`) driving **`16` independent Legacy wing-flapping `bird_01.fbx` crows** (`animationType: 1`; `10` soaring + `6` perched near cabin roof/fences/meadow that **scatter together on Hero approach** and **swoop-peck** via `OnCrowPeck` toast!).
+  - **[AnimalBrainAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/AnimalBrainAI.cs) + [GrazingPatch.cs](file:///C:/OryonUnity/Assets/Scripts/AI/GrazingPatch.cs):** Utility AI + FSM + Need Decay + `SphereCast` obstacle avoidance across **all 11 meadow animals** (`WhiteHorse`, `Cow_0/1`, `Rabbit_0/1`, `Kiwi`, `Stag`, `Deer`, `Fox`, `Frog`, `Lioness`). Herbivores actively seek **`16` renewable grass patches**, lower heads/eat (`Biomass` shrinks visually & regrows slowly!), and flee speeding cars / prowling `Lioness` (verified live in PlayMode when `Meadow_Cow_0` spotted `Wild_Lioness_Ridge` and entered **`FleeThreat`**!).
+  - **[DoorHingeAnimator.cs](file:///C:/OryonUnity/Assets/Scripts/World/DoorHingeAnimator.cs):** Real hinged swinging wooden cabin door (`0°→92°` on `E`!).
+  - **[InteractiveTV.cs](file:///C:/OryonUnity/Assets/Scripts/World/InteractiveTV.cs):** Real **`D:\3d\gustavorezende-tv-3865.glb`** inside `Meadow_Cabin_Interior` (`E` switches `ORYON News` / `Weather Radar` / `Orbit Space` / `Kerala Nature` / `OFF` w/ glowing screen!).
+  - Split-rail wooden & stone pasture fences framing the wide meadow lane + warm glowing cabin windows + `Meadow` Thunder wheel-spin verification (`>360°`).
+- **Verification:**
+  - **EditMode ([unity_editmode_phase75.xml](file:///C:/Assistant/data/unity_editmode_phase75.xml)):** **`33/33 PASS, 0 FAIL`** (`2.40s`)
+  - **PlayMode ([unity_playmode_phase75c.xml](file:///C:/Assistant/data/unity_playmode_phase75c.xml)):** **`11/11 PASS, 0 FAIL`** (`21.66s`)
+  - **GPU Screenshots:** [unity_meadow_overview.png](file:///C:/Assistant/data/unity_meadow_overview.png), [unity_meadow_cabin_crew.png](file:///C:/Assistant/data/unity_meadow_cabin_crew.png), [unity_meadow_pond_wildlife.png](file:///C:/Assistant/data/unity_meadow_pond_wildlife.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png), [unity_meadow_interior_tv.png](file:///C:/Assistant/data/unity_meadow_interior_tv.png)
+
+
 
 
 
