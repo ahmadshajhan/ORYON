@@ -281,3 +281,24 @@
   - **PlayMode ([unity_playmode_phase55_v8.xml](file:///C:/Assistant/data/unity_playmode_phase55_v8.xml)):** **`10/10 PASS, 0 FAIL`** (`11.97s`)
   - **GPU Screenshots:** [unity_camping_overview.png](file:///C:/Assistant/data/unity_camping_overview.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png), [unity_camping_pond_palms.png](file:///C:/Assistant/data/unity_camping_pond_palms.png), [unity_camping_vehicles.png](file:///C:/Assistant/data/unity_camping_vehicles.png)
 
+---
+
+## 17. Phase 5.6 `Earth_Camping` Realistic `D:\3d` Forest & Animated HLSL Water Upgrade (`v10`) (`2026-12-27`)
+
+- **Rebuilt `Earth_Camping` (`v10`):** `renderers=678, missing_or_pink=0, meshColliders=0, cars=2`
+- **Slim Optimized Realistic Assets (`D:\3d` untouched — total `10.03 MB` vs `83+ MB` raw):**
+  - `RealTree_Deciduous.glb` (`3.52 MB`) ← `D:\3d\Tree+1.glb` (`54.6k` tris, alpha-cutout leaves fixed from `cutoff=0.995` → `0.36`, double-sided)
+  - `RealTree_Pine.glb` (`3.83 MB`) ← `D:\3d\blendertimer-pine-tree-6099.glb` (`82.5k` tris, lush evergreen alpha-cutout needle cards)
+  - `RealRock_Tree.glb` (`1.61 MB`) ← `D:\3d\pixellabs-fantasy-tree-4501.glb` (`43.3 MB`, mossy boulders + gnarled bonsai tree + mushrooms)
+  - `Megascans_MossyBank.glb` (`0.34 MB`), `Megascans_MossyLog.glb` (`0.21 MB`), `Megascans_Stump.glb` (`0.52 MB`) ← Quixel Megascans `swamp1`/`swamp4`/`swamp6` inside `D:\3d\camping(1).rar`
+  - `land_dirt_diff.jpg` / `land_dirt_nrm.jpg` ← `D:\3d\landscape.rar` `Dirt02_2K` PBR track
+- **Custom Animated Water Shader & Recessed Pond:**
+  - [OryonRealisticWater.shader](file:///C:/OryonUnity/Assets/Shaders/OryonRealisticWater.shader) (`Oryon/RealisticWater`): dual scrolling wave/ripple normals, Fresnel golden twilight reflection, translucent teal-green depth, caustic shimmer, sun specular glints, soft animated shoreline foam.
+  - Replaced flat cylinder disk with a **4-slab recessed pond basin** (`y=-0.78m` sandy bed, submerged mossy stones, swimming fish at `y=-0.26m`, `16` Megascans bank rocks/corner boulders, `24+8` dense alpha-cutout pond reeds, overhanging `RealRock_Tree` bonsai boulder).
+- **Zero Cartoon Trees/Bushes Remaining:** Replaced all 56 Quaternius `Tree_1..3`/`Willow`, 24 `Bush`, 3 `Rocks`, and `camping.obj`'s `tree1_Sc_conifer` proxy with real `D:\3d` assets + `88` crossed alpha-cutout curved grass clumps (`grass_clump_cutout.png`).
+- **Verification:**
+  - **EditMode ([unity_editmode_phase56_v10.xml](file:///C:/Assistant/data/unity_editmode_phase56_v10.xml)):** **`28/28 PASS, 0 FAIL`** (`1.04s`)
+  - **PlayMode ([unity_playmode_phase56_v10.xml](file:///C:/Assistant/data/unity_playmode_phase56_v10.xml)):** **`10/10 PASS, 0 FAIL`** (`11.35s`)
+  - **GPU Screenshots:** [unity_camping_overview.png](file:///C:/Assistant/data/unity_camping_overview.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png), [unity_camping_pond_palms.png](file:///C:/Assistant/data/unity_camping_pond_palms.png), [unity_camping_vehicles.png](file:///C:/Assistant/data/unity_camping_vehicles.png)
+
+
