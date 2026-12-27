@@ -1691,8 +1691,6 @@ if (_HUD_DIST / "index.html").is_file():
         app.mount("/assets", StaticFiles(directory=str(_HUD_DIST / "assets")), name="hud_assets")
     if (_HUD_DIST / "models").is_dir():
         app.mount("/models", StaticFiles(directory=str(_HUD_DIST / "models")), name="hud_models")
-if Path(r"D:\3d").is_dir():
-    app.mount("/d3d", StaticFiles(directory=r"D:\3d"), name="d3d_library")
 
     @app.get("/", include_in_schema=False)
     def serve_hud_root() -> FileResponse:
@@ -1704,6 +1702,9 @@ if Path(r"D:\3d").is_dir():
         if ico.is_file():
             return FileResponse(ico, media_type="image/x-icon")
         raise HTTPException(status_code=404, detail="Icon not found")
+
+if Path(r"D:\3d").is_dir():
+    app.mount("/d3d", StaticFiles(directory=r"D:\3d"), name="d3d_library")
 
 
 if __name__ == "__main__":
