@@ -1,6 +1,6 @@
 # ORYON — Asset Manifest (`D:\3d` originals NEVER modified)
 
-- **Last updated:** 2026-12-27 (Phase 3 — Home)
+- **Last updated:** 2026-12-27 (Phase 4 — `Earth_Puranadu`)
 - **Source folder:** `D:\3d` (`223` files, `15.772 GB` — read-only originals)
 - **Target Unity project:** `C:\OryonUnity` (Git + Git LFS, URP)
 - **Rule:** Every extracted archive goes into its own folder under `C:\OryonUnity\Assets\ThirdParty\[Name]\`. Zero scripts/executables inside archives are executed. Every `.unitypackage` is inspected in a throwaway test project first.
@@ -20,7 +20,12 @@ Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-e
 
 | Asset | Source | Target Use | Status | Licence |
 |---|---|---|---|---|
-| Existing snow village, coconut palms, villa, lake, props | `C:\Assistant\hud\src\scenes\SnowWorldScene.tsx`, `worldLayout.ts`, `blender\oryon_world.glb` | **Puranadu** Unity scene (kept intact with snow, palms, controls) | `pending` | Project-owned + CC0 props |
+| Existing snow village layout & controls | `C:\Assistant\hud\src\scenes\SnowWorldScene.tsx`, `worldLayout.ts` | **Puranadu** Unity scene (`Assets/Scenes/Earth/Earth_Puranadu.unity`, `renderers=617, missing_or_pink=0, meshColliders=0`, registered alongside `Earth_Home` in Build Settings) | `imported-verified` *(Phase 4: `23/23` EditMode PASS, 4 GPU screenshots)* | Project-owned + CC0 props |
+| `32809140-palma-2501.glb` → `CoconutPalm.glb` | `D:\3d` | `10` curved coconut palms (`Palm_0` climbable via `C`); giant embedded cookie mound (`Cube.002`/`Material.002`) stripped pre-grounding; authored bark/fronds/coconuts mapped cleanly | `imported-verified` | Unknown |
+| `stylized_palm_tree_set.glb` → `PalmTreeSet.glb` | `D:\3d` | Imported into `Assets/ThirdParty/Puranadu/`; reserved for expanded palm groves | `pending` *(imported, not yet placed)* | Unknown |
+| `arunangshubanerjee-rocket-ship-2090.glb` → `LaunchRocket.glb` | `D:\3d` | `14.5m` retro riveted launch rocket on `11.5m` concrete+hazard pad (`sceneGroundPlane` stripped) | `imported-verified` | Unknown |
+| `bahay_kubo_balikat_ulo.glb` → `KeralaHut.glb` | `D:\3d` | Stilt hut centerpiece (`11.5m` total height w/ embedded pines/pole); tight `7.80×5.26×7.41m` building `BoxCollider` + exterior `E` door portal to furnished interior | `imported-verified` | Unknown |
+| `BigBarn.glb`, `OpenBarn.glb`, `SmallBarn.glb`, `Silo.glb`, `Wheat.glb`, `Lilypad.glb`, `Fish.glb`, `Cow.glb`, `Chicken.glb`, `WhiteHorse.glb` | `D:\3d` | West & East `4×4` wheat farms, red barns/silo, grazing Legacy-animated animals (`Cow`, `WhiteHorse`, `Chicken`), `5` blooming pink-lotus lilypads (horizontal-span scaled `1.05m`), `4` swimming clownfish (`Fish.glb` `Swim`) | `imported-verified` | CC0 / Mixed |
 
 ## 3. Earth Cities & Places (§3.3)
 

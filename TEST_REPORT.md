@@ -165,3 +165,27 @@
   - `GtaWalkModeHasSmoothInertiaAndCollisionFreeCamera` — PASS (`WalkAccel=14`, `WalkDecel=18`, `SphereCast` camera pullback)
   - Plus all 14 earlier collision, side-pass, reverse-escape, road-sweep, interior, bone-motion, sidewalk, wheel/headlight, GTA driving, material, code-quality, and 22-place catalog tests — PASS
 - **Honest Note:** Live Play-mode AI reactions (`FleeFastCar`, `SocialGreet`, `PlayFollowHero`) and smooth mouse walking feel remain `not verified` until user presses Play in Unity.
+
+---
+
+## 11. Phase 4 Unity `Earth_Puranadu` Scene Build & Tests (2026-12-27)
+
+- **Build Result:** `BUILD_V3_EXIT=0`, `renderers=617`, `missing_or_pink=0`, **`meshColliders=0`**, `cars=2`, zero C#, shader, or `WrapPivot` warnings/errors
+- **Assets & Systems Verified:**
+  - `Village_KeralaHut` (`11.5m` total w/ embedded pines/pole; tight stilt-house `BoxCollider` `7.80 × 5.26 × 7.41 m`, `maxZ=-9.13`, exterior `E` door portal to furnished `Home_Interior_Room`)
+  - `10` curved `CoconutPalm.glb` trees (`Cube.002` cookie mound stripped, rich brown bark/coconuts/green fronds; **`Palm_0` interactive climbable via `C`**)
+  - `Puranadu_Lake` (`r=5.2m` + sandy shoreline ring, `5` blooming lotus `Lilypad.glb`s scaled `1.05m` + `WaterShifter` bob, `4` swimming clownfish `Fish.glb` `Swim`)
+  - `LaunchRocket` (`14.5m` retro riveted rocket on `11.5m` concrete+hazard pad, solid `CapsuleCollider`, `minY=0.210`)
+  - West & East `4×4` wheat farms (`32` `Wheat.glb` clumps), `Farm_Windmill`, `Farm_BigBarn`, `Farm_OpenBarn`, `Farm_SmallBarn`, `Farm_Silo`, Legacy-animated `Farm_Cow`, `Farm_WhiteHorse`, `Farm_Chicken`, `Villager_Arjun` (`NpcBehaviorAI`), `Vehicle_Thunder`, `Vehicle_Crimson_GT`, `SceneTravelManager`
+  - **Build Settings:** **Both** `Earth_Home.unity` and `Earth_Puranadu.unity` registered & enabled
+- **Full EditMode Regression Suite (`data/unity_phase4_puranadu_tests.xml`):** **`23 passed, 0 failed, 0 skipped`** (`1.253s`)
+  - All **`17/17`** `HomeSceneTests` — PASS (incl. `CodeQualityNoMultiClassFilenameMismatches`, zero regressions)
+  - All **`6/6`** `PuranaduSceneTests` — PASS:
+    - `BothHomeAndPuranaduRegisteredInBuildSettings`
+    - `ZeroMissingOrErrorMaterialsAndZeroMeshColliders`
+    - `All10CoconutPalmsGroundedAndPalm0Climbable`
+    - `LakeRocketFarmsAnimalsAndEnterableHutExist`
+    - `ThunderCollidesSolidlyWithRocketAndVillageHut` (verified clear-space impact on **both** `Village_KeralaHut` & `LaunchRocket`, plus `Puranadu_Hut_Enter` strictly outside hut collider!)
+    - `PuranaduAnimalsAndVillagerHaveBoneBoundLegacyClips`
+- **GPU Proof Screenshots:** [unity_puranadu_overview.png](file:///C:/Assistant/data/unity_puranadu_overview.png), [unity_puranadu_palms_lake.png](file:///C:/Assistant/data/unity_puranadu_palms_lake.png), [unity_puranadu_farms.png](file:///C:/Assistant/data/unity_puranadu_farms.png), [unity_puranadu_rocket.png](file:///C:/Assistant/data/unity_puranadu_rocket.png)
+- **Honest Notes:** `PalmTreeSet.glb` is imported into `Assets/ThirdParty/Puranadu/` (`pending` placement in a later polish). Live interactive Play-mode checks (`C` climb coconut tree & drop coconut, `E` enter/exit `Puranadu Hut`, fish swimming orbit, `M` World Map scene switch `Earth_Home ↔ Earth_Puranadu`, voice WebSocket routing) remain **`not verified`** until user opens `C:\OryonUnity` in Unity and presses Play.
