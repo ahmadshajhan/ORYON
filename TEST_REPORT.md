@@ -301,4 +301,22 @@
   - **PlayMode ([unity_playmode_phase56_v10.xml](file:///C:/Assistant/data/unity_playmode_phase56_v10.xml)):** **`10/10 PASS, 0 FAIL`** (`11.35s`)
   - **GPU Screenshots:** [unity_camping_overview.png](file:///C:/Assistant/data/unity_camping_overview.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png), [unity_camping_pond_palms.png](file:///C:/Assistant/data/unity_camping_pond_palms.png), [unity_camping_vehicles.png](file:///C:/Assistant/data/unity_camping_vehicles.png)
 
+---
+
+## 18. Phase 6 Unified Realism, Wildlife & Extra Cars Across All 3 Earth Worlds (`2026-12-27`)
+
+- **Shared Architecture:** Added [RealisticNatureHelper.cs](file:///C:/OryonUnity/Assets/Editor/RealisticNatureHelper.cs) & procedural [WildlifeMotionAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/WildlifeMotionAI.cs) (`ProwlPatrol`, `HopMeadow`, `PeckGround`, `FlutterAir`).
+- **Complete `D:\3d` Wildlife & Fleet Audit (`D:\3d` untouched):**
+  - **Added Realistic Wildlife:** `Lioness.glb` (`0.87 MB`, `Realistic+Lioness_GLB.zip`), `Rabbit.glb` (`0.69 MB`, `Realistic+Rabbit_GLB.zip`), `Kiwi.glb` (`6.57 MB`, `Realistic+Kwi_GLB.zip`), `Stag.glb`, `Frog.glb`, `Cat.glb`, `Donkey.glb`, `Mushroom.glb`. *(Honest disclosure: no elephant or tiger/leopard file exists in `D:\3d`.)*
+  - **Added Extra Real Show Cars (Blender-baked upright, `minY=0.00`):** `VW_Beetle.glb` (`Beetle+-+OBJ.obj`, painted glossy sky-blue/yellow/cream), `FleetCar_SUV.glb`, `FleetCar_Sedan.glb`, `FleetCar_Coupe.glb` (`CARS.zip`). *(Static parked hero vehicles w/ solid `BoxCollider`s; `Thunder`, `Crimson GT`, `Apex Coupe`, `SUV`, `Metro GT` remain fully drivable.)*
+- **Unified World Upgrades:**
+  - **`Earth_Home`:** Replaced all cartoon trees/bushes/rocks/grass with `Tree+1`, `Pine`, `RealRock_Tree`, Megascans `MossyBank`/`Log`/`Stump`, cutout grass; added `2` Rabbits, `Cat`, `Stag`, deep-forest `Lioness`, `Mushroom`, `VW_Beetle`, `Sedan`, `Coupe`.
+  - **`Earth_Puranadu` (`renderers=794, missing_or_pink=0, meshColliders=0`):** Replaced all cartoon trees/bushes/rocks with `24` `Tree+1`/`Pine` + saplings + Megascans + `36` cutout grass clumps; upgraded `Puranadu_Lake` to **`Oryon/RealisticWater` HLSL** with Megascans banks/log/reeds; added `2` Rabbits, ridge `Lioness`, `Stag`, `Donkey`, `Frog`, `Mushroom`, `VW_Beetle`, `ForestSUV`.
+  - **`Earth_Camping` (`renderers=697, missing_or_pink=0, meshColliders=0`):** Added `2` deep-forest `Lioness`es, `3` hopping `Rabbit`s, `Kiwi`, `Stag`, `Fox`, `Frog`, `Mushroom` clusters, `VW_Beetle`, `Coupe`.
+- **Verification:**
+  - **EditMode ([unity_editmode_phase6b.xml](file:///C:/Assistant/data/unity_editmode_phase6b.xml)):** **`28/28 PASS, 0 FAIL`** (`1.67s`)
+  - **PlayMode ([unity_playmode_phase6b.xml](file:///C:/Assistant/data/unity_playmode_phase6b.xml)):** **`10/10 PASS, 0 FAIL`** (`17.99s`)
+  - **GPU Screenshots:** [unity_home_overview.png](file:///C:/Assistant/data/unity_home_overview.png), [unity_home_hero_thunder.png](file:///C:/Assistant/data/unity_home_hero_thunder.png), [unity_puranadu_overview.png](file:///C:/Assistant/data/unity_puranadu_overview.png), [unity_puranadu_palms_lake.png](file:///C:/Assistant/data/unity_puranadu_palms_lake.png), [unity_puranadu_farms.png](file:///C:/Assistant/data/unity_puranadu_farms.png), [unity_camping_fire_crew.png](file:///C:/Assistant/data/unity_camping_fire_crew.png)
+
+
 
