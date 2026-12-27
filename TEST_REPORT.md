@@ -385,6 +385,24 @@
   - **Total:** **`50/50 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_motel_overview.png](file:///C:/Assistant/data/unity_motel_overview.png), [unity_motel_neon_sign.png](file:///C:/Assistant/data/unity_motel_neon_sign.png), [unity_motel_highway.png](file:///C:/Assistant/data/unity_motel_highway.png), [unity_motel_room_tv.png](file:///C:/Assistant/data/unity_motel_room_tv.png)
 
+---
+
+## 23. Phase 8.1 Live `Earth_MotelRoad` Polish + All-5-Scene Fleet Vehicle Upgrade (`2026-12-28`)
+
+- **Fixed all 7 live PlayMode issues from `media_1798411478419_1424c422.jpg` (`B-53`) + upgraded parked cars across ALL 5 Earth worlds:**
+  - **`VW_Beetle.glb` (`bmesh` axis-align `-34.8°`, `1.68×1.54×4.15m`):** separated into `Beetle_BodyPaint`, `Beetle_TireRubber`, `Beetle_Chrome` (hubcaps, bumpers, trim, handles, headlights) & `Beetle_Glass`; painted classic coral-red clearcoat (`metallic=0.32, smoothness=0.82`) instead of foil-gold.
+  - **`FleetCar_Sedan.glb` & `FleetCar_Coupe.glb` (`desirefx.me_003` / `008` preserved):** radial wheel/glass classification gives black rubber tires, silver alloy rims, dark tinted glass & smooth paint across every world.
+  - **`CompanionFollower.cs`:** unconditional `SeparateFromPeers(1.65f)` + `PushOutOfSolids` during Idle (replaced obsolete `GetInstanceID()` w/ `Mathf.Abs(name.GetHashCode())`).
+  - **`OryonInputController.cs`:** compact `186px` top-right HUD (`Home`, `Puran.`, `Camp`, `Meadow`, `Motel`, `Map`, `Alt / Esc: Mouse cursor`), spaced enum labels (`Clear Breeze`), and `isMotel` radar minimap.
+  - **`BuildMotelRoadScene.cs`:** spaced `Diner`/`RoadMart` (`±30.5..31`), `Palm_0/1` (`±19.5` in planters), show cars (`±13.8, 0`), crew (`Hero z=6.2`), textured asphalt/lot, and `Wild_Lioness_Canyon` moved behind ridge (`z=-40..-44`).
+- **Full 5-Scene Rebuild Audit (`missing_or_pink=0, meshColliders=0` across all 5):**
+  - `Earth_Home`: `renderers=1161` · `Earth_Puranadu`: `renderers=855` · `Earth_Camping`: `renderers=745` · `Earth_Meadow`: `renderers=668` (`ShowCar_VW_Beetle` restored) · `Earth_MotelRoad`: `renderers=302`
+- **Verification:**
+  - **EditMode ([unity_editmode_phase8_v3.xml](file:///C:/Assistant/data/unity_editmode_phase8_v3.xml)):** **`38/38 PASS, 0 FAIL`**
+  - **PlayMode ([unity_playmode_phase8_v3.xml](file:///C:/Assistant/data/unity_playmode_phase8_v3.xml)):** **`12/12 PASS, 0 FAIL`**
+  - **Total:** **`50/50 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_motel_beetle_crew.png](file:///C:/Assistant/data/unity_motel_beetle_crew.png), [unity_motel_overview.png](file:///C:/Assistant/data/unity_motel_overview.png), [unity_motel_neon_sign.png](file:///C:/Assistant/data/unity_motel_neon_sign.png), [unity_motel_highway.png](file:///C:/Assistant/data/unity_motel_highway.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png)
+
 
 
 
