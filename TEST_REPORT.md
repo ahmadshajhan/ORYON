@@ -403,6 +403,24 @@
   - **Total:** **`50/50 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_motel_beetle_crew.png](file:///C:/Assistant/data/unity_motel_beetle_crew.png), [unity_motel_overview.png](file:///C:/Assistant/data/unity_motel_overview.png), [unity_motel_neon_sign.png](file:///C:/Assistant/data/unity_motel_neon_sign.png), [unity_motel_highway.png](file:///C:/Assistant/data/unity_motel_highway.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png)
 
+---
+
+## 24. Phase 9 `Earth_SnowPeak` Alpine Mountain World (`2026-12-28`, `B-54`)
+
+- **Real `D:\3d\Snow+MountaIN.rar` Asset Integration (originals untouched):**
+  - Extracted `Low Poly.obj` (`281,243` polys → decimated cleanly to `35,999` polys), downscaled `4096×4096` `Base Color.jpg` (`24 MB → 2.05 MB`) & `Normal Map.tif` (`100 MB → 1.17 MB`) to `2048px` → **`Assets/ThirdParty/SnowPeak/SnowMountain.glb` (`7.11 MB`)**.
+- **`Earth_SnowPeak` (`v3`, `renderers=262, missing_or_pink=0, meshColliders=0, cars=2`):**
+  - 3 amphitheater `SnowMountain.glb` peaks placed behind solid valley barriers (`z=-162`, `x=-168/+172`), cleared gravel mountain pass road (`z=17`), frosted normal-mapped `Snow_FrozenPond` w/ 16 shoreline stones, `32` alpine conifers & boulders.
+  - Enterable `cozy_cabin.fbx` alpine lodge w/ **`Snow_SmartTV`** (`rc=(380,0,-380)` warm dark wood floor, zero z-fighting), real volumetric flickering campfire + drifting smoke (`CampfireFlicker.SimulatePreview` verified), `Snow_Ranger_Stan` (Utility AI).
+  - Upgraded multi-material fleet (`Thunder`, `Crimson GT`, `VW_Beetle`, `Sedan`, `Coupe`), `12` Boids crows, `10` `GrazingPatch`es, `7` `AnimalBrainAI` (`Cougar`, `Stag`, `Deer`, `ArcticFox`, `SnowHare_0/1`, `Kiwi`), live **`WeatherState.Snowfall`** via `DecemberAtmosphere.InitialWeather`.
+  - Updated `OryonInputController.cs` to **6-world quick jump** (`Home`, `Puran.`, `Camp`, `Meadow`, `Motel`, `Snow` + `World Map (M)` + `isSnow` minimap).
+  - **Build Settings (`6` Earth scenes):** `Home (0)`, `Puranadu (1)`, `Camping (2)`, `Meadow (3)`, `MotelRoad (4)`, `SnowPeak (5)`.
+- **Verification:**
+  - **EditMode ([unity_editmode_phase9_v3.xml](file:///C:/Assistant/data/unity_editmode_phase9_v3.xml)):** **`42/42 PASS, 0 FAIL`**
+  - **PlayMode ([unity_playmode_phase9_v3.xml](file:///C:/Assistant/data/unity_playmode_phase9_v3.xml)):** **`13/13 PASS, 0 FAIL`**
+  - **Total:** **`55/55 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_snow_overview.png](file:///C:/Assistant/data/unity_snow_overview.png), [unity_snow_lodge_fire.png](file:///C:/Assistant/data/unity_snow_lodge_fire.png), [unity_snow_pond_cars.png](file:///C:/Assistant/data/unity_snow_pond_cars.png), [unity_snow_mountain_peak.png](file:///C:/Assistant/data/unity_snow_mountain_peak.png), [unity_snow_interior_tv.png](file:///C:/Assistant/data/unity_snow_interior_tv.png)
+
 
 
 
