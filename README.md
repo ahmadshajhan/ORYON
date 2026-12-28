@@ -148,3 +148,9 @@ You can speak naturally in **English, Manglish, or Malayalam** — or type direc
 - **Local Offline Voice Stack:** Both `data\voices\user_ml.wav` and `data\voices\user_en.wav` are calibrated and kept intact alongside Sarvam Cloud cloning (switch via `ORYON_TTS_PROVIDER=local|sarvam`).
 - **Skeletal Hero Rig (`B-15`):** `main_char.glb` (`pixellabs-glb-3347.glb`) is unrigged (`skins=0, anims=[]`). Rig it in Blender/Mixamo or switch to `george` / `leela` / `robot` (`skins=1`) for true finger/foot grip animation.
 - **HUD Shortcuts:** `Ctrl+K` (Command Palette), `P` (Privacy Blur), `F` (Focus Mode), `G` (Hand Gestures), `Esc` (Stop).
+
+---
+
+## License
+Original ORYON source code is released under the [MIT License](LICENSE) — **Copyright (c) 2026 Ahmad Shajahan**.
+Third-party models, APIs, libraries, and 3D assets remain subject to their respective licenses and terms (see [NOTICE.md](NOTICE.md) and [docs/LICENSES.md](docs/LICENSES.md)). Personal voice samples and API credentials are excluded from this repository and are not licensed for redistribution.
