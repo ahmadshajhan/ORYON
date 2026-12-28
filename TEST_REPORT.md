@@ -460,6 +460,24 @@
   - **Total:** **`60/60 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_cobalt_overview.png](file:///C:/Assistant/data/unity_cobalt_overview.png), [unity_cobalt_citadel_crew.png](file:///C:/Assistant/data/unity_cobalt_citadel_crew.png), [unity_cobalt_boulevard.png](file:///C:/Assistant/data/unity_cobalt_boulevard.png), [unity_cobalt_interior_tv.png](file:///C:/Assistant/data/unity_cobalt_interior_tv.png)
 
+---
+
+## 27. Phase 10.1 Full 7-World QA Audit, Vehicle Physics & Visual Polish (`2026-12-28`, `B-57`)
+
+- **Automated 7-World Grounding Audit (`AllScenesQualityAudit.cs` + `FixAllScenesGrounding.cs`):**
+  - Found & fixed **15 sunken vehicles** sitting `1.0–3.0 cm` inside non-collider visual road/driveway/lot overlays: **`Earth_Home` (`5`)**, **`Earth_Meadow` (`4`)**, **`Earth_MotelRoad` (`5`)**, **`Earth_CobaltCity` (`1` + `Thunder`/`Crimson GT` raised to `0.032`)**. All `35` vehicles across all `7` worlds now rest at **`+0.002 m`** above exact visual ground/road surfaces (`0` pink shaders, `0` `MeshCollider`s, `0` actor↔car overlaps).
+- **Physics & Atmosphere Upgrades (`Oryon.Runtime`):**
+  - [ThunderVehicleController.cs](file:///C:/OryonUnity/Assets/Scripts/Vehicles/ThunderVehicleController.cs): auto-measured 1:1 `FrontWheelRadii` / `RearWheelRadii` from wheel renderer bounds (fixes slow sports-car spin), live overlay + raycast surface ground-hugging suspension, and rear-wheel snow/dust spray kick-up emitters above `18 km/h`.
+  - [DecemberAtmosphere.cs](file:///C:/OryonUnity/Assets/Scripts/Core/DecemberAtmosphere.cs): richer multi-sized curling snowfall (`rateOverTime=190`, `maxParticles=1200`, turbulence noise).
+- **`Earth_SnowPeak` (`v6`) & `Earth_CobaltCity` (`v4`) Overhauls:**
+  - `Earth_SnowPeak`: procedural wind-sculpted snow drift albedo/normal, **organic `PerlinNoise` oval glacial ice tarn** w/ snow apron & real `nk_rock` granite shoreline, sculpted `nk_rock` campfire stone ring centered at `(-4.5, 0, -3.5)`, warm sunlit cabin timber, frosted sage grazing brush, `Companion_Leela ↔ ShowCar_Sedan` overlap eliminated.
+  - `Earth_CobaltCity`: engineered **16-pier dark-titanium Hydro-Caisson waterline collar ring + beacons** grounding the ocean citadel at `(0, -14.8, -134)`, and replaced medieval brick townhouses w/ sleek **modern glass-and-steel Harbor Command Pavilion & Waterfront Lounge**.
+- **Verification:**
+  - **EditMode ([unity_editmode_qa_v6.xml](file:///C:/Assistant/data/unity_editmode_qa_v6.xml)):** **`46/46 PASS, 0 FAIL`**
+  - **PlayMode ([unity_playmode_qa_v6.xml](file:///C:/Assistant/data/unity_playmode_qa_v6.xml)):** **`14/14 PASS, 0 FAIL`**
+  - **Total:** **`60/60 PASS, 0 FAIL`**
+  - **Fresh GPU Screenshots:** [unity_snow_lodge_fire.png](file:///C:/Assistant/data/unity_snow_lodge_fire.png), [unity_snow_pond_cars.png](file:///C:/Assistant/data/unity_snow_pond_cars.png), [unity_cobalt_overview.png](file:///C:/Assistant/data/unity_cobalt_overview.png), [unity_cobalt_citadel_crew.png](file:///C:/Assistant/data/unity_cobalt_citadel_crew.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png), [unity_motel_beetle_crew.png](file:///C:/Assistant/data/unity_motel_beetle_crew.png)
+
 
 
 
