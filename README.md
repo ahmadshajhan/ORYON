@@ -7,15 +7,35 @@ ORYON combines a connected **Unity 6 URP 3D open world** (`Earth_Home`, `Earth_P
 - **Sarvam AI MCP setup:** [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md)
 - **Complete 140-GLB `D:\3d` audit:** [D3D_ASSET_AUDIT.md](D3D_ASSET_AUDIT.md)
 
+## Demo Videos & Hackathon Links
+- **1080p Full Trailer (2:36):** [ORYON Sarvam Hackathon Trailer 1080p](https://youtu.be/yV4w_tcBew4)
+- **16s Demo Clip (0:16):** [ORYON Sarvam Hackathon Demo 16s](https://youtu.be/ZfM3O4vH8ww)
+- **Hackathon:** [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) (`#SarvamYearEndHackathon` · `@SarvamAI` · `@SarvamForDevs`)
+- **Sarvam AI Platform & API Keys:** [sarvam.ai](https://www.sarvam.ai) · [Indus API Key Dashboard](https://indus.sarvam.ai/key-management)
+- **Sarvam Developer Docs & Examples:** [docs.sarvam.ai](https://docs.sarvam.ai) · [Sarvam AI Cookbook](https://github.com/sarvamai/sarvam-ai-cookbook) · [Official `sarvam-mcp`](https://github.com/sarvamai/sarvam-mcp)
+- **MCP Integration Guide:** [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md)
+
 ## Sarvam AI Integration (Dual Cloud + Local Fallback)
 
-ORYON genuinely uses **6 Sarvam AI capabilities** while keeping local offline models 100% untouched:
-1. **Instant Voice Cloning (`POST /voices/create` + `POST /voices/clone`):** speaks Malayalam & English in the owner's cloned voice (`Ahmad-ORYON-ML` & `Ahmad-ORYON-EN`), cached on disk under `data/tts_cache/sarvam/`.
-2. **Bulbul TTS (`bulbul:v4-flash` / `bulbul:v3`):** ultra-fast persona TTS fallback (`~460–700 ms`).
-3. **Saaras v4 STT (`POST /speech-to-text`):** native Malayalam, English & code-mixed **Manglish** (`mode="codemix"`).
-4. **Sarvam Translate / Mayura (`POST /translate`):** translates across **11 Indian languages** (`ml`, `en`, `hi`, `ta`, `te`, `kn`, `bn`, `mr`, `gu`, `pa`, `od`).
-5. **Text-LID (`POST /text-lid`):** script & language detection.
-6. **Sarvam 105B Conversations (`sarvam-105b-conversations`):** optional cloud chat endpoint.
+ORYON genuinely integrates **6 Sarvam AI products** into live code while keeping the local offline voice stack (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`) 100% intact:
+
+| # | Sarvam Product | Model / Endpoint | Where Used in ORYON |
+| :--- | :--- | :--- | :--- |
+| 1 | **Instant Voice Cloning** | `POST /voices/create` & `POST /voices/clone` (`multipart/form-data`) | Speaks Malayalam & English in owner's cloned voice (`Ahmad-ORYON-ML` & `Ahmad-ORYON-EN`), disk-cached in `data/tts_cache/sarvam/` ([sarvam_client.py](tts/sarvam_client.py), [router.py](tts/router.py)) |
+| 2 | **Bulbul TTS** | `bulbul:v4-flash` / `bulbul:v3` (`POST /text-to-speech`) | Sub-400 ms persona TTS fallback & selectable voice mode (`POST /api/sarvam/mode`) |
+| 3 | **Saaras v4 STT** | `saaras:v4` (`POST /speech-to-text`, `mode="codemix"`) | Real-time Malayalam, English & **Manglish** voice transcription with automatic local `:8773` fallback ([capture.py](audio/capture.py)) |
+| 4 | **Sarvam Translate / Mayura** | `sarvam-translate:v1` / `mayura:v1` (`POST /translate`) | **11 Indian languages** (`ml-IN`, `en-IN`, `hi-IN`, `ta-IN`, `te-IN`, `kn-IN`, `bn-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`) via `sarvam_translate` tool & `/api/sarvam/translate` |
+| 5 | **Text-LID** | `POST /text-lid` | Script & BCP-47 language identification (`sarvam_detect_language` tool in [sarvam_tools.py](tools/sarvam_tools.py)) |
+| 6 | **Sarvam 105B Conversations** | `sarvam-105b-conversations` (`POST /v1/chat/completions`) | Low-latency cloud conversational helper (`chat_sarvam()` in [sarvam_client.py](tts/sarvam_client.py)) |
+
+### Live Round-Trip Benchmark (`TTS → Saaras v4 STT`)
+Measured via `POST /api/sarvam/eval` (Beta Testers QA harness, saved to `data/sarvam_eval_report.json`):
+
+| Engine | Avg TTS Latency | Avg STT (`saaras:v4`) | Avg Similarity | RTF |
+| :--- | :---: | :---: | :---: | :---: |
+| **Owner Voice Clone** (`POST /voices/clone`) | `841.1 ms` | `194.3 ms` | **`93.1%`** (`100%` EN · `98.2%` ML) | `0.278` |
+| **`bulbul:v4-flash`** | **`386.9 ms`** | `163.3 ms` | **`95.1%`** (`98.4%` EN · `98.2%` ML) | **`0.143`** (~7× real time) |
+| **`bulbul:v3`** (`gokul`/`shubh`) | `747.5 ms` | `166.4 ms` | **`95.4%`** | `0.232` |
 
 ### Setup Sarvam Cloud (`.env`)
 Copy `.env.example` to `.env` (never commit `.env`!) and set your key from [indus.sarvam.ai/key-management](https://indus.sarvam.ai/key-management):
@@ -30,6 +50,10 @@ ORYON_SARVAM_USE_CLONE=true
 Switch back to local offline engines anytime via `.env` (`ORYON_TTS_PROVIDER=local`, `ORYON_STT_PROVIDER=local`), voice command (`sarvam_voice_mode`), or `POST /api/sarvam/mode`. Run the automated **Beta Testers round-trip harness** (`Clone / Bulbul v4-flash / Bulbul v3 → Saaras v4 STT`) via `POST /api/sarvam/eval`.
 
 See [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md) for **`uvx sarvam-mcp`** client configuration.
+
+### Connected Unity 6 URP 3D Open World (`C:\OryonUnity`, local LFS repo)
+6 playable worlds with solid collisions, dynamic weather, Boids flocking crows, Utility AI NPCs, grazing/foraging wildlife, drivable/flying vehicles, enterable interiors with Smart TVs, and live ORYON voice/AI bridge (**`42/42` EditMode + `13/13` PlayMode = `55/55 PASS`**):
+`Earth_Home` · `Earth_Puranadu` · `Earth_Camping` · `Earth_Meadow` · `Earth_MotelRoad` · `Earth_SnowPeak` (real sculpted alpine peaks + live snowfall).
 
 ---
 
