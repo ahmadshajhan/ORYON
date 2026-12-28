@@ -482,6 +482,39 @@ class OryonRuntime:
             await self.registry.execute("open_url", {"url": f"https://duckduckgo.com/?q={urllib.parse.quote_plus(q)}"})
             return "done", (f"വെബിൽ {q} തിരയുന്നു, {owner_ml}." if is_ml else f"Opened web search for {q}, {owner_display}.")
 
+        if act == "set_wallpaper":
+            import ctypes
+            from pathlib import Path
+            req_path = str(args.get("path", "")).strip()
+            data_dir = Path(r"C:\Assistant\data")
+            candidates = [
+                data_dir / "unity_cobalt_citadel_crew.png",
+                data_dir / "unity_lasttide_shipwreck.png",
+                data_dir / "unity_snow_lodge_fire.png",
+                data_dir / "unity_meadow_pond_wildlife.png",
+                data_dir / "unity_home_overview.png",
+            ]
+            available = [p for p in candidates if p.is_file()]
+            chosen = Path(req_path) if (req_path and Path(req_path).is_file()) else None
+            if chosen is None and available:
+                idx = getattr(self, "_wallpaper_idx", 0) % len(available)
+                chosen = available[idx]
+                self._wallpaper_idx = (idx + 1) % len(available)
+            if chosen is None:
+                return "blocked", ("വാൾപേപ്പർ ഇമേജ് ലഭ്യമല്ല." if is_ml else "No wallpaper image found.")
+            if os.environ.get("ORYON_AUTOMATION_DRY_RUN", "0") == "1":
+                return "done", (
+                    f"[Dry-run] വാൾപേപ്പർ മാറ്റും: {chosen.name}" if is_ml else f"[Dry-run] Would set wallpaper to {chosen.name}."
+                )
+            ok = bool(ctypes.windll.user32.SystemParametersInfoW(20, 0, str(chosen), 3))
+            if ok:
+                return "done", (
+                    f"ഡെസ്ക്ടോപ്പ് വാൾപേപ്പർ {chosen.name} ആക്കി മാറ്റി, {owner_ml}."
+                    if is_ml
+                    else f"Changed desktop wallpaper to {chosen.name}, {owner_display}."
+                )
+            return "error", ("വാൾപേപ്പർ മാറ്റാൻ കഴിഞ്ഞില്ല." if is_ml else "Windows rejected the wallpaper change.")
+
         if act == "send_email":
             mail_auth = auth_status()
             if not (mail_auth.get("authorized") or mail_auth.get("has_token")):

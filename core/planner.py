@@ -79,6 +79,7 @@ ACTION_CATALOG: dict[str, str] = {
     "system_gpu": "Report GPU/VRAM/CPU/RAM workload (args: {})",
     "system_status": "Report overall laptop health summary (args: {})",
     "screenshot": "Take a desktop screenshot (args: {})",
+    "set_wallpaper": "Change Windows desktop wallpaper to an ORYON world scene or specified image path (args: {path: str})",
     "media_volume": "Adjust volume or mute (args: {action: 'volume_up'|'volume_down'|'mute', steps: 4})",
     "open_app": "Open any Windows/Store/web app (args: {app_name: str})",
     "close_app": "Close a running Windows app (args: {app_name: str})",
@@ -440,6 +441,7 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
             "system_gpu": "ജിപിയു/സിപിയു നില പരിശോധിക്കുക",
             "system_status": "സിസ്റ്റം സ്റ്റാറ്റസ് പറയുക",
             "screenshot": "സ്ക്രീൻഷോട്ട് എടുക്കുക",
+            "set_wallpaper": "വാൾപേപ്പർ മാറ്റുക",
             "media_volume": "ശബ്ദം മാറ്റുക",
             "open_app": f"{args.get('label') or args.get('app_name', 'ആപ്പ്')} തുറക്കുക",
             "close_app": f"{args.get('app_name', 'ആപ്പ്')} അടയ്ക്കുക",
@@ -495,6 +497,7 @@ def _step_label(action: str, args: dict[str, Any], lang: str) -> str:
         "system_gpu": "Check GPU/CPU/RAM workload",
         "system_status": "Report system status",
         "screenshot": "Take a screenshot",
+        "set_wallpaper": "Change desktop wallpaper",
         "media_volume": f"Audio: {str(args.get('action', 'volume')).replace('_', ' ')}",
         "open_app": f"Open {args.get('label') or args.get('app_name', 'app')}",
         "close_app": f"Close {args.get('app_name', 'app')}",
@@ -711,8 +714,9 @@ def _classify_clause(
                 return "step", _mk(step_id, "world_goto_place", {"place": pid, "label": plabel}, lang, tier=1), "", 0.94
 
     if "wikipedia" in toks or "വിക്കിപീഡിയ" in norm:
-        q = _strip_leading_verb_noise(raw_clause, ("search", "open", "find", "look", "up", "read", "show", "on", "in", "about", "for", "wikipedia", "wiki", "article", "page", "the", "please", "വിക്കിപീഡിയ", "വിക്കിപീഡിയയിൽ", "സേർച്ച്", "തുറക്കൂ", "തിരയൂ", "കാണിക്കൂ"))
-        q = re.sub(r"(വിക്കിപീഡിയയിൽ|വിക്കിപീഡിയ|തിരയൂ|കാണിക്കൂ|സേർച്ച്)", " ", q).strip(" .,!?")
+        q = _strip_leading_verb_noise(raw_clause, ("search", "open", "find", "look", "up", "read", "show", "on", "in", "about", "for", "wikipedia", "wiki", "article", "page", "the", "please"))
+        q = re.sub(r"(വിക്കിപീഡിയയിൽ|വിക്കിപീഡിയ|തിരയൂ|തിരയ്|കാണിക്കൂ|സേർച്ച്|സെർച്ച്|ചെയ്യൂ|ചെയ്യ്|ചെയ്യാൻ|ഒന്ന്|എടുക്കൂ)", " ", q)
+        q = re.sub(r"\s+", " ", q).strip(" .,!?")
         if not q:
             return "clarify", None, ("വിക്കിപീഡിയയിൽ എന്താണ് തിരയേണ്ടത്?" if lang == "ml" else "Which topic should I open on Wikipedia?"), 0.88
         return "step", _mk(step_id, "wikipedia_search", {"query": q}, lang, tier=1), "", 0.94
@@ -868,6 +872,14 @@ def _classify_clause(
         return "step", _mk(step_id, "world_rl", {"enabled": True}, lang, tier=1), "", 0.90
     if any(k in norm for k in ("stop patrol", "manual mode", "stop rl")):
         return "step", _mk(step_id, "world_rl", {"enabled": False}, lang, tier=1), "", 0.90
+    # Desktop wallpaper (checked before "desk" substring inside "world_inside"!)
+    if (
+        bool(toks & {"wallpaper", "വാൾപേപ്പർ", "വാൾപേപ്പ"})
+        or "വാൾപേപ്പർ" in norm
+        or ("desktop" in toks and "background" in toks)
+    ):
+        return "step", _mk(step_id, "set_wallpaper", {"path": ""}, lang, tier=1), "", 0.94
+
     if any(k in norm for k in ("inside view", "look inside", "show interior", "go inside", "enter house", "enter villa", "desk", "അകത്തേക്ക് പോ", "ഡെസ്കിൽ")):
         target = "desk" if ("desk" in toks or "go" in toks or "enter" in toks or "അകത്തേക്ക്" in norm) else ""
         if target:
@@ -992,8 +1004,11 @@ def _classify_clause(
         return "clarify", None, ("ആർക്കാണ് സന്ദേശം അയയ്ക്കേണ്ടത്, എന്താണ് പറയേണ്ടത്?" if lang == "ml" else "Who should I message, which app, and what should I say?"), 0.88
 
     # 14. Web search (YouTube & Wikipedia handled earlier above planet_trip)
-    if bool(toks & {"search", "google", "lookup", "സേർച്ച്"}) and not bool(toks & {"file", "files", "folder", "youtube", "wikipedia", "mail", "email"}):
-        q = _strip_leading_verb_noise(raw_clause, ("open", "browser", "search", "google", "look", "up", "find", "for", "on", "web", "internet", "online", "give", "me", "best", "link", "please", "the", "and", "സേർച്ച്"))
+    ml_search_hit = any(k in norm for k in ("സേർച്ച്", "സെർച്ച്", "ഗൂഗിളിൽ", "ഗൂഗിൾ", "തിരയൂ", "തിരയ"))
+    if (bool(toks & {"search", "google", "lookup"}) or ml_search_hit) and not bool(toks & {"file", "files", "folder", "youtube", "wikipedia", "mail", "email"}):
+        q = _strip_leading_verb_noise(raw_clause, ("open", "browser", "search", "google", "look", "up", "find", "for", "on", "web", "internet", "online", "give", "me", "best", "link", "please", "the", "and"))
+        q = re.sub(r"(ഗൂഗിളിൽ|ഗൂഗിൾ|സേർച്ച്|സെർച്ച്|തിരയൂ|തിരയ|ചെയ്യൂ|ചെയ്യ്|ചെയ്യാൻ|ഒന്ന്|വെബിൽ|ഇന്റർനെറ്റിൽ)", " ", q)
+        q = re.sub(r"\s+", " ", q).strip(" .,!?")
         if not q:
             return "clarify", None, ("വെബിൽ എന്താണ് തിരയേണ്ടത്?" if lang == "ml" else "What should I search for online?"), 0.88
         return "step", _mk(step_id, "web_search", {"query": q}, lang, tier=0), "", 0.88

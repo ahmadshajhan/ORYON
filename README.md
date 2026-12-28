@@ -1,6 +1,15 @@
-# ORYON — Bilingual (Malayalam + English) 3D AI Desktop Assistant
+# ORYON — A Living Virtual AI Civilization (Playable Prototype)
 
-ORYON combines a connected **Unity 6 URP 3D open world** (`Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`, `Earth_CobaltCity`, `Earth_LastTide`) + Three.js HUD with bilingual AI understanding (**Malayalam, English & Manglish**), **Sarvam AI Cloud voice stack** (**Bulbul TTS, Instant Voice Cloning, Saaras v4 STT, Mayura/Sarvam Translate, Text-LID & Sarvam 105B**), a preserved **local offline voice stack** (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`), and a **native C++ Win32 / Windows UI Automation / `SendInput` automation engine**.
+**ORYON** is the playable desktop prototype of a **living 3D virtual AI civilization** — a simulated world where **every character represents an autonomous AI agent** with its own mind, companions, and **Sarvam AI voice (`Bulbul TTS` + `Saaras v4` STT)**. Humans **hire** an AI citizen from the world to work alongside them: today, Ahmad has hired **ORYON** (the raccoon) and its companion squad (`Robot`, `George`, `Leela`) to speak naturally in **Malayalam, English & Manglish**, operate Windows through a native **C++ UIA/`SendInput` automation engine**, and inhabit **8 connected Unity 6 URP worlds**.
+
+### What Runs Live Today vs Long-Term Vision
+- **Live Today (Playable Prototype):**
+  - Bilingual **Sarvam AI Cloud voice stack** (`Bulbul v3/v4-flash`, Instant Voice Cloning in Malayalam & English, `Saaras v4` codemix STT, 11-language Translate, Text-LID, `sarvam-105b-conversations`) + preserved offline fallback (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`)
+  - **8 connected Unity 6 URP worlds** (`Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`, `Earth_CobaltCity`, `Earth_LastTide`) with **Boids flocking crows**, **Utility AI NPCs**, **foraging/grazing wildlife**, **custom HLSL ocean waves**, procedural DSP soundscapes, drivable/flying vehicles, enterable interiors with Smart TVs, and standalone **`ORYON.exe`**
+  - **Native C++ Windows automation** (`oryon_automate.dll`): YouTube, Wikipedia, Google Search, VS Code workflows, desktop screenshot, **native desktop wallpaper rotation**, Gmail MCP (11 tools, confirm gate), WhatsApp Desktop, volume/battery/GPU telemetry
+- **Long-Term Roadmap Vision (Not Built Yet):**
+  - Multi-agent marketplace where humans hire specialized AI citizens & teams from the simulation
+  - Autonomous AI companies collaborating, acquiring cloud compute/API services, building new worlds, researching future models, and funding new companion agents
 
 - **Verification matrix & metrics:** [TEST_REPORT.md](TEST_REPORT.md)
 - **Bug & status checklist:** [BUGS.md](BUGS.md)

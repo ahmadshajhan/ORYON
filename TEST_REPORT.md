@@ -505,6 +505,20 @@
   - **PlayMode ([unity_playmode_aaa.xml](file:///C:/Assistant/data/unity_playmode_aaa.xml)):** **`15/15 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_cobalt_overview.png](file:///C:/Assistant/data/unity_cobalt_overview.png), [unity_cobalt_citadel_crew.png](file:///C:/Assistant/data/unity_cobalt_citadel_crew.png), [unity_lasttide_overview.png](file:///C:/Assistant/data/unity_lasttide_overview.png), [unity_lasttide_shipwreck.png](file:///C:/Assistant/data/unity_lasttide_shipwreck.png), [unity_lasttide_cove_cars.png](file:///C:/Assistant/data/unity_lasttide_cove_cars.png)
 
+---
+
+## 30. Episode 1 Pre-Shoot Core QA, Bilingual Fixes, Native Wallpaper & Civilization Framing (`2026-12-28`, `B-60`)
+
+- **Live Sarvam AI Cloud Latency Benchmark (`.env` verified active: `sarvam` TTS/STT, `saaras:v4`, `use_clone=true`, zero key leak):**
+  - `bulbul:v4-flash`: ML **`355.4 ms`** / EN **`586.4 ms`** (**2.5×–12× faster** than local `IndicF5`/`Qwen3-TTS`)
+  - `bulbul:v3`: ML **`678.4 ms`** / EN **`784.6 ms`**
+  - Owner Voice Clone (`POST /voices/clone`): ML **`746.0 ms`** / EN **`799.6–1336.8 ms`**
+  - `saaras:v4` STT: ML **`257.9 ms`** / EN **`403.9 ms`**
+- **Implemented & Fixed:** `ML_WIKI` trailing-verb strip, `ML_SEARCH` (`ഗൂഗിളിൽ / സെർച്ച് / തിരയൂ`), native Windows `set_wallpaper` (EN/ML, rotating ORYON 8-world renders, dry-run safe, placed above `world_inside` so `"desktop"` never collides with `"desk"`), plus [README.md](file:///C:/Assistant/README.md) reframed as **Living Virtual AI Civilization (Playable Prototype)** honestly separating live features from long-term roadmap.
+- **Full `C:\Assistant` Regression Suite (`pytest -q`, isolated DB + dry-run):** **`91 passed in 36.30s`** (incl. [test_ep1_civilization_commands.py](file:///C:/Assistant/tests/test_ep1_civilization_commands.py)).
+- **Combined Total Across Both Repos:** **`91` Python `pytest` + `50` Unity EditMode + `15` Unity PlayMode = `156/156 PASS, 0 FAIL`!**
+- **Honest Open Item:** Live Gmail send requires one-time `core\cli.py mail auth` browser consent (`/api/mail/status` currently reports `authorized: false`).
+
 
 
 
