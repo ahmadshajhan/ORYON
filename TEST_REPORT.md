@@ -478,6 +478,21 @@
   - **Total:** **`60/60 PASS, 0 FAIL`**
   - **Fresh GPU Screenshots:** [unity_snow_lodge_fire.png](file:///C:/Assistant/data/unity_snow_lodge_fire.png), [unity_snow_pond_cars.png](file:///C:/Assistant/data/unity_snow_pond_cars.png), [unity_cobalt_overview.png](file:///C:/Assistant/data/unity_cobalt_overview.png), [unity_cobalt_citadel_crew.png](file:///C:/Assistant/data/unity_cobalt_citadel_crew.png), [unity_meadow_vehicles_birds.png](file:///C:/Assistant/data/unity_meadow_vehicles_birds.png), [unity_motel_beetle_crew.png](file:///C:/Assistant/data/unity_motel_beetle_crew.png)
 
+---
+
+## 28. Phase 11 `Earth_LastTide` Shipwreck Cove (`2026-12-28`, `B-58`)
+
+- **Real `D:\3d\The+Last+Tide+glb.zip` Optimization (originals untouched, Blender 5.3):**
+  - Downscaled 8K embedded textures (`rocks_ground_01_nor_gl_8k.png` alone was `322.5 MB`) & decimated photogrammetry meshes: **`523.3 MB → 6.18 MB` (`85×` lighter)** (`LastTide_Boat.glb` `1.43 MB`, `LastTide_SeaBoulder.glb` `1.71 MB`, `LastTide_Anchor.glb` `0.89 MB`, `LastTide_Basalt.glb` `0.45 MB`, `LastTide_Granite.glb` `0.40 MB`, `1024px` `lasttide_ground_diff/nrm.jpg`).
+- **`Earth_LastTide` (`v2`, `renderers=249, missing_or_pink=0, meshColliders=0, cars=2`):**
+  - Point Reyes weathered wooden shipwreck angled dramatically on the rocky pebble shore alongside rusted iron anchor + chain, photoscanned granite/basalt coastal rocks, towering sea-boulder arches, driftwood pier + basalt-ringed bonfire, textured warm harbor cabin w/ **`LastTide_SmartTV`**, scrolling infinite ocean, `2` climbable palms, `Captain Stan` (Utility AI), `5` grounded cars, `12` Boids crows, `10` `GrazingPatch`es & `7` `AnimalBrainAI`.
+  - Updated [OryonInputController.cs](file:///C:/OryonUnity/Assets/Scripts/Input/OryonInputController.cs) to **8-world quick jump** + `isLastTide` minimap (`Home=0 .. LastTide=7`).
+- **Verification:**
+  - **EditMode ([unity_editmode_phase11_v2.xml](file:///C:/Assistant/data/unity_editmode_phase11_v2.xml)):** **`50/50 PASS, 0 FAIL`**
+  - **PlayMode ([unity_playmode_phase11_v2.xml](file:///C:/Assistant/data/unity_playmode_phase11_v2.xml)):** **`15/15 PASS, 0 FAIL`**
+  - **Total:** **`65/65 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_lasttide_overview.png](file:///C:/Assistant/data/unity_lasttide_overview.png), [unity_lasttide_shipwreck.png](file:///C:/Assistant/data/unity_lasttide_shipwreck.png), [unity_lasttide_cove_cars.png](file:///C:/Assistant/data/unity_lasttide_cove_cars.png), [unity_lasttide_interior_tv.png](file:///C:/Assistant/data/unity_lasttide_interior_tv.png)
+
 
 
 
