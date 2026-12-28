@@ -493,6 +493,18 @@
   - **Total:** **`65/65 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_lasttide_overview.png](file:///C:/Assistant/data/unity_lasttide_overview.png), [unity_lasttide_shipwreck.png](file:///C:/Assistant/data/unity_lasttide_shipwreck.png), [unity_lasttide_cove_cars.png](file:///C:/Assistant/data/unity_lasttide_cove_cars.png), [unity_lasttide_interior_tv.png](file:///C:/Assistant/data/unity_lasttide_interior_tv.png)
 
+---
+
+## 29. Phase 11.1 AAA Realism Pass: HLSL Ocean, Gliding Crows, DSP Soundscape, Grounded Walks & Cinematic Transitions (`2026-12-28`, `B-59`)
+
+- **Custom HLSL Ocean Shader ([OryonOceanShader.shader](file:///C:/OryonUnity/Assets/Shaders/OryonOceanShader.shader)):** `72×72` subdivided ocean grids in `Earth_CobaltCity` (`v5`, `renderers=433`) & `Earth_LastTide` (`v3`, `renderers=249`) with layered 3D vertex swells, 3-octave scrolling normals, Schlick Fresnel sky reflection, turquoise shallows, blazing golden sun glitter, whitecaps, and animated lapping shoreline surf foam (`0` shader errors, `0` `MeshCollider`s).
+- **Grounded Stride-Synced Walking & Cinematic Scene Transitions:** Fixed `CompanionFollower.SampleSurfaceY` cross-scene `y=0.06` & wooden-pier drop bug via live raycast + interior `(380,-380)` support; added continuous `Lerp` animation speed updates + `0.24s` `CrossFade` blending in `CompanionFollower.cs` & `NpcBehaviorAI.cs`; added fade-in curtain + glowing world title banner in [SceneTravelManager.cs](file:///C:/OryonUnity/Assets/Scripts/World/SceneTravelManager.cs).
+- **Living Birds & Procedural C# DSP Soundscape:** Soar-and-glide wing cadence + glossy raven sheen + crow caw calls in [BoidsFlockAI.cs](file:///C:/OryonUnity/Assets/Scripts/AI/BoidsFlockAI.cs); rolling **ocean surf**, **melodic birdsong**, **authentic crow caws**, and **Hero footsteps** in [NatureAudioEngine.cs](file:///C:/OryonUnity/Assets/Scripts/World/NatureAudioEngine.cs) & [OryonInputController.cs](file:///C:/OryonUnity/Assets/Scripts/Input/OryonInputController.cs) (`N` mute supported).
+- **Verification:**
+  - **EditMode ([unity_editmode_aaa.xml](file:///C:/Assistant/data/unity_editmode_aaa.xml)):** **`50/50 PASS, 0 FAIL`**
+  - **PlayMode ([unity_playmode_aaa.xml](file:///C:/Assistant/data/unity_playmode_aaa.xml)):** **`15/15 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_cobalt_overview.png](file:///C:/Assistant/data/unity_cobalt_overview.png), [unity_cobalt_citadel_crew.png](file:///C:/Assistant/data/unity_cobalt_citadel_crew.png), [unity_lasttide_overview.png](file:///C:/Assistant/data/unity_lasttide_overview.png), [unity_lasttide_shipwreck.png](file:///C:/Assistant/data/unity_lasttide_shipwreck.png), [unity_lasttide_cove_cars.png](file:///C:/Assistant/data/unity_lasttide_cove_cars.png)
+
 
 
 
