@@ -421,6 +421,27 @@
   - **Total:** **`55/55 PASS, 0 FAIL`**
   - **GPU Screenshots:** [unity_snow_overview.png](file:///C:/Assistant/data/unity_snow_overview.png), [unity_snow_lodge_fire.png](file:///C:/Assistant/data/unity_snow_lodge_fire.png), [unity_snow_pond_cars.png](file:///C:/Assistant/data/unity_snow_pond_cars.png), [unity_snow_mountain_peak.png](file:///C:/Assistant/data/unity_snow_mountain_peak.png), [unity_snow_interior_tv.png](file:///C:/Assistant/data/unity_snow_interior_tv.png)
 
+---
+
+## 25. Sarvam AI Cloud Voice Stack, Instant Voice Cloning, Eval Harness & MCP (`2026-12-28`, `B-55`)
+
+- **Dual Cloud + Local Architecture (zero breaking changes; local `IndicF5`/`Kokoro`/`SAPI`/`Whisper` untouched):**
+  - Stored `SARVAM_API_KEY` solely in gitignored `.env` (verified excluded by `.gitignore` & absent from git diff).
+  - Created **2 live Sarvam Cloud cloned voices** from 13.5 s 24 kHz mono cleaned clips of `Voice Samples\Malayalam.m4a` & `English.m4a` (`background_noise_removed: true`): `Ahmad-ORYON-ML` (`svc-4f882b85-...`) & `Ahmad-ORYON-EN` (`svc-40a5eec7-...`).
+  - Added [sarvam_client.py](file:///C:/Assistant/tts/sarvam_client.py) (zero new deps, disk WAV cache under `data/tts_cache/sarvam/`, automatic `/voices/clone` → `bulbul` → local fallback), [sarvam_tools.py](file:///C:/Assistant/tools/sarvam_tools.py) (`sarvam_translate`, `sarvam_detect_language`, `sarvam_list_voices`, `sarvam_voice_mode`), `/api/sarvam/{status,mode,translate,eval}` in [app.py](file:///C:/Assistant/core/app.py), cloud routing in [router.py](file:///C:/Assistant/tts/router.py) & [capture.py](file:///C:/Assistant/audio/capture.py).
+  - Verified **`uvx sarvam-mcp`** installs in `608 ms` and documented client setup in [SARVAM_MCP_SETUP.md](file:///C:/Assistant/docs/SARVAM_MCP_SETUP.md) + updated [README.md](file:///C:/Assistant/README.md).
+- **Live Round-Trip Evaluation Harness (`TTS → Saaras v4 STT`, [sarvam_eval_report.json](file:///C:/Assistant/data/sarvam_eval_report.json)):**
+  - **Ahmad Clone (`POST /voices/clone`, `multipart/form-data`):** avg TTS **`841.1 ms`**, avg STT **`194.3 ms`**, avg similarity **`93.1%`** (`100.0%` EN, `98.2%` ML, `87.1%` Manglish codemix), `RTF=0.278`.
+  - **`bulbul:v4-flash`:** avg TTS **`386.9 ms`**, avg STT **`163.3 ms`**, avg similarity **`95.1%`**, **`RTF=0.143` (~7× faster than real time)**.
+  - **`bulbul:v3` (`gokul`/`shubh`):** avg TTS **`747.5 ms`**, avg STT **`166.4 ms`**, avg similarity **`95.4%`**, `RTF=0.232`.
+  - **Sample WAVs:** `data/tts_ab_samples/sarvam_clone_{ml,en,cross_ml_from_en,codemix}.wav`, `sarvam_bulbul_{v3_ml,v4flash_en}.wav`.
+- **Real Beta Tester API Findings Logged (honest DX feedback for Sarvam team):**
+  1. `POST /voices/clone` expects **`multipart/form-data` (`data=...`)**, returning `text: Field required` if sent as `application/json`.
+  2. `POST /text-to-speech` rejects `model="bulbul:v4"` (expects `"bulbul:v4-flash"` or `"bulbul:v3"`, while `"bulbul:v4-pro"` also returns `200 OK` without appearing in the validation hint list!).
+  3. `GET /text-to-speech/voices` returns `404 Not Found` (voice catalog endpoint is undocumented/different from `GET /voices`).
+  4. `sarvam-m` returns deprecated (`use sarvam-105b, sarvam-105b-conversations`); `sarvam-105b` burns short `max_tokens` on reasoning tokens, whereas `sarvam-105b-conversations` replies immediately in Malayalam.
+  5. Proper-noun spelling/accent quirks: cloned voice + `saaras:v4` heard `"അഹ്മദ്"` as `"അമ്മാത്ത്"` / `"അഹമ്മദ്"` and slightly altered `"Earth SnowPeak"` during code-mixed `ml-IN` synthesis.
+
 
 
 

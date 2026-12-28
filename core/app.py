@@ -55,6 +55,7 @@ from neural.engine_bridge import (
 from tools.builtin_tools import register_all_tools
 from tools.mail_tools import register_mail_tools
 from tools.neural_tools import register_neural_tools
+from tools.sarvam_tools import register_sarvam_tools
 from tools.registry import ToolRegistry
 from tools.system_tools import get_system_telemetry, search_user_files
 from tts.router import TTSRouter
@@ -108,6 +109,7 @@ class OryonRuntime:
         self.mail_pipeline = MailPipeline(self.memory, self.state, self.llm)
         register_mail_tools(self.registry, self.mail_pipeline)
         register_neural_tools(self.registry, self.state, llm_client=self.llm)
+        register_sarvam_tools(self.registry)
         saved_triage = json.loads(self.memory.get_mail_kv("triage_weights", "{}") or "{}")
         self.triage_net = TriageNet(state=saved_triage or None)
         self.mail_watcher = GmailHistoryWatcher(self.memory, self.state, self.mail_pipeline, speak_fn=self.speak_alert)
@@ -1495,6 +1497,53 @@ def set_owner_voice_lock(payload: dict[str, Any]) -> dict[str, Any]:
     cfg.setdefault("audio", {})["owner_only_voice"] = enabled
     cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
     return get_owner_voice_lock()
+
+
+@app.get("/api/sarvam/status")
+def get_sarvam_cloud_status() -> dict[str, Any]:
+    from tts.sarvam_client import get_sarvam_status
+
+    return get_sarvam_status()
+
+
+@app.post("/api/sarvam/mode")
+def set_sarvam_cloud_mode(payload: dict[str, Any]) -> dict[str, Any]:
+    from tts.sarvam_client import update_runtime_mode
+
+    return update_runtime_mode(
+        tts_provider=str(payload["tts_provider"]).lower() if payload.get("tts_provider") else None,
+        stt_provider=str(payload["stt_provider"]).lower() if payload.get("stt_provider") else None,
+        tts_model=str(payload["tts_model"]) if payload.get("tts_model") else None,
+        use_clone=bool(payload["use_clone"]) if "use_clone" in payload else None,
+    )
+
+
+@app.post("/api/sarvam/translate")
+async def sarvam_cloud_translate(payload: dict[str, Any]) -> dict[str, Any]:
+    from tts.sarvam_client import get_sarvam_client
+
+    text = str(payload.get("text", "")).strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="text is required")
+    try:
+        return await get_sarvam_client().translate_text(
+            text=text,
+            target_lang=str(payload.get("target_lang", "ml-IN")),
+            source_lang=str(payload.get("source_lang", "auto")),
+            model=str(payload.get("model", "sarvam-translate:v1")),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Sarvam Translate error: {exc}") from exc
+
+
+@app.post("/api/sarvam/eval")
+async def sarvam_cloud_eval() -> dict[str, Any]:
+    from tts.sarvam_client import get_sarvam_client
+
+    try:
+        return await get_sarvam_client().run_roundtrip_eval()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Sarvam Eval error: {exc}") from exc
 
 
 @app.get("/api/world/rig")

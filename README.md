@@ -1,10 +1,35 @@
-# ORYON — Local-First Bilingual 3D AI Desktop Assistant
+# ORYON — Bilingual (Malayalam + English) 3D AI Desktop Assistant
 
-ORYON combines a cinematic real-time 3D world (forest village, Kerala coconut palms, lake, farms, rocket pad, and orbital Space Station above Earth at `y = 140 m`) with local bilingual AI understanding (English + Malayalam), voice interaction, and a **native C++ Win32 / Windows UI Automation / `SendInput` automation engine**.
+ORYON combines a connected **Unity 6 URP 3D open world** (`Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`) + Three.js HUD with bilingual AI understanding (**Malayalam, English & Manglish**), **Sarvam AI Cloud voice stack** (**Bulbul TTS, Instant Voice Cloning, Saaras v4 STT, Mayura/Sarvam Translate, Text-LID & Sarvam 105B**), a preserved **local offline voice stack** (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`), and a **native C++ Win32 / Windows UI Automation / `SendInput` automation engine**.
 
 - **Verification matrix & metrics:** [TEST_REPORT.md](TEST_REPORT.md)
 - **Bug & status checklist:** [BUGS.md](BUGS.md)
+- **Sarvam AI MCP setup:** [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md)
 - **Complete 140-GLB `D:\3d` audit:** [D3D_ASSET_AUDIT.md](D3D_ASSET_AUDIT.md)
+
+## Sarvam AI Integration (Dual Cloud + Local Fallback)
+
+ORYON genuinely uses **6 Sarvam AI capabilities** while keeping local offline models 100% untouched:
+1. **Instant Voice Cloning (`POST /voices/create` + `POST /voices/clone`):** speaks Malayalam & English in the owner's cloned voice (`Ahmad-ORYON-ML` & `Ahmad-ORYON-EN`), cached on disk under `data/tts_cache/sarvam/`.
+2. **Bulbul TTS (`bulbul:v4-flash` / `bulbul:v3`):** ultra-fast persona TTS fallback (`~460–700 ms`).
+3. **Saaras v4 STT (`POST /speech-to-text`):** native Malayalam, English & code-mixed **Manglish** (`mode="codemix"`).
+4. **Sarvam Translate / Mayura (`POST /translate`):** translates across **11 Indian languages** (`ml`, `en`, `hi`, `ta`, `te`, `kn`, `bn`, `mr`, `gu`, `pa`, `od`).
+5. **Text-LID (`POST /text-lid`):** script & language detection.
+6. **Sarvam 105B Conversations (`sarvam-105b-conversations`):** optional cloud chat endpoint.
+
+### Setup Sarvam Cloud (`.env`)
+Copy `.env.example` to `.env` (never commit `.env`!) and set your key from [indus.sarvam.ai/key-management](https://indus.sarvam.ai/key-management):
+```env
+SARVAM_API_KEY=your_key_here
+ORYON_TTS_PROVIDER=sarvam
+ORYON_STT_PROVIDER=sarvam
+ORYON_SARVAM_TTS_MODEL=bulbul:v3
+ORYON_SARVAM_STT_MODEL=saaras:v4
+ORYON_SARVAM_USE_CLONE=true
+```
+Switch back to local offline engines anytime via `.env` (`ORYON_TTS_PROVIDER=local`, `ORYON_STT_PROVIDER=local`), voice command (`sarvam_voice_mode`), or `POST /api/sarvam/mode`. Run the automated **Beta Testers round-trip harness** (`Clone / Bulbul v4-flash / Bulbul v3 → Saaras v4 STT`) via `POST /api/sarvam/eval`.
+
+See [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md) for **`uvx sarvam-mcp`** client configuration.
 
 ---
 
@@ -96,6 +121,6 @@ You can speak naturally in **English, Manglish, or Malayalam** — or type direc
 ## Optional Setup Notes (Honest Blockers)
 - **Gmail OAuth:** place Desktop OAuth credentials at `data\mail\client_secret.json` and run `.venvs\core\Scripts\python.exe core\cli.py mail auth`.
 - **WhatsApp Desktop:** install from Microsoft Store if you want WhatsApp automation.
-- **English Voice Clone:** `data\voices\user_en.wav` currently contains Malayalam speech; English TTS uses `sapi-direct` until you record a clean English clip.
+- **Local Offline Voice Stack:** Both `data\voices\user_ml.wav` and `data\voices\user_en.wav` are calibrated and kept intact alongside Sarvam Cloud cloning (switch via `ORYON_TTS_PROVIDER=local|sarvam`).
 - **Skeletal Hero Rig (`B-15`):** `main_char.glb` (`pixellabs-glb-3347.glb`) is unrigged (`skins=0, anims=[]`). Rig it in Blender/Mixamo or switch to `george` / `leela` / `robot` (`skins=1`) for true finger/foot grip animation.
 - **HUD Shortcuts:** `Ctrl+K` (Command Palette), `P` (Privacy Blur), `F` (Focus Mode), `G` (Hand Gestures), `Esc` (Stop).

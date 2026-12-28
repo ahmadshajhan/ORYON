@@ -16,6 +16,7 @@ import soundfile as sf
 from core.config import ROOT_DIR, load_config
 from core.state import AssistantState, OryonStateMachine
 from tts.normalizer import normalize_for_tts, split_script_segments
+from tts.sarvam_client import get_sarvam_client, get_sarvam_tts_provider
 
 
 SENTENCE_BOUNDARY_RE = re.compile(r"(?<=[.!?।|\n])\s+")
@@ -70,6 +71,15 @@ class TTSRouter:
         cfg = load_config()
         net = cfg.get("network", {})
         host = net.get("host", "127.0.0.1")
+
+        # Cloud route: Sarvam AI (Ahmad's cloned voice first -> Bulbul v3/v4-flash fallback).
+        # Keeps local IndicF5 / Kokoro / SAPI 100% untouched whenever ORYON_TTS_PROVIDER=local or cloud fails.
+        if get_sarvam_tts_provider() == "sarvam":
+            try:
+                sr_res = await get_sarvam_client().synthesize_preferred(norm_text, lang=resolved)
+                return sr_res.wav_bytes, sr_res.headers
+            except Exception as exc:
+                print(f"[TTS] Sarvam Cloud failed ({resolved}), falling back to local: {type(exc).__name__}: {exc}", flush=True)
 
         if resolved == "ml":
             url = f"http://{host}:{int(net.get('tts_indic_port', 8771))}/tts"
@@ -164,12 +174,13 @@ class TTSRouter:
                     _, resolved = normalize_for_tts(sent, lang=language)
                     try:
                         t_s = time.perf_counter()
-                        if resolved != "ml" and str(load_config().get("tts", {}).get("english_engine", "sapi")).lower() == "sapi":
+                        use_sarvam_cloud = get_sarvam_tts_provider() == "sarvam"
+                        if not use_sarvam_cloud and resolved != "ml" and str(load_config().get("tts", {}).get("english_engine", "sapi")).lower() == "sapi":
                             await synth_q.put((sent, resolved, b"", None))
                             continue
                         wav_bytes, hdrs = await self.synthesize_segment(sent, lang=resolved)
                         print(
-                            f"[TTS] {resolved} ok ({len(wav_bytes)}B, cache={hdrs.get('x-cache','?')}, {(time.perf_counter()-t_s)*1000:.0f}ms): {ascii(sent[:40])}",
+                            f"[TTS] {resolved} ok (engine={hdrs.get('x-engine','local')}, {len(wav_bytes)}B, cache={hdrs.get('x-cache','?')}, {(time.perf_counter()-t_s)*1000:.0f}ms): {ascii(sent[:40])}",
                             flush=True,
                         )
                         await synth_q.put((sent, resolved, wav_bytes, None))
@@ -189,13 +200,13 @@ class TTSRouter:
                     sent, resolved, wav_bytes, err_msg = item
                     if first_chunk_ms == 0.0:
                         first_chunk_ms = (time.perf_counter() - t0) * 1000.0
-                    if resolved != "ml" and str(load_config().get("tts", {}).get("english_engine", "sapi")).lower() == "sapi":
+                    if wav_bytes == b"" and resolved != "ml" and str(load_config().get("tts", {}).get("english_engine", "sapi")).lower() == "sapi":
                         await self.state.set_state(AssistantState.SPEAKING, reason="tts_sapi_play")
                         async with self._play_lock:
                             if self.state.cancel_generation == cancel_gen:
                                 await self._offline_tts_fallback(sent)
                         print(f"[TTS] en ok (sapi-direct, {(time.perf_counter()-t0)*1000:.0f}ms): {ascii(sent[:40])}", flush=True)
-                    elif wav_bytes is not None:
+                    elif wav_bytes:
                         await self.state.set_state(AssistantState.SPEAKING, reason="tts_play")
                         await self.play_wav_bytes(wav_bytes, cancel_gen)
                     elif resolved == "ml":

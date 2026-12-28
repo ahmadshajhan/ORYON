@@ -326,7 +326,15 @@ class AudioPipeline:
         stt_client = self._stt_client
 
         # Run neural owner verification and STT in parallel (saves ~2.8-3.6s per turn; rejects before any action/reply!)
+        # When ORYON_STT_PROVIDER=sarvam, call Saaras v4 Cloud (native Manglish codemix!) with automatic local :8773 fallback.
         async def _call_stt() -> dict[str, Any]:
+            from tts.sarvam_client import get_sarvam_client, get_sarvam_stt_provider
+
+            if get_sarvam_stt_provider() == "sarvam":
+                try:
+                    return await get_sarvam_client().transcribe_saaras(wav_bytes, language=self.state.language_override)
+                except Exception as exc:
+                    print(f"[STT] Sarvam Saaras failed, falling back to local :8773: {type(exc).__name__}: {exc}", flush=True)
             resp = await stt_client.post(
                 stt_url,
                 files={"audio": ("utterance.wav", wav_bytes, "audio/wav")},
