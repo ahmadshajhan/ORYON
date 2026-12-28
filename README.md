@@ -151,6 +151,11 @@ You can speak naturally in **English, Manglish, or Malayalam** — or type direc
 
 ---
 
-## License
-Original ORYON source code is released under the [MIT License](LICENSE) — **Copyright (c) 2026 Ahmad Shajahan**.
-Third-party models, APIs, libraries, and 3D assets remain subject to their respective licenses and terms (see [NOTICE.md](NOTICE.md) and [docs/LICENSES.md](docs/LICENSES.md)). Personal voice samples and API credentials are excluded from this repository and are not licensed for redistribution.
+## Copyright & License (All Rights Reserved)
+**Copyright (c) 2026 Ahmad Shajahan. All Rights Reserved.**
+
+Original ORYON source code, architecture, prompts, evaluation harness, and documentation are protected under a **proprietary All-Rights-Reserved license** ([LICENSE](LICENSE)):
+- **NOT permitted without written permission:** copying, redistributing, modifying, re-uploading, commercial use, or submitting this project (or derivatives) as another party's work.
+- **Permitted:** public viewing on GitHub and cloning/testing strictly by **Sarvam Year-End Hackathon judges and authorized reviewers**.
+- **Authorship & Security:** see [CITATION.cff](CITATION.cff), [SECURITY.md](SECURITY.md), and [.github/CODEOWNERS](.github/CODEOWNERS).
+- **Third-party software, APIs & assets** remain under their own licenses (see [NOTICE.md](NOTICE.md) and [docs/LICENSES.md](docs/LICENSES.md)). Personal voice samples and API credentials are excluded from this repository.

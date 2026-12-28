@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you reference ORYON's architecture or Sarvam AI benchmark harness, please cite the original author below."
+title: "ORYON — Bilingual (Malayalam + English) 3D AI Desktop Assistant"
+authors:
+  - family-names: "Shajahan"
+    given-names: "Ahmad"
+date-released: "2026-12-28"
+url: "https://github.com/ahmadshajhan/ORYON"
+repository-code: "https://github.com/ahmadshajhan/ORYON"
+license: "NOASSERTION"
+keywords:
+  - "malayalam-ai"
+  - "sarvam-ai"
+  - "bulbul-tts"
+  - "saaras-stt"
+  - "voice-cloning"
+  - "3d-assistant"
+  - "unity"
+  - "mcp"

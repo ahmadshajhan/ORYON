@@ -1,21 +1,44 @@
-MIT License
+ORYON — Proprietary License (All Rights Reserved)
 
-Copyright (c) 2026 Ahmad Shajahan
+Copyright (c) 2026 Ahmad Shajahan. All Rights Reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository contains original source code, architecture, documentation,
+scripts, prompts, evaluation harnesses, and visual designs created by
+Ahmad Shajahan ("the Author") for the ORYON AI Assistant project.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. NO GENERAL LICENSE GRANTED
+   Except as expressly stated in Section 2 below, no license or right is
+   granted—expressly, by implication, or otherwise—to copy, reproduce,
+   fork for redistribution, modify, merge, publish, distribute, sublicense,
+   re-upload, train machine learning models on, or commercially exploit any
+   part of this Software without the prior written permission of the Author.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. LIMITED VIEWING & HACKATHON EVALUATION EXCEPTION
+   You may:
+   (a) View this repository publicly on GitHub for personal inspection only; and
+   (b) If you are an official judge, mentor, or automated verification system
+       for the Sarvam Year-End Hackathon (2026), clone and execute this
+       Software solely to review, verify, and score the Author's submission.
+
+3. ATTRIBUTION & OWNERSHIP
+   All rights, title, and interest in and to the original code, naming,
+   project documentation, and custom workflows remain exclusively with
+   Ahmad Shajahan. Unauthorized copies, clones, or plagiarized submissions
+   are strictly prohibited and subject to DMCA takedown and legal remedies.
+
+4. THIRD-PARTY COMPONENTS
+   Third-party open-source libraries, APIs, models, and external 3D assets
+   referenced or invoked by this Software are NOT claimed by this license
+   and remain governed solely by their respective licenses and terms
+   (see NOTICE.md and docs/LICENSES.md). Personal voice recordings, API
+   keys, and credentials are excluded from this repository and are never
+   licensed for any use.
+
+5. NO WARRANTY
+   THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE.
+
+Contact for licensing / permissions: https://github.com/ahmadshajhan/ORYON
