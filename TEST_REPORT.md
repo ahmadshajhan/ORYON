@@ -442,6 +442,24 @@
   4. `sarvam-m` returns deprecated (`use sarvam-105b, sarvam-105b-conversations`); `sarvam-105b` burns short `max_tokens` on reasoning tokens, whereas `sarvam-105b-conversations` replies immediately in Malayalam.
   5. Proper-noun spelling/accent quirks: cloned voice + `saaras:v4` heard `"അഹ്മദ്"` as `"അമ്മാത്ത്"` / `"അഹമ്മദ്"` and slightly altered `"Earth SnowPeak"` during code-mixed `ml-IN` synthesis.
 
+---
+
+## 26. Phase 10 `Earth_CobaltCity` Floating Ocean Citadel & Motion Graphics (`2026-12-28`, `B-56`)
+
+- **Real `D:\3d\cobalt_city.zip` Asset Integration (originals untouched, Rule 6 safe inspection: 0 scripts/EXEs):**
+  - Optimized via Blender 5.3 → **`Assets/ThirdParty/CobaltCity/CobaltCity.glb` (`4.36 MB`, `59,850` polys, 5 embedded original JPG textures)**.
+- **`Earth_CobaltCity` (`v3`, `renderers=381, missing_or_pink=0, meshColliders=0, cars=2, shuttles=3`):**
+  - Mounted `CobaltCity_Megastructure` at `(0, -14.2, -132)`, `scale=1.18` so the giant flat grey outer skirt stays submerged below the `-1.50m` ocean while glowing cyan lower rings & floating spires rise cleanly across open sea.
+  - Replaced circular pond shader on the square ocean with an infinite `1800m` URP Lit ocean using a seamless procedural multi-directional wave normal map (**`cobalt_ocean_nrm.png`**, `256×256`), animated live by [CobaltCitadelAnimator.cs](file:///C:/OryonUnity/Assets/Scripts/World/CobaltCitadelAnimator.cs).
+  - Added kinetic motion graphics: **3 sculpted hovering shuttle drones** orbiting & banking around the citadel spires, **2 continuous counter-rotating glowing holographic beacon rings** (`cyan` outer `32` segs + `amber` inner `24` segs), pulsing citadel beacons, seawall cyan/amber bollards, and ambient coastal sea-spray motes.
+  - Upgraded harbor promenade to clean slate concrete, crisp dark asphalt boulevard, Meadow-textured park lawns framed w/ concrete curbing, unobstructed `Cobalt_HarborCafe` & `Cobalt_Terminal`, climbable palms in stone/grass planters, and warm cream/wood `Cobalt_ControlRoom_Interior` w/ mullioned skyline windows & **`Cobalt_SmartTV`**.
+  - Updated [OryonInputController.cs](file:///C:/OryonUnity/Assets/Scripts/Input/OryonInputController.cs) to **7-world quick jump** + `isCobalt` minimap; registered **7 Earth scenes** (`Home=0, Puranadu=1, Camping=2, Meadow=3, MotelRoad=4, SnowPeak=5, CobaltCity=6`).
+- **Verification:**
+  - **EditMode ([unity_editmode_phase10_v3.xml](file:///C:/Assistant/data/unity_editmode_phase10_v3.xml)):** **`46/46 PASS, 0 FAIL`**
+  - **PlayMode ([unity_playmode_phase10_v3.xml](file:///C:/Assistant/data/unity_playmode_phase10_v3.xml)):** **`14/14 PASS, 0 FAIL`** (incl. live shuttle movement & holographic ring rotation assertions in `CobaltCity_LoadsHasCitadelOceanTVBoidsAndThunderDrives`)
+  - **Total:** **`60/60 PASS, 0 FAIL`**
+  - **GPU Screenshots:** [unity_cobalt_overview.png](file:///C:/Assistant/data/unity_cobalt_overview.png), [unity_cobalt_citadel_crew.png](file:///C:/Assistant/data/unity_cobalt_citadel_crew.png), [unity_cobalt_boulevard.png](file:///C:/Assistant/data/unity_cobalt_boulevard.png), [unity_cobalt_interior_tv.png](file:///C:/Assistant/data/unity_cobalt_interior_tv.png)
+
 
 
 

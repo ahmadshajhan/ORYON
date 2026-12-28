@@ -1,6 +1,6 @@
 # ORYON — Bilingual (Malayalam + English) 3D AI Desktop Assistant
 
-ORYON combines a connected **Unity 6 URP 3D open world** (`Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`) + Three.js HUD with bilingual AI understanding (**Malayalam, English & Manglish**), **Sarvam AI Cloud voice stack** (**Bulbul TTS, Instant Voice Cloning, Saaras v4 STT, Mayura/Sarvam Translate, Text-LID & Sarvam 105B**), a preserved **local offline voice stack** (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`), and a **native C++ Win32 / Windows UI Automation / `SendInput` automation engine**.
+ORYON combines a connected **Unity 6 URP 3D open world** (`Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`, `Earth_CobaltCity`) + Three.js HUD with bilingual AI understanding (**Malayalam, English & Manglish**), **Sarvam AI Cloud voice stack** (**Bulbul TTS, Instant Voice Cloning, Saaras v4 STT, Mayura/Sarvam Translate, Text-LID & Sarvam 105B**), a preserved **local offline voice stack** (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`), and a **native C++ Win32 / Windows UI Automation / `SendInput` automation engine**.
 
 - **Verification matrix & metrics:** [TEST_REPORT.md](TEST_REPORT.md)
 - **Bug & status checklist:** [BUGS.md](BUGS.md)
@@ -52,8 +52,8 @@ Switch back to local offline engines anytime via `.env` (`ORYON_TTS_PROVIDER=loc
 See [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md) for **`uvx sarvam-mcp`** client configuration.
 
 ### Connected Unity 6 URP 3D Open World (`C:\OryonUnity`, local LFS repo)
-6 playable worlds with solid collisions, dynamic weather, Boids flocking crows, Utility AI NPCs, grazing/foraging wildlife, drivable/flying vehicles, enterable interiors with Smart TVs, and live ORYON voice/AI bridge (**`42/42` EditMode + `13/13` PlayMode = `55/55 PASS`**):
-`Earth_Home` · `Earth_Puranadu` · `Earth_Camping` · `Earth_Meadow` · `Earth_MotelRoad` · `Earth_SnowPeak` (real sculpted alpine peaks + live snowfall).
+7 playable worlds with solid collisions, dynamic weather, Boids flocking crows, Utility AI NPCs, grazing/foraging wildlife, drivable/flying vehicles, enterable interiors with Smart TVs, kinetic motion-graphics shuttles & holographic beacons, and live ORYON voice/AI bridge (**`46/46` EditMode + `14/14` PlayMode = `60/60 PASS`**):
+`Earth_Home` · `Earth_Puranadu` · `Earth_Camping` · `Earth_Meadow` · `Earth_MotelRoad` · `Earth_SnowPeak` · `Earth_CobaltCity` (floating ocean citadel + orbiting shuttle drones + rotating holographic beacon rings).
 
 ---
 
