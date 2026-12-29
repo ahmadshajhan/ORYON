@@ -1671,6 +1671,83 @@ async def world_interact(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, **msg}
 
 
+@app.get("/api/jepa/agents")
+def get_jepa_agents() -> dict[str, Any]:
+    from core.jepa_world import get_jepa_world
+    return get_jepa_world().list_agents()
+
+
+@app.post("/api/jepa/step")
+async def step_jepa_world(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    from core.jepa_world import get_jepa_world
+    data = payload or {}
+    out = get_jepa_world().step_all(
+        active_world=str(data.get("active_world", "Earth_Home")),
+        weather=str(data.get("weather", "clear")),
+        time_of_day=str(data.get("time_of_day", "day")),
+        player_near_ids=list(data.get("player_near_ids", []) or []),
+        persist=bool(data.get("persist", True)),
+    )
+    await runtime.state.broadcast("jepa_step", {"step": out["step"], "avg_jepa_loss": out["avg_jepa_loss"], "agents": out["agents"]})
+    return out
+
+
+@app.post("/api/agents/speak")
+async def api_agent_speak(payload: dict[str, Any]) -> dict[str, Any]:
+    from core.agent_hub import generate_and_speak_agent
+    agent_id = str(payload.get("agent_id", "robot")).strip()
+    user_text = str(payload.get("text", "Hello!")).strip()
+    world = str(payload.get("world", "Earth_Home")).strip()
+    weather = str(payload.get("weather", "clear")).strip()
+    language = str(payload.get("language", "auto")).strip()
+    synthesize = bool(payload.get("synthesize", True))
+    res = await generate_and_speak_agent(
+        agent_id=agent_id,
+        user_text=user_text,
+        world=world,
+        weather=weather,
+        language=language,
+        synthesize=synthesize,
+    )
+    await runtime.state.broadcast("agent_reply", res)
+    return res
+
+
+@app.post("/api/agents/voice_command")
+async def api_agent_voice_command(payload: dict[str, Any]) -> dict[str, Any]:
+    from core.agent_hub import generate_and_speak_agent, parse_unity_voice_command
+    text = str(payload.get("text", "")).strip()
+    world = str(payload.get("world", "Earth_Home")).strip()
+    weather = str(payload.get("weather", "clear")).strip()
+    cmd = parse_unity_voice_command(text)
+    if cmd is not None:
+        if cmd["action"] == "talk_to":
+            res = await generate_and_speak_agent(
+                agent_id=cmd["agent_id"],
+                user_text=text,
+                world=world,
+                weather=weather,
+                synthesize=bool(payload.get("synthesize", True)),
+            )
+            await runtime.state.broadcast("agent_reply", res)
+            return {"ok": True, "kind": "agent_reply", **res}
+        await runtime.state.broadcast("world_interact", cmd)
+        return {"ok": True, "kind": "world_interact", **cmd}
+    return {"ok": False, "kind": "unmatched", "text": text}
+
+
+@app.get("/api/agents/audio/{filename}")
+def get_agent_audio(filename: str) -> FileResponse:
+    from core.agent_hub import AGENT_AUDIO_DIR
+    safe = Path(filename).name
+    if safe != filename or not safe.lower().endswith(".wav"):
+        raise HTTPException(status_code=400, detail="Invalid audio filename")
+    fp = AGENT_AUDIO_DIR / safe
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Audio clip not found")
+    return FileResponse(str(fp), media_type="audio/wav", filename=safe)
+
+
 @app.get("/api/mail/setup-guide")
 def mail_setup_guide() -> dict[str, Any]:
     cfg = load_config().get("mail", {})
