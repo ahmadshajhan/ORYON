@@ -290,3 +290,285 @@ def apply_system_setting(setting: str, value: str = "") -> dict[str, Any]:
         return {"status": "done", "setting": st, **op}
 
     return {"status": "failed", "error": f"Unknown system setting '{setting}'"}
+
+
+# ----------------------- Phase 14 Power Actions -----------------------
+
+import datetime
+import subprocess
+import threading
+
+_REC_LOCK = threading.Lock()
+_REC_PROC: subprocess.Popen[bytes] | None = None
+_REC_PATH: Path | None = None
+_REC_STARTED_AT: float = 0.0
+
+
+def tell_current_time() -> dict[str, Any]:
+    """Return accurate local date, weekday, and 12-hour clock time (EN + ML)."""
+    now = datetime.datetime.now().astimezone()
+    time_12 = now.strftime("%I:%M %p").lstrip("0")
+    date_str = now.strftime("%A, %B %d, %Y")
+    tz_name = now.tzname() or "IST"
+    return {
+        "status": "done",
+        "iso": now.isoformat(timespec="seconds"),
+        "time_12h": time_12,
+        "date": date_str,
+        "tz": tz_name,
+        "reply_en": f"It is {time_12} ({tz_name}) on {date_str}.",
+        "reply_ml": f"ഇപ്പോൾ സമയം {time_12} ആണ് ({date_str}).",
+    }
+
+
+def screen_record_control(action: str = "start", max_duration_s: int = 1800) -> dict[str, Any]:
+    """Start, stop, or inspect a real FFmpeg gdigrab desktop MP4 recording in Downloads/ORYON_Downloads."""
+    global _REC_PROC, _REC_PATH, _REC_STARTED_AT
+    act = (action or "status").strip().lower()
+    if os.environ.get("ORYON_AUTOMATION_DRY_RUN") == "1":
+        return {"status": "dry_run", "action": act}
+
+    with _REC_LOCK:
+        running = _REC_PROC is not None and _REC_PROC.poll() is None
+
+        if act == "status":
+            return {
+                "status": "recording" if running else "idle",
+                "path": str(_REC_PATH) if _REC_PATH else "",
+                "elapsed_s": round(time.time() - _REC_STARTED_AT, 1) if running else 0.0,
+            }
+
+        if act == "start":
+            if running and _REC_PATH is not None:
+                return {
+                    "status": "already_recording",
+                    "path": str(_REC_PATH),
+                    "elapsed_s": round(time.time() - _REC_STARTED_AT, 1),
+                }
+            if not is_windows():
+                return {"status": "unsupported", "error": "gdigrab recording is Windows-only"}
+            DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+            ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+            out_path = DOWNLOAD_DIR / f"ORYON_Rec_{ts}.mp4"
+            dur = max(3, min(int(max_duration_s or 1800), 3600))
+            cmd = [
+                "ffmpeg", "-y",
+                "-f", "gdigrab",
+                "-framerate", "30",
+                "-draw_mouse", "1",
+                "-t", str(dur),
+                "-i", "desktop",
+                "-c:v", "libx264",
+                "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p",
+                "-movflags", "+faststart",
+                str(out_path),
+            ]
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            _REC_PROC = subprocess.Popen(
+                cmd,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=flags,
+            )
+            _REC_PATH = out_path
+            _REC_STARTED_AT = time.time()
+            time.sleep(0.35)
+            if _REC_PROC.poll() is not None:
+                rc = _REC_PROC.returncode
+                _REC_PROC = None
+                return {"status": "failed", "error": f"FFmpeg exited immediately (rc={rc})"}
+            return {
+                "status": "recording",
+                "action": "start",
+                "pid": _REC_PROC.pid,
+                "path": str(out_path),
+                "max_duration_s": dur,
+            }
+
+        if act == "stop":
+            if not running or _REC_PROC is None:
+                return {"status": "idle", "message": "No active screen recording."}
+            proc = _REC_PROC
+            out_p = _REC_PATH
+            elapsed = round(time.time() - _REC_STARTED_AT, 1)
+            try:
+                if proc.stdin:
+                    proc.stdin.write(b"q\n")
+                    proc.stdin.flush()
+                proc.wait(timeout=8.0)
+            except Exception:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=4.0)
+                except Exception:
+                    proc.kill()
+            _REC_PROC = None
+            size_b = out_p.stat().st_size if out_p and out_p.exists() else 0
+            return {
+                "status": "stopped",
+                "action": "stop",
+                "path": str(out_p) if out_p else "",
+                "bytes": size_b,
+                "elapsed_s": elapsed,
+            }
+
+        return {"status": "failed", "error": f"Unknown screen record action '{action}'"}
+
+
+def youtube_shorts_scroll(direction: str = "next", count: int = 1) -> dict[str, Any]:
+    """Scroll YouTube Shorts up/down in the currently open YouTube browser tab (NO new tab!)."""
+    d = (direction or "next").strip().lower()
+    steps = max(1, min(int(count or 1), 10))
+    if os.environ.get("ORYON_AUTOMATION_DRY_RUN") == "1":
+        return {"status": "dry_run", "direction": d, "count": steps, "tab_mode": "current_tab"}
+
+    focused = False
+    for hint in ("youtube", "chrome", "edge", "firefox"):
+        if _bring_win32_foreground(hint):
+            focused = True
+            break
+    if not focused:
+        return {"status": "no_window", "message": "No open YouTube tab found. Say 'open YouTube' first."}
+    vk = 0x26 if d in ("prev", "previous", "up", "back") else 0x28  # VK_UP / VK_DOWN
+    time.sleep(0.15)
+    for _ in range(steps):
+        _send_win32_combo([vk])
+        time.sleep(0.18)
+    return {"status": "done", "direction": "prev" if vk == 0x26 else "next", "count": steps, "focused": True}
+
+
+def youtube_select_nth_or_title(index: int = 1, title_query: str = "") -> dict[str, Any]:
+    """Select the 1st/2nd/Nth or title-matched video visible on the currently open YouTube page."""
+    from tools.screen_browser import select_video_on_screen
+    if os.environ.get("ORYON_AUTOMATION_DRY_RUN") == "1":
+        return {"status": "dry_run", "index": max(1, int(index)), "title_query": title_query}
+    res = select_video_on_screen(index=max(1, int(index)), title_query=title_query, dry_run=False)
+    return {"status": "done" if res.get("ok") else "failed", **res}
+
+
+def person_deep_search(name: str, open_results: bool = False) -> dict[str, Any]:
+    """Look up a person/entity via Wikipedia REST summary + DuckDuckGo snippets + YouTube channel link."""
+    q = (name or "").strip()
+    if not q:
+        return {"status": "failed", "error": "Empty person name"}
+
+    yt_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": f"{q} official channel"})
+    web_url = "https://www.google.com/search?" + urllib.parse.urlencode({"q": f"{q} biography career latest"})
+    wiki_summary = ""
+    wiki_title = ""
+    wiki_url = ""
+    ddg_results: list[dict[str, str]] = []
+
+    if os.environ.get("ORYON_AUTOMATION_DRY_RUN") == "1":
+        return {
+            "status": "dry_run",
+            "name": q,
+            "youtube_channel_search": yt_url,
+            "web_search_url": web_url,
+        }
+
+    # 1) Wikipedia REST Summary (clean, zero key, structured!)
+    try:
+        slug = urllib.parse.quote(q.replace(" ", "_"))
+        wreq = urllib.request.Request(
+            f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}",
+            headers={"User-Agent": USER_AGENT},
+        )
+        with urllib.request.urlopen(wreq, timeout=8) as r:
+            wd = json.loads(r.read().decode("utf-8", errors="replace"))
+        if wd.get("type") != "disambiguation":
+            wiki_title = str(wd.get("title") or "")
+            wiki_summary = str(wd.get("extract") or "")[:650]
+            wiki_url = str((wd.get("content_urls") or {}).get("desktop", {}).get("page") or "")
+    except Exception:
+        pass
+
+    # 2) DuckDuckGo HTML snippets (bio / latest locations / news / YouTube links)
+    try:
+        from tools.web_media import search_web_ddg
+        ddg = search_web_ddg(f"{q} who is biography youtube latest", max_results=5)
+        ddg_results = list(ddg.get("untrusted_results") or [])
+    except Exception:
+        pass
+
+    if open_results:
+        open_uri_or_path(wiki_url or web_url)
+        open_uri_or_path(yt_url)
+
+    short_sum = wiki_summary or (ddg_results[0]["snippet"] if ddg_results else f"Searched web & YouTube for {q}.")
+    return {
+        "status": "done",
+        "name": q,
+        "wiki_title": wiki_title,
+        "wiki_url": wiki_url,
+        "summary": short_sum,
+        "youtube_channel_search": yt_url,
+        "web_search_url": web_url,
+        "untrusted_results": ddg_results,
+    }
+
+
+def game_play_control(game_name: str = "", keys: list[str] | None = None, hold_ms: int = 240) -> dict[str, Any]:
+    """Focus or launch an installed Windows game and send bounded safe keyboard play actions.
+
+    Never bypasses anti-cheat, DRM, or protected system windows.
+    """
+    gn = (game_name or "").strip()
+    seq = [k.lower().strip() for k in (keys or ["w", "space", "d", "w"])][:10]
+    hold_s = max(0.05, min(float(hold_ms or 240) / 1000.0, 0.8))
+
+    if os.environ.get("ORYON_AUTOMATION_DRY_RUN") == "1":
+        return {"status": "dry_run", "game": gn or "active_game", "keys": seq, "hold_ms": int(hold_s * 1000)}
+
+    vk_table = {
+        "w": 0x57, "a": 0x41, "s": 0x53, "d": 0x44,
+        "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27,
+        "space": 0x20, "enter": 0x0D, "e": 0x45, "shift": 0x10,
+    }
+    valid_vks = [vk_table[k] for k in seq if k in vk_table]
+    if not valid_vks:
+        return {"status": "failed", "error": "No safe play keys specified."}
+
+    focused = False
+    hints = [gn] if gn else []
+    hints += ["oryon", "solitaire", "minesweeper", "xbox", "steam", "game"]
+    for h in hints:
+        if h and _bring_win32_foreground(h):
+            focused = True
+            gn = gn or h
+            break
+
+    if not focused and gn:
+        # Try launching common safe built-in Windows/user game shortcuts
+        builtin = {
+            "solitaire": "ms-solitaire:",
+            "oryon": r"C:\OryonUnity\Builds\ORYON_World\ORYON.exe",
+            "xbox": "xbox:",
+        }
+        tgt = builtin.get(gn.lower())
+        if tgt:
+            open_uri_or_path(tgt)
+            time.sleep(0.8)
+            focused = _bring_win32_foreground(gn)
+
+    if not focused:
+        return {"status": "no_window", "game": gn, "message": "Open the game window first, then ask ORYON to play."}
+
+    if not is_windows():
+        return {"status": "unsupported"}
+
+    import ctypes
+    user32 = ctypes.windll.user32
+    played: list[str] = []
+    for k in seq:
+        vk = vk_table.get(k)
+        if vk is None:
+            continue
+        user32.keybd_event(vk, 0, 0, 0)
+        time.sleep(hold_s)
+        user32.keybd_event(vk, 0, 2, 0)
+        time.sleep(0.08)
+        played.append(k)
+    return {"status": "done", "game": gn, "played_keys": played, "focused": True}

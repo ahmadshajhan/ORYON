@@ -37,6 +37,10 @@ PLACE_PATTERNS: list[tuple[str, tuple[str, ...]]] = [
     ("Earth_FantasticCity", ("fantastic city", "fantastic", "ഫന്റാസ്റ്റിക്")),
     ("Earth_AbandonedCity", ("abandoned city", "abandoned", "അബാൻഡൻഡ്")),
     ("Earth_FantasyVillage", ("fantasy village", "fantasy", "ഫാന്റസി")),
+    ("Space_SolarSystem", ("solar system", "planets", "space", "cosmos", "galaxy", "സ്പേസ്", "ഗ്രഹ", "സൗരയൂഥം", "ബഹിരാകാശം")),
+    ("Space_OrbitStation", ("orbit station", "babbage", "space station", "station orbit", "സ്പേസ് സ്റ്റേഷൻ", "ഓർബിറ്റ്")),
+    ("Space_Moon", ("moon", "lunar", "ചന്ദ്രൻ", "മൂൺ")),
+    ("Space_Taris", ("taris", "alien planet", "ടാരിസ്")),
     ("Earth_Home", ("home", "house village", "വീട്", "ഹോം")),
 ]
 
@@ -58,6 +62,64 @@ def parse_system_automation_command(text: str) -> dict[str, Any] | None:
     if not raw:
         return None
     low = raw.lower()
+
+    # 0. Current Time (EN/ML)
+    if any(k in low for k in ("what time", "current time", "tell time", "time now", "സമയം", "ഇന്നത്തെ സമയം", "മണി എത്ര")):
+        import datetime
+        now = datetime.datetime.now().astimezone()
+        t12 = now.strftime("%I:%M %p").lstrip("0")
+        dt = now.strftime("%A, %B %d, %Y")
+        return {"tool": "tell_time", "args": {}, "reply_en": f"It is {t12} on {dt}.", "reply_ml": f"ഇപ്പോൾ സമയം {t12} ആണ് ({dt})."}
+
+    # 0b. Screen / Video Recording Start & Stop (FFmpeg gdigrab)
+    if any(k in low for k in ("screen record", "record screen", "record video", "start recording", "video record", "വീഡിയോ റെക്കോർഡ്", "സ്ക്രീൻ റെക്കോർഡ്", "റെക്കോർഡിംഗ്")):
+        if any(k in low for k in ("stop", "off", "end", "finish", "save", "ഓഫ്", "നിർത്ത്", "നിർത്തൂ", "സേവ്")):
+            return {"tool": "screen_record", "args": {"action": "stop"}, "reply_en": "Stopped screen recording and saved the MP4 to Downloads/ORYON_Downloads.", "reply_ml": "വീഡിയോ റെക്കോർഡിംഗ് നിർത്തി MP4 സേവ് ചെയ്തു."}
+        if any(k in low for k in ("status", "check")):
+            return {"tool": "screen_record", "args": {"action": "status"}, "reply_en": "Checking screen recording status.", "reply_ml": "റെക്കോർഡിംഗ് സ്റ്റാറ്റസ് പരിശോധിക്കുന്നു."}
+        return {"tool": "screen_record", "args": {"action": "start"}, "reply_en": "Started screen recording to Downloads/ORYON_Downloads.", "reply_ml": "വീഡിയോ റെക്കോർഡിംഗ് ആരംഭിച്ചു."}
+
+    # 0c. YouTube Shorts scroll (active tab Down/Up arrows)
+    if any(k in low for k in ("short", "shorts", "ഷോർട്ട്സ്", "ഷോർട്സ്")) and any(k in low for k in ("scroll", "next", "down", "prev", "up", "swipe", "സ്ക്രോൾ", "അടുത്ത", "മുമ്പത്തെ")):
+        direction = "prev" if any(k in low for k in ("prev", "up", "back", "മുമ്പത്തെ", "മുകളിലേക്ക്")) else "next"
+        return {"tool": "youtube_shorts_scroll", "args": {"direction": direction, "count": 1}, "reply_en": f"Scrolling to the {direction} YouTube Short.", "reply_ml": f"{'മുമ്പത്തെ' if direction=='prev' else 'അടുത്ത'} യൂട്യൂബ് ഷോർട്ടിലേക്ക് സ്ക്രോൾ ചെയ്യുന്നു."}
+
+    # 0d. Select 1st / 2nd / 3rd / Nth video on the currently open YouTube page
+    nth_map = [
+        (1, ("first video", "1st video", "ഫസ്റ്റ് വീഡിയോ", "ഒന്നാമത്തെ വീഡിയോ")),
+        (2, ("second video", "2nd video", "സെക്കൻഡ് വീഡിയോ", "രണ്ടാമത്തെ വീഡിയോ")),
+        (3, ("third video", "3rd video", "മൂന്നാമത്തെ വീഡിയോ")),
+        (4, ("fourth video", "4th video", "നാലാമത്തെ വീഡിയോ")),
+        (5, ("fifth video", "5th video", "അഞ്ചാമത്തെ വീഡിയോ")),
+    ]
+    for idx_n, keys_n in nth_map:
+        if any(k in low for k in keys_n):
+            return {"tool": "youtube_select_nth", "args": {"index": idx_n, "title_query": ""}, "reply_en": f"Selecting video #{idx_n} on your open YouTube page.", "reply_ml": f"യൂട്യൂബ് പേജിലെ #{idx_n} വീഡിയോ പ്ലേ ചെയ്യുന്നു."}
+
+    # 0e. Latest movie trailers on YouTube
+    if ("trailer" in low or "ട്രെയിലർ" in low) and not any(k in low for k in ("download", "ഡൗൺലോഡ്")):
+        mq = re.sub(r"\b(play|show|search|open|find|watch|youtube|latest|new|movie|official|please)\b", " ", raw, flags=re.I)
+        mq = re.sub(r"(പുതിയ|സിനിമകളുടെ|സിനിമയുടെ|കാണൂ|കാണിക്കൂ|പ്ലേ)", " ", mq)
+        mq = re.sub(r"\s+", " ", mq).strip(" .?!,") or "latest movie official trailer 2026"
+        if "trailer" not in mq.lower():
+            mq = f"{mq} official trailer"
+        return {"tool": "youtube_search_play", "args": {"query": mq, "play_first": True}, "reply_en": f"Playing trailer for {mq} on YouTube.", "reply_ml": f"യൂട്യൂബിൽ {mq} പ്ലേ ചെയ്യുന്നു."}
+
+    # 0f. Person / Entity Deep Web Lookup (Wikipedia + DDG + YouTube channel)
+    if any(k in low for k in ("who is ", "details about ", "person search ", "youtube channel of ", "youtube channel", "എന്നയാളെ", "ആരാണ്", "ചാനൽ നോക്ക്")):
+        pq = re.sub(r"\b(who is|search|about|person|full|details|on|website|find|tell me|their|his|her|youtube|channel|of|check|open|where did|go)\b", " ", raw, flags=re.I)
+        pq = re.sub(r"(ആരാണ്|എന്നയാളെ|കുറിച്ച്|സെർച്ച്|ചെയ്ത്|ഡീറ്റെയിൽസ്|യൂട്യൂബ്|ചാനൽ|നോക്ക്|ഫുൾ|എവിടെ|പോയി)", " ", pq)
+        pq = re.sub(r"\s+", " ", pq).strip(" .?!,")
+        if pq:
+            open_it = any(k in low for k in ("open", "channel", "youtube", "ചാനൽ", "നോക്ക്", "വെബ്സൈറ്റ്"))
+            return {"tool": "person_deep_search", "args": {"name": pq, "open_results": open_it}, "reply_en": f"Looking up details and YouTube channel for {pq}.", "reply_ml": f"{pq} കുറിച്ചുള്ള വിവരങ്ങളും യൂട്യൂബ് ചാനലും പരിശോധിക്കുന്നു."}
+
+    # 0g. Open & Play safe Windows game
+    if any(k in low for k in ("play game", "play my game", "windows game", "open game", "ഗെയിം കളിക്ക്", "വിൻഡോസ് ഗെയിം")):
+        gq = re.sub(r"\b(open|launch|play|my|the|windows|pc|game|please|and|for me)\b", " ", raw, flags=re.I)
+        gq = re.sub(r"(എന്റെ|വിൻഡോസ്|ഗെയിം|എടുത്ത്|കളിക്ക്|ഓപ്പൺ)", " ", gq)
+        gq = re.sub(r"\s+", " ", gq).strip(" .?!,")
+        return {"tool": "game_play_control", "args": {"game_name": gq, "keys": ["w", "space", "d", "w"], "hold_ms": 240}, "reply_en": f"Focusing and playing {gq or 'your active game'}.", "reply_ml": f"{gq or 'ഗെയിം'} എടുത്ത് കളിക്കുന്നു."}
 
     # 1. In-tab YouTube control (NEVER opens a new tab!)
     if any(k in low for k in ("next video", "skip video", "അടുത്ത വീഡിയോ", "നെക്സ്റ്റ് വീഡിയോ", "next song")):
@@ -153,9 +215,30 @@ def parse_unity_voice_command(text: str) -> dict[str, Any] | None:
         return None
     low = raw.lower()
 
-    # Emergency / Stop
+    # Emergency / Stop / Manual Control takeover
+    if any(k in low for k in ("manual control", "take control", "മാനുവൽ", "കൺട്രോൾ എനിക്ക്")):
+        return {"action": "manual_control"}
     if any(k in low for k in ("stop", "freeze", "നിർത്ത്", "നിൽക്ക്", "നിർത്തൂ")):
         return {"action": "stop"}
+
+    # Smooth Plane / Rocket Ascent all the way to Space + Return to Earth
+    if any(k in low for k in ("return to earth", "back to earth", "land on earth", "ഭൂമിയിലേക്ക്", "എർത്തിലേക്ക്")):
+        return {"action": "return_to_earth"}
+    if any(k in low for k in ("fly to space", "go to space", "plane to space", "rocket to space", "take off to space", "launch rocket", "space station", "സ്പേസ്", "സ്പേസിൽ പോ", "സ്പേസിലേക്ക്", "റോക്കറ്റ്", "വിമാനത്തിൽ സ്പേസ്")):
+        target_space = "Space_OrbitStation" if any(k in low for k in ("station", "babbage", "ഓർബിറ്റ്", "സ്റ്റേഷന", "സ്റ്റേഷൻ")) else ("Space_Moon" if any(k in low for k in ("moon", "ചന്ദ്ര")) else "Space_SolarSystem")
+        return {"action": "fly_to_space", "scene": target_space}
+
+    # AI Autopilot driving straight along highway to next Earth world!
+    if any(k in low for k in ("autopilot", "drive yourself", "drive to next", "auto drive", "ഓട്ടോപൈലറ്റ്", "സ്വയം ഓടിക്ക്", "അടുത്ത വേൾഡിലേക്ക് വണ്ടി")):
+        return {"action": "autopilot_drive", "mode": "next_world"}
+
+    # Speed adjustments (faster / slower / turbo / boost)
+    if any(k in low for k in ("turbo", "boost", "max speed", "ടർബോ", "ബൂസ്റ്റ്", "ഫുൾ സ്പീഡ്")):
+        return {"action": "set_speed", "delta": 2.0, "mode": "turbo"}
+    if any(k in low for k in ("speed up", "faster", "more speed", "സ്പീഡ് കൂട്ട്", "വേഗം കൂട്ട്", "വേഗത്തിൽ")):
+        return {"action": "set_speed", "delta": 1.35, "mode": "faster"}
+    if any(k in low for k in ("slow down", "slower", "less speed", "സ്പീഡ് കുറയ്ക്ക്", "പതുക്കെ", "വേഗം കുറയ്ക്ക്")):
+        return {"action": "set_speed", "delta": 0.65, "mode": "slower"}
 
     # Boarding Cobalt Ocean Citadel specifically
     if any(k in low for k in ("board cobalt", "enter cobalt", "go inside station", "ocean station", "സ്റ്റേഷനിൽ കയറ്", "സ്റ്റേഷനുള്ളിൽ")):

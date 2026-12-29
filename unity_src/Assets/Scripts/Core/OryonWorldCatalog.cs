@@ -44,15 +44,15 @@ namespace Oryon.Core
             new WorldPlaceInfo("port_rustiko", "Port Rustiko", "Earth", new Vector3(640, 0, -260), "Earth_LastTide"),
             new WorldPlaceInfo("cobalt_city", "Cobalt City", "Earth", new Vector3(-60, 0, 740), "Earth_CobaltCity"),
             new WorldPlaceInfo("neon_city", "Neon City", "Earth", new Vector3(440, 0, -760), "Earth_NeonCity"),
-            new WorldPlaceInfo("enlanda", "Enlanda", "Space", new Vector3(0, 2000, 0), "Space_Enlanda"),
+            new WorldPlaceInfo("enlanda", "Solar System", "Space", new Vector3(0, 2000, 0), "Space_SolarSystem"),
+            new WorldPlaceInfo("solar_system", "Space Solar System", "Space", new Vector3(0, 2000, 0), "Space_SolarSystem"),
             new WorldPlaceInfo("orbit_station", "Orbit Station", "Space", new Vector3(180, 2050, 120), "Space_OrbitStation"),
-            new WorldPlaceInfo("babbage_station", "Babbage Station", "Space", new Vector3(-260, 2080, 200), "Space_Babbage"),
-            new WorldPlaceInfo("up_base", "Up Base", "Space", new Vector3(280, 2120, -200), "Space_UpBase"),
-            new WorldPlaceInfo("bridge_bay", "Bridge Bay", "Space", new Vector3(-160, 2040, -180), "Space_Enlanda"),
-            new WorldPlaceInfo("dark_chamber", "Dark Chamber", "Space", new Vector3(420, 2020, 240), "Space_DarkChamber"),
-            new WorldPlaceInfo("taris", "Taris", "Space", new Vector3(-520, 2180, 480), "Space_SolarSystem"),
-            new WorldPlaceInfo("blue_moon", "Blue Moon", "Space", new Vector3(580, 2240, -400), "Space_SolarSystem"),
-            new WorldPlaceInfo("black_hole", "Black Hole", "Space", new Vector3(0, 2400, 900), "Space_SolarSystem"),
+            new WorldPlaceInfo("babbage_station", "Babbage Station", "Space", new Vector3(-260, 2080, 200), "Space_OrbitStation"),
+            new WorldPlaceInfo("up_base", "Up Base", "Space", new Vector3(280, 2120, -200), "Space_OrbitStation"),
+            new WorldPlaceInfo("moon", "Moon Base", "Space", new Vector3(420, 2020, 240), "Space_Moon"),
+            new WorldPlaceInfo("taris", "Taris Metropolis", "Space", new Vector3(-520, 2180, 480), "Space_Taris"),
+            new WorldPlaceInfo("blue_moon", "Blue Moon", "Space", new Vector3(580, 2240, -400), "Space_Moon"),
+            new WorldPlaceInfo("black_hole", "Black Hole Horizon", "Space", new Vector3(0, 2400, 900), "Space_SolarSystem"),
         };
 
         public static bool TryFind(string idOrName, out WorldPlaceInfo info)

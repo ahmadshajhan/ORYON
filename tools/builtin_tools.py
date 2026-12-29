@@ -363,3 +363,43 @@ def register_all_tools(
     def system_setting(setting: str, value: str = "") -> dict[str, Any]:
         """Change safe Windows system settings (dark_mode, light_mode, minimize_all, lock_screen, ms-settings pages)."""
         return apply_system_setting(setting, value)
+
+    # ---- Phase 14 Power Actions: Time, FFmpeg Screen Record, Shorts Scroll, YT Nth, Person Deep Search, Game Play ----
+    from tools.power_actions import (
+        game_play_control as _game_play_control,
+        person_deep_search as _person_deep_search,
+        screen_record_control as _screen_record_control,
+        tell_current_time as _tell_current_time,
+        youtube_select_nth_or_title as _youtube_select_nth,
+        youtube_shorts_scroll as _youtube_shorts_scroll,
+    )
+
+    @registry.register("tell_time", tier=TIER_READ_ONLY)
+    def tell_time() -> dict[str, Any]:
+        """Return accurate current local time and date in English and Malayalam."""
+        return _tell_current_time()
+
+    @registry.register("screen_record", tier=TIER_REVERSIBLE)
+    def screen_record(action: str = "start", max_duration_s: int = 1800) -> dict[str, Any]:
+        """Start, stop, or check status of desktop MP4 screen recording via FFmpeg gdigrab."""
+        return _screen_record_control(action=action, max_duration_s=max_duration_s)
+
+    @registry.register("youtube_shorts_scroll", tier=TIER_REVERSIBLE)
+    def youtube_shorts_scroll(direction: str = "next", count: int = 1) -> dict[str, Any]:
+        """Scroll YouTube Shorts to the next/previous Short inside the currently open tab."""
+        return _youtube_shorts_scroll(direction=direction, count=count)
+
+    @registry.register("youtube_select_nth", tier=TIER_REVERSIBLE)
+    def youtube_select_nth(index: int = 1, title_query: str = "") -> dict[str, Any]:
+        """Click the 1st/2nd/Nth or title-matched video visible on the currently open YouTube page."""
+        return _youtube_select_nth(index=index, title_query=title_query)
+
+    @registry.register("person_deep_search", tier=TIER_READ_ONLY)
+    def person_deep_search(name: str, open_results: bool = False) -> dict[str, Any]:
+        """Fetch Wikipedia summary, web snippets, and YouTube channel search link for a person/entity."""
+        return _person_deep_search(name=name, open_results=open_results)
+
+    @registry.register("game_play_control", tier=TIER_REVERSIBLE)
+    def game_play_control(game_name: str = "", keys: list[str] | None = None, hold_ms: int = 240) -> dict[str, Any]:
+        """Focus/launch a safe Windows game and send bounded keyboard movement inputs."""
+        return _game_play_control(game_name=game_name, keys=keys, hold_ms=hold_ms)

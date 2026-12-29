@@ -49,19 +49,28 @@ namespace Oryon.Editor
         public const string FantasticCityScenePath  = "Assets/Scenes/Earth/Earth_FantasticCity.unity";
         public const string AbandonedCityScenePath  = "Assets/Scenes/Earth/Earth_AbandonedCity.unity";
         public const string FantasyVillageScenePath = "Assets/Scenes/Earth/Earth_FantasyVillage.unity";
+        public const string SolarSystemScenePath    = "Assets/Scenes/Space/Space_SolarSystem.unity";
+        public const string OrbitStationScenePath   = "Assets/Scenes/Space/Space_OrbitStation.unity";
+        public const string MoonScenePath           = "Assets/Scenes/Space/Space_Moon.unity";
+        public const string TarisScenePath          = "Assets/Scenes/Space/Space_Taris.unity";
 
         public const string GrassTexPath  = "Assets/ThirdParty/Camping/Textures/grass_clump_cutout.png";
         public const string ReedTexPath   = "Assets/ThirdParty/Camping/Textures/pond_reed_cutout.png";
         private const string SharedMatDir = "Assets/ThirdParty/Camping/Materials";
 
         /// <summary>
-        /// Keeps all built Earth scenes registered in deterministic order (Home=0 .. LastTide=7)
+        /// Keeps all 16 built Earth & Space scenes registered in deterministic order
         /// so rebuilding any single scene never drops the others from EditorBuildSettings.
         /// </summary>
         public static void EnsureAllFourBuildScenes()
         {
             var list = new List<EditorBuildSettingsScene>();
-            string[] ordered = { HomeScenePath, PuranaduScenePath, CampingScenePath, MeadowScenePath, MotelScenePath, SnowPeakScenePath, CobaltCityScenePath, LastTideScenePath, BridgeBayScenePath, FantasticCityScenePath, AbandonedCityScenePath, FantasyVillageScenePath };
+            string[] ordered = {
+                HomeScenePath, PuranaduScenePath, CampingScenePath, MeadowScenePath,
+                MotelScenePath, SnowPeakScenePath, CobaltCityScenePath, LastTideScenePath,
+                BridgeBayScenePath, FantasticCityScenePath, AbandonedCityScenePath, FantasyVillageScenePath,
+                SolarSystemScenePath, OrbitStationScenePath, MoonScenePath, TarisScenePath
+            };
             foreach (var p in ordered)
                 if (System.IO.File.Exists(p))
                     list.Add(new EditorBuildSettingsScene(p, true));

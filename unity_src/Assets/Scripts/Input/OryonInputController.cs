@@ -62,6 +62,9 @@ namespace Oryon.Input
         private string _heroClip = "";
         private Vector3 _heroBaseScale = Vector3.one;
         private bool _heroHiddenForCabin;
+        private OryonAutopilotController? _autopilot;
+        public OryonAutopilotController? Autopilot => _autopilot;
+        private float _baseDriveSpeed = 32f;
         private Texture2D? _solidTex;
         private GUIStyle? _panelStyle;
         private GUIStyle? _labelStyle;
@@ -91,6 +94,13 @@ namespace Oryon.Input
             var foundCars = FindObjectsByType<ThunderVehicleController>();
             if (foundCars.Length > 0) Vehicles = foundCars;
             else if (Vehicles.Length == 0 && Thunder != null) Vehicles = new[] { Thunder };
+
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Space_Moon")
+                Gravity = -5.8f;
+
+            _autopilot = GetComponent<OryonAutopilotController>();
+            if (_autopilot == null) _autopilot = gameObject.AddComponent<OryonAutopilotController>();
+            _autopilot.Bind(this);
 
             _solidTex = new Texture2D(1, 1);
             _solidTex.SetPixel(0, 0, Color.white);
@@ -264,7 +274,85 @@ namespace Oryon.Input
             else if (action == "stop")
             {
                 _voiceWalkTimer = 0f; _walkVel = Vector3.zero;
+                _autopilot?.CancelAutopilot();
                 ShowToast("Stopped.");
+            }
+            else if (action == "manual_control")
+            {
+                _autopilot?.CancelAutopilot();
+                ShowToast("Manual control restored!");
+            }
+            else if (action == "autopilot_drive")
+            {
+                StartAutopilotDrive();
+            }
+            else if (action == "set_speed")
+            {
+                string modeLbl = OryonBackendBridge.ExtractJsonString(rawJson, "mode");
+                float mult = 1.35f;
+                if (float.TryParse(OryonBackendBridge.ExtractJsonNumber(rawJson, "delta"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsedD) && parsedD > 0.1f)
+                    mult = parsedD;
+                string spMsg = _autopilot != null ? _autopilot.AdjustSpeed(mult, modeLbl) : $"Speed: {mult:0.0}x";
+                float sc = _autopilot != null ? _autopilot.SpeedScale : mult;
+                foreach (var v in Vehicles)
+                    if (v != null) v.DriveSpeed = Mathf.Clamp(_baseDriveSpeed * sc, 14f, 70f);
+                ShowToast(spMsg);
+            }
+            else if (action == "fly_to_space")
+            {
+                string sc = OryonBackendBridge.ExtractJsonString(rawJson, "scene");
+                StartSpaceLaunch(string.IsNullOrEmpty(sc) ? "Space_SolarSystem" : sc);
+            }
+            else if (action == "return_to_earth")
+            {
+                _autopilot?.CancelAutopilot();
+                SceneTravelManager.TryTravel("Earth_Home", out string msg);
+                ShowToast(msg);
+            }
+        }
+
+        public void StartAutopilotDrive()
+        {
+            if (ActiveVehicle == null && Hero != null)
+            {
+                var pick = FindNearestVehicle(60f) ?? Thunder;
+                if (pick != null) BoardVehicle(pick);
+            }
+            if (ActiveVehicle != null && _autopilot != null)
+            {
+                _autopilot.StartHighwayAutopilot(ActiveVehicle);
+                ShowToast("AI Autopilot ON — driving to next world! (WASD for manual)");
+            }
+            else
+            {
+                TravelNextConnectedWorld();
+            }
+        }
+
+        public void StartSpaceLaunch(string targetSpaceScene = "Space_SolarSystem")
+        {
+            if (ActiveVehicle == null && Hero != null)
+            {
+                ThunderVehicleController? craft = null;
+                foreach (var v in Vehicles)
+                {
+                    if (v == null) continue;
+                    string n = (v.DisplayName + " " + v.gameObject.name).ToLowerInvariant();
+                    if (n.Contains("rocket") || n.Contains("plane") || n.Contains("e45") || n.Contains("falcon")) { craft = v; break; }
+                }
+                craft = craft ?? FindNearestVehicle(80f) ?? Thunder;
+                if (craft != null) BoardVehicle(craft);
+            }
+            if (ActiveVehicle != null && _autopilot != null)
+            {
+                _autopilot.StartSpaceAscent(ActiveVehicle, targetSpaceScene);
+                Mode = OryonInputMode.Fly;
+                ShowToast($"Launching to {targetSpaceScene.Replace("Space_", "")}!");
+            }
+            else
+            {
+                SceneTravelManager.TryTravel(targetSpaceScene, out string msg);
+                ShowToast(msg);
             }
         }
 
@@ -317,7 +405,15 @@ namespace Oryon.Input
             bool downHold = IsCtrlHeld();
 
             // Cancel voice auto-move cleanly if user touches keyboard; otherwise drive Hero by voice!
-            if (move.sqrMagnitude > 0.01f) _voiceWalkTimer = 0f;
+            if (move.sqrMagnitude > 0.01f)
+            {
+                _voiceWalkTimer = 0f;
+                if (_autopilot != null && _autopilot.CurrentMode != AutopilotMode.Off)
+                {
+                    _autopilot.CancelAutopilot();
+                    ShowToast("Manual control active.");
+                }
+            }
             else if (_voiceWalkTimer > 0f)
             {
                 _voiceWalkTimer -= Time.deltaTime;
@@ -325,6 +421,14 @@ namespace Oryon.Input
                 boost = _voiceRun;
             }
             if (_voiceJumpPending) { jump = true; _voiceJumpPending = false; }
+
+            if (_autopilot != null && _autopilot.CurrentMode != AutopilotMode.Off)
+            {
+                _autopilot.Step(Time.deltaTime);
+                Mode = _autopilot.CurrentMode == AutopilotMode.AscendingToSpace ? OryonInputMode.Fly : OryonInputMode.Drive;
+                UpdateCamera();
+                return;
+            }
 
             if (Mode == OryonInputMode.Walk && Hero != null && !PalmClimber.IsAnyClimbing)
             {
@@ -782,6 +886,11 @@ namespace Oryon.Input
             BoardVehicle(pick);
             pick.SetInitialSpeed(Mathf.Max(6f, speedMps));
             _camYaw = yaw;
+            if (OryonAutopilotController.PendingHighwayAutopilot && _autopilot != null)
+            {
+                _autopilot.StartHighwayAutopilot(pick);
+                ShowToast("AI Autopilot continuing through next world!");
+            }
         }
 
         private static readonly string[] ConnectedLoop = {
@@ -945,8 +1054,24 @@ namespace Oryon.Input
             {
                 Mode = OryonInputMode.Map;
             }
-            DrawRect(new Rect(bx, 203, rw, 18), new Color(0.05f, 0.08f, 0.14f, 0.72f));
-            GUI.Label(new Rect(bx + 8, 203, rw - 12, 16), "Alt/Esc: Mouse | G: Talk", _labelStyle);
+            if (GUI.Button(new Rect(bx, 204, hw, 22), "Space"))
+            {
+                StartSpaceLaunch("Space_SolarSystem");
+            }
+            if (GUI.Button(new Rect(bx + hw + 4, 204, hw, 22), _autopilot != null && _autopilot.CurrentMode != AutopilotMode.Off ? "Manual" : "Auto"))
+            {
+                if (_autopilot != null && _autopilot.CurrentMode != AutopilotMode.Off)
+                {
+                    _autopilot.CancelAutopilot();
+                    ShowToast("Manual control restored!");
+                }
+                else
+                {
+                    StartAutopilotDrive();
+                }
+            }
+            DrawRect(new Rect(bx, 229, rw, 18), new Color(0.05f, 0.08f, 0.14f, 0.72f));
+            GUI.Label(new Rect(bx + 8, 229, rw - 12, 16), "Alt/Esc: Mouse | G: Talk", _labelStyle);
 
             // Context hint near palm, enterable door, or car
             if (Mode == OryonInputMode.Walk && Hero != null)

@@ -27,7 +27,7 @@ namespace Oryon.Tests.Editor
         public void All12Worlds_HaveValidHighwayLoop_Brain_AStar_AndZeroMissingScripts()
         {
             var registered = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => Path.GetFileNameWithoutExtension(s.path)).ToHashSet();
-            Assert.AreEqual(12, registered.Count, "Exactly 12 Earth worlds must be enabled in BuildSettings");
+            Assert.AreEqual(16, registered.Count, "Exactly 16 Earth+Space worlds must be enabled in BuildSettings");
 
             var visitedTargets = new HashSet<string>();
             foreach (var w in AllWorlds)

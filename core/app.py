@@ -1740,6 +1740,11 @@ async def api_agent_voice_command(payload: dict[str, Any]) -> dict[str, Any]:
             ok = False
         lang = detect_ml_or_en(text)
         msg = sys_cmd["reply_ml"] if lang == "ml-IN" else sys_cmd["reply_en"]
+        if isinstance(exec_res, dict):
+            if tool_name == "tell_time":
+                msg = str(exec_res.get("reply_ml" if lang == "ml-IN" else "reply_en") or msg)
+            elif tool_name == "person_deep_search" and exec_res.get("summary"):
+                msg = str(exec_res["summary"])[:320]
         if not ok:
             msg = f"Sorry Ahmad, {tool_name} failed: {exec_res.get('error', 'error')}"
         out: dict[str, Any] = {

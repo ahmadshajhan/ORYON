@@ -59,8 +59,8 @@ namespace Oryon.World
                 bool isTree = n.StartsWith("BgTree_") || n.StartsWith("Tree_");
                 bool isCrop = n.Contains("_Wheat_") || n.StartsWith("Village_Bush_") || n.StartsWith("Bush_");
                 if (!isPalm && !isTree && !isCrop) continue;
-                // Only sway top-level asset roots, never nested child meshes
-                if (tr.parent != null && (tr.parent.name.StartsWith("Palm_") || tr.parent.name.StartsWith("GrovePalm_") || tr.parent.name.StartsWith("BgTree_")))
+                // Only sway top-level asset roots, never nested child meshes (unless it's a climbable PalmClimber!)
+                if (tr.GetComponent<PalmClimber>() == null && tr.parent != null && (tr.parent.name.StartsWith("Palm_") || tr.parent.name.StartsWith("GrovePalm_") || tr.parent.name.StartsWith("BgTree_")))
                     continue;
                 _targets.Add(new SwayTarget
                 {

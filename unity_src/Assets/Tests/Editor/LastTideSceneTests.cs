@@ -26,7 +26,7 @@ namespace Oryon.Tests.Editor
         public void AllEightEarthScenesRegisteredWithHomeFirst()
         {
             Assert.AreEqual("Assets/Scenes/Earth/Earth_Home.unity", EditorBuildSettings.scenes[0].path);
-            Assert.AreEqual(12, EditorBuildSettings.scenes.Length);
+            Assert.AreEqual(16, EditorBuildSettings.scenes.Length);
             Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path == ScenePath && s.enabled));
         }
 

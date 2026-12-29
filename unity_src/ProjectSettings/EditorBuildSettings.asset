@@ -41,5 +41,17 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Earth/Earth_FantasyVillage.unity
     guid: aeb6d4c97010f6044bfd6863e5b1f187
+  - enabled: 1
+    path: Assets/Scenes/Space/Space_SolarSystem.unity
+    guid: e8c1e93df464ef5449a391681e76ec6a
+  - enabled: 1
+    path: Assets/Scenes/Space/Space_OrbitStation.unity
+    guid: e5d9292e5970cd54fb359e42a5ab6985
+  - enabled: 1
+    path: Assets/Scenes/Space/Space_Moon.unity
+    guid: e693c63e50e03834faffe03310c25e1a
+  - enabled: 1
+    path: Assets/Scenes/Space/Space_Taris.unity
+    guid: ec01555d441b0db4494a8a8accafae15
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
