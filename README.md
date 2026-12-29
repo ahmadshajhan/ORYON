@@ -1,20 +1,26 @@
 # ORYON — A Living Virtual AI Civilization (Playable Prototype)
 
-**ORYON** is the playable desktop prototype of a **living 3D virtual AI civilization** — a simulated world where **every character represents an autonomous AI agent** with its own mind, companions, and **Sarvam AI voice (`Bulbul TTS` + `Saaras v4` STT)**. Humans **hire** an AI citizen from the world to work alongside them: today, Ahmad has hired **ORYON** (the raccoon) and its companion squad (`Robot`, `George`, `Leela`) to speak naturally in **Malayalam, English & Manglish**, operate Windows through a native **C++ UIA/`SendInput` automation engine**, and inhabit **8 connected Unity 6 URP worlds**.
+**ORYON** is a playable desktop prototype of a **living 3D virtual AI civilization** — a simulated open world where **autonomous AI agents perceive, predict outcomes via a JEPA-inspired Latent World Model, reason locally with Ollama Gemma 4, and speak aloud using distinct Sarvam AI voices (`Bulbul TTS` + Instant Voice Cloning + `Saaras v4` STT)**. Humans **hire and collaborate with** AI citizens right inside the world: **Raccoon** (explorer), **ORYON Robot** (`shubh`), **George** (`rahul`), **Leela** (`priya`), **Officer Stan** (`dev`), **Kuttan** (`gokul`), **Maya** (`neha`), **Meera** (`shreya`), and wildlife — across **9 seamlessly highway-connected Unity 6 URP Earth worlds**!
 
-### What Runs Live Today vs Long-Term Vision
-- **Live Today (Playable Prototype):**
-  - Bilingual **Sarvam AI Cloud voice stack** (`Bulbul v3/v4-flash`, Instant Voice Cloning in Malayalam & English, `Saaras v4` codemix STT, 11-language Translate, Text-LID, `sarvam-105b-conversations`) + preserved offline fallback (`IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper`)
-  - **8 connected Unity 6 URP worlds** (`Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`, `Earth_CobaltCity`, `Earth_LastTide`) with **Boids flocking crows**, **Utility AI NPCs**, **foraging/grazing wildlife**, **custom HLSL ocean waves**, procedural DSP soundscapes, drivable/flying vehicles, enterable interiors with Smart TVs, and standalone **`ORYON.exe`**
-  - **Native C++ Windows automation** (`oryon_automate.dll`): YouTube, Wikipedia, Google Search, VS Code workflows, desktop screenshot, **native desktop wallpaper rotation**, Gmail MCP (11 tools, confirm gate), WhatsApp Desktop, volume/battery/GPU telemetry
-- **Long-Term Roadmap Vision (Not Built Yet):**
-  - Multi-agent marketplace where humans hire specialized AI citizens & teams from the simulation
-  - Autonomous AI companies collaborating, acquiring cloud compute/API services, building new worlds, researching future models, and funding new companion agents
+### What Runs Live Today (Phase 12 — Verified `180/180` Tests PASS!)
+- **JEPA-Inspired Multi-Agent World Model ([core/jepa_world.py](core/jepa_world.py) + Unity [OryonLocalJepaBrain.cs](C:/OryonUnity/Assets/Scripts/AI/OryonLocalJepaBrain.cs)):** Compact online-learning latent predictor (**16-D Python / 8-D C#** — inspired by Yann LeCun's Joint-Embedding Predictive Architecture) driving **14 persistent civilization profiles** (`2.06 ms/tick`, **95.6% prediction error drop** over 200 ticks: `0.1224 → 0.0054`) and **113 `JepaAgentVisual` scene actors**.
+- **Multi-Agent Local Gemma 4 + Sarvam AI Cloud Voices ([core/agent_hub.py](core/agent_hub.py)):** Press **`G`** near any character in Unity (or speak English/Malayalam) → local **Ollama `gemma4:e2b`** (`think: false`, sub-second warm inference) reasons from live JEPA mood/credits/world → **Sarvam AI `bulbul:v3` / Owner Voice Clone** synthesizes unique WAV speech played from that character's **3D spatial `AudioSource`** (**`2.06s` end-to-end live Malayalam verified!**).
+- **9 Connected Unity 6 URP Earth Worlds (`ORYON.exe`, `1,812.2 MB`, `totalErrors=0`):**
+  - `Earth_Home ⇄ Earth_Puranadu ⇄ Earth_Camping ⇄ Earth_Meadow ⇄ Earth_MotelRoad ⇄ Earth_SnowPeak ⇄ Earth_CobaltCity ⇄ Earth_LastTide ⇄ Earth_BridgeBay ⇄ Earth_Home`
+  - **18 glowing Interstate `HighwayPortalGate` arches** with continuous asphalt highways, guardrails & seamless vehicle carryover across worlds!
+  - **42 drivable vehicles** (all former static `ShowCar_*` incl. **Herbie VW Beetle** upgraded to full `ThunderVehicleController` w/ `32 m/s` base speed, `1.65×` boost & slope pitch!)
+  - **`Earth_CobaltCity` Sky-Bridge & Enterable Ocean Citadel Command Deck** (holo-table, cryo cores, monitors, control chair overlooking orbiting shuttles & holo-rings)
+  - **2D A* Pathfinding** (`OryonAStarGrid.cs`), universal **water & tree-canopy guard** (`OryonWorldBounds.cs`), grounded `AnimalBrainAI`, **Boids crows**, **new smooth rigged `Raccoon.glb`**
+  - **1-Click Launch:** double-click **`START_ORYON_WORLD.bat`**
+- **Native C++ Windows Automation (`oryon_automate.dll`):** YouTube, Wikipedia, Google Search, VS Code workflows, screenshot, native wallpaper rotation, Gmail MCP (11 tools, confirm gate), WhatsApp Desktop, volume/battery/GPU telemetry
+- **Preserved Local Offline Fallback:** `IndicF5`, `Kokoro-82M`/`SAPI`, `IndicConformer`, `faster-whisper` (switch anytime via `.env` or API)
 
-- **Verification matrix & metrics:** [TEST_REPORT.md](TEST_REPORT.md)
-- **Bug & status checklist:** [BUGS.md](BUGS.md)
+### Verification & Architecture Reports
+- **Full Enterprise QA Scorecard (`180/180` PASS, `0` leaks, `0` player errors):** [docs/FULL_QA_REPORT.md](docs/FULL_QA_REPORT.md)
+- **Phase 12 Final Architecture Guide:** [docs/HACKATHON_FINAL_ARCHITECTURE.md](docs/HACKATHON_FINAL_ARCHITECTURE.md)
+- **Final Hackathon Submission Kit & Demo Script:** [docs/FINAL_SUBMISSION_KIT.md](docs/FINAL_SUBMISSION_KIT.md)
 - **Sarvam AI MCP setup:** [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md)
-- **Complete 140-GLB `D:\3d` audit:** [D3D_ASSET_AUDIT.md](D3D_ASSET_AUDIT.md)
+- **Earlier verification matrix:** [TEST_REPORT.md](TEST_REPORT.md) · [BUGS.md](BUGS.md) · [D3D_ASSET_AUDIT.md](D3D_ASSET_AUDIT.md)
 
 ## Demo Videos & Hackathon Links
 - **1080p Full Trailer (2:36):** [ORYON Sarvam Hackathon Trailer 1080p](https://youtu.be/yV4w_tcBew4)
@@ -61,8 +67,8 @@ Switch back to local offline engines anytime via `.env` (`ORYON_TTS_PROVIDER=loc
 See [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md) for **`uvx sarvam-mcp`** client configuration.
 
 ### Connected Unity 6 URP 3D Open World (`C:\OryonUnity`, local LFS repo)
-8 playable worlds with solid collisions, dynamic weather, Boids flocking crows, Utility AI NPCs, grazing/foraging wildlife, drivable/flying vehicles w/ ground-hugging suspension & 1:1 tire radii, enterable interiors with Smart TVs, kinetic motion-graphics shuttles & holographic beacons, and live ORYON voice/AI bridge (**`50/50` EditMode + `15/15` PlayMode = `65/65 PASS`**):
-`Earth_Home` · `Earth_Puranadu` · `Earth_Camping` · `Earth_Meadow` · `Earth_MotelRoad` · `Earth_SnowPeak` · `Earth_CobaltCity` · `Earth_LastTide` (Point Reyes shipwreck cove + rusted anchor + coastal rocks).
+**9 seamlessly highway-connected playable worlds** (`pink=0`, `mCol=0`, `missingScripts=0`, **`55/55` EditMode + `15/15` PlayMode = `70/70 PASS`**, `113` `JepaAgentVisual` actors, `42` drivable vehicles, `18` glowing Interstate `HighwayPortalGate` arches, `OryonLocalJepaBrain`, `OryonAStarGrid`, `OryonWorldBounds`):
+`Earth_Home` · `Earth_Puranadu` · `Earth_Camping` · `Earth_Meadow` · `Earth_MotelRoad` · `Earth_SnowPeak` · `Earth_CobaltCity` (w/ walkable Sky-Bridge & Floating Citadel Command Deck) · `Earth_LastTide` (shipwreck cove) · `Earth_BridgeBay` (sci-fi transit hub).
 
 ---
 
