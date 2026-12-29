@@ -754,7 +754,7 @@ class OryonRuntime:
                 except Exception as _exc:
                     _msg = f"Sorry {owner_display}, {_sys['tool']} hit an issue: {_exc}"
                 await self.state.broadcast("transcript_done", {"text": _msg, "language": lang, "tool": _sys["tool"]})
-                self.memory.log_turn(self.session_id, clean_in, _msg, lang, timings.to_dict())
+                self.memory.add_turn(self.session_id, clean_in, _msg, lang, timings.to_dict())
                 if speak:
                     await self.speak_alert(_msg)
                 return {"text": _msg, "tool": _sys["tool"], "timings": timings.to_dict()}
@@ -764,7 +764,7 @@ class OryonRuntime:
                 _act = _ucmd.get("action", "done")
                 _umsg = f"Doing {_act.replace('_', ' ')} in ORYON world." if detect_ml_or_en(clean_in, lang) != "ml-IN" else "ശരി അഹ്മദ്, ഞാൻ ഓറിയോൺ വേൾഡിൽ അത് ചെയ്യുന്നു."
                 await self.state.broadcast("transcript_done", {"text": _umsg, "language": lang, "action": _act})
-                self.memory.log_turn(self.session_id, clean_in, _umsg, lang, timings.to_dict())
+                self.memory.add_turn(self.session_id, clean_in, _umsg, lang, timings.to_dict())
                 if speak:
                     await self.speak_alert(_umsg)
                 return {"text": _umsg, "action": _act, "timings": timings.to_dict()}
