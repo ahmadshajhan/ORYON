@@ -22,12 +22,63 @@
 - **Earlier verification matrix:** [TEST_REPORT.md](TEST_REPORT.md) · [BUGS.md](BUGS.md) · [D3D_ASSET_AUDIT.md](D3D_ASSET_AUDIT.md)
 
 ## Demo Videos & Hackathon Links
-- **1080p Full Trailer (2:36):** [ORYON Sarvam Hackathon Trailer 1080p](https://youtu.be/yV4w_tcBew4)
+- **Final 1080p Director's Cut (5:32, Cold-Open + Full Walkthrough):** [ORYON — A Living Virtual AI Civilization (16 Earth & Space Worlds)](https://youtu.be/HgmUINbo6Ww)
+- **Earlier 1080p Trailer (2:36):** [ORYON Sarvam Hackathon Trailer 1080p](https://youtu.be/yV4w_tcBew4)
 - **16s Demo Clip (0:16):** [ORYON Sarvam Hackathon Demo 16s](https://youtu.be/ZfM3O4vH8ww)
 - **Hackathon:** [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) (`#SarvamYearEndHackathon` · `@SarvamAI` · `@SarvamForDevs`)
 - **Sarvam AI Platform & API Keys:** [sarvam.ai](https://www.sarvam.ai) · [Indus API Key Dashboard](https://indus.sarvam.ai/key-management)
 - **Sarvam Developer Docs & Examples:** [docs.sarvam.ai](https://docs.sarvam.ai) · [Sarvam AI Cookbook](https://github.com/sarvamai/sarvam-ai-cookbook) · [Official `sarvam-mcp`](https://github.com/sarvamai/sarvam-mcp)
 - **MCP Integration Guide:** [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md)
+
+---
+
+## System Architecture & JEPA World Model
+
+```mermaid
+flowchart LR
+    U["User (Voice EN/ML/Manglish or Keyboard)"] --> M["Live Mic + Owner Voice Lock\n(Saaras v4 STT)"]
+    M --> F["FastAPI Orchestrator (:8765)\ncore/app.py + core/agent_hub.py"]
+    F --> J["JEPA-Inspired World Model\ncore/jepa_world.py (12-D -> 16-D)"]
+    F --> G["Local Ollama gemma4:e2b\n(~0.43s warm, think=false)"]
+    F --> S["Sarvam AI Cloud\n(Clone + Bulbul v3/v4-flash + Translate + LID + 105B)"]
+    F --> A["Safe Desktop Automation\n(Win32/C++ DLL + YouTube + ChatGPT + Gmail OAuth)"]
+    S --> W["Unity 6 URP Open World\n16 Worlds (12 Earth + 4 Space)"]
+    J <--> W
+    W --> C["3D Spatial AudioSource + 8-D C# JEPA\n+ Highway Autopilot + Rocket Launch"]
+```
+
+### JEPA-Inspired Latent World Model (No Pixel Reconstruction)
+Explicitly inspired by **Yann LeCun's Joint-Embedding Predictive Architecture (JEPA)**, implemented in two synchronized layers:
+- **Python Civilization Engine ([core/jepa_world.py](core/jepa_world.py)):**
+  - **Context Encoder:** $z_t = \tanh(W_e s_t + b_e)$ maps each agent's `12-D` physical/social state to a compact `16-D` normalized latent representation.
+  - **Action-Conditioned Predictor:** $\hat{z}_{t+1} = \tanh(W_p [z_t; e(a)] + b_p)$ forecasts future latent outcomes across **10 candidate actions** (`walk_patrol`, `run_explore`, `greet_player`, `work_task`, `drive_world`, `enter_building`, `board_cobalt`, `graze_forage`, `flee_threat`, `rest_recharge`).
+  - **Online Adaptation:** surprise energy $E = \|z_{t+1} - \hat{z}_{t+1}\|^2$ updates predictor weights $(W_p, b_p)$ via online SGD as conditions change (`2.06 ms/tick`, loss **`0.1224 → 0.0054`**, **`-95.6%`** over 200 ticks; HTTP `/api/jepa/step` **`p50 = 23.4 ms`**).
+- **On-Device Unity C# Engine ([OryonLocalJepaBrain.cs](unity_src/Assets/Scripts/AI/OryonLocalJepaBrain.cs)):** parallel `8-D` latent predictor running natively inside Unity even offline.
+
+### Character-to-Sarvam-Voice Mapping
+| Agent | Role | Sarvam AI Voice |
+| :--- | :--- | :--- |
+| **Raccoon** (`Hero`) | Explorer / Owner Avatar | **Instant Voice Clone** (`Ahmad-ORYON-EN/ML`, fallback `gokul`) |
+| **ORYON Robot** | AI Systems Architect | `bulbul:v3` — `shubh` |
+| **George** | Explorer / Driver | `bulbul:v3` — `rahul` |
+| **Leela** | Malayalam Companion | `bulbul:v3` — `priya` |
+| **Officer Stan** | City Patrol | `bulbul:v3` — `dev` |
+| **Kuttan** (`puranadu_farmer`) | Kerala Village Host | `bulbul:v3` — `gokul` |
+| **Ranger Kabir** (`camp_ranger`) | Forest Camp Guide | `bulbul:v3` — `amit` |
+| **Ananya** (`meadow_host`) | Meadow Host | `bulbul:v3` — `kavya` |
+
+### Final Verification Scorecard (`RTX 5050 Laptop GPU · D3D12 FL 12.2`)
+| Metric | Result | Source Report |
+| :--- | :---: | :--- |
+| Connected Unity 6 Worlds | **16** (`12` Earth + `4` Space) | [TEST_BENCH_REPORT.md](docs/TEST_BENCH_REPORT.md) |
+| Geometry / Shader / Script Audit | `22.3M` tris · **`0` pink** · **`0` missing scripts** · **`0` mCol** | [FULL_LIVE_QA_BENCH.md](docs/FULL_LIVE_QA_BENCH.md) |
+| Grounded Characters / Vehicles | **`120 / 120`** chars · **`55 / 55`** cars (`err=0`) | [FULL_LIVE_QA_BENCH.md](docs/FULL_LIVE_QA_BENCH.md) |
+| Automated Test Suites | **`199 / 200`** (`126` Py · `55` Edit · `18/19` Play*) | [TEST_BENCH_REPORT.md](docs/TEST_BENCH_REPORT.md) |
+| Real Live Desktop Automations | **`25 / 26`** (YT, ChatGPT, Search, Wallpaper, FFmpeg MP4, Gmail OAuth) | [FULL_LIVE_QA_BENCH.md](docs/FULL_LIVE_QA_BENCH.md) |
+| Standalone Player (`ORYON.exe`) | **`2,435.3 MB`** · **`958.7 MB` RAM** · **`0` Player.log errors** | [FULL_LIVE_QA_BENCH.md](docs/FULL_LIVE_QA_BENCH.md) |
+| Security & Secrets | **`0` real API keys or passwords tracked on GitHub** | Deep `git grep` audit |
+
+*\*Single flagged test: headless PlayMode `Puranadu` `Palm_0` wind-sway check reported `maxSway=0.000` in batchmode; CDP YouTube Nth click requires launching Edge via `scripts/open_edge_cdp.ps1`.*
 
 ## Sarvam AI Integration (Dual Cloud + Local Fallback)
 
