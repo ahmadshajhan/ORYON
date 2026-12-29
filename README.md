@@ -1,6 +1,6 @@
 # ORYON — A Living Virtual AI Civilization (Playable Prototype)
 
-**ORYON** is a playable desktop prototype of a **living 3D virtual AI civilization** — a simulated open world where **autonomous AI agents perceive, predict outcomes via a JEPA-inspired Latent World Model, reason locally with Ollama Gemma 4, and speak aloud using distinct Sarvam AI voices (`Bulbul TTS` + Instant Voice Cloning + `Saaras v4` STT)**. Humans **hire and collaborate with** AI citizens right inside the world: **Raccoon** (explorer), **ORYON Robot** (`shubh`), **George** (`rahul`), **Leela** (`priya`), **Officer Stan** (`dev`), **Kuttan** (`gokul`), **Maya** (`neha`), **Meera** (`shreya`), and wildlife — across **9 seamlessly highway-connected Unity 6 URP Earth worlds**!
+**ORYON** is a playable desktop prototype of a **living 3D virtual AI civilization** — a simulated open world where **autonomous AI agents perceive, predict outcomes via a JEPA-inspired Latent World Model, reason locally with Ollama Gemma 4, and speak aloud using distinct Sarvam AI voices (`Bulbul TTS` + Instant Voice Cloning + `Saaras v4` STT)**. Humans **hire, drive with, and collaborate with** AI citizens right inside the world: **Raccoon** (explorer), **ORYON Robot** (`shubh`), **George** (`rahul`), **Leela** (`priya`), **Officer Stan** (`dev`), **Kuttan** (`gokul`), **Maya** (`neha`), **Meera** (`shreya`), and wildlife — across **16 seamlessly connected Unity 6 URP Earth & Space worlds** (`12` Earth + `4` Space)!
 
 ### What Runs Live Today (Phase 14 — **16 Connected Earth & Space Worlds**, `199/200` Verified Tests!)
 - **16 Connected Unity 6 URP Worlds (`ORYON.exe`, `2,435.3 MB`, `totalErrors=0`, `969.4 MB` smoke RAM, `PLAYER_LOG_ERRORS=0`):**
@@ -13,8 +13,10 @@
 - **Phase 14 Test Bench Report:** [docs/TEST_BENCH_REPORT.md](docs/TEST_BENCH_REPORT.md) · **Full QA Report:** [docs/FULL_QA_REPORT.md](docs/FULL_QA_REPORT.md) · **Final Submission Kit:** [docs/FINAL_SUBMISSION_KIT.md](docs/FINAL_SUBMISSION_KIT.md)
 
 ### Verification & Architecture Reports
-- **Full Enterprise QA Scorecard (`180/180` PASS, `0` leaks, `0` player errors):** [docs/FULL_QA_REPORT.md](docs/FULL_QA_REPORT.md)
-- **Phase 12 Final Architecture Guide:** [docs/HACKATHON_FINAL_ARCHITECTURE.md](docs/HACKATHON_FINAL_ARCHITECTURE.md)
+- **Pre-Recording Full Live QA Report (`25/26` live PC automations, FFmpeg 1080p check, RTX 5050 perf):** [docs/FULL_LIVE_QA_BENCH.md](docs/FULL_LIVE_QA_BENCH.md)
+- **Phase 14 Test Bench Report (`199/200` PASS, 16 worlds, `2,435.3 MB` `ORYON.exe`):** [docs/TEST_BENCH_REPORT.md](docs/TEST_BENCH_REPORT.md)
+- **Earlier Full Enterprise QA Scorecard:** [docs/FULL_QA_REPORT.md](docs/FULL_QA_REPORT.md)
+- **Final Architecture Guide:** [docs/HACKATHON_FINAL_ARCHITECTURE.md](docs/HACKATHON_FINAL_ARCHITECTURE.md)
 - **Final Hackathon Submission Kit & Demo Script:** [docs/FINAL_SUBMISSION_KIT.md](docs/FINAL_SUBMISSION_KIT.md)
 - **Sarvam AI MCP setup:** [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md)
 - **Earlier verification matrix:** [TEST_REPORT.md](TEST_REPORT.md) · [BUGS.md](BUGS.md) · [D3D_ASSET_AUDIT.md](D3D_ASSET_AUDIT.md)
@@ -63,9 +65,11 @@ Switch back to local offline engines anytime via `.env` (`ORYON_TTS_PROVIDER=loc
 
 See [docs/SARVAM_MCP_SETUP.md](docs/SARVAM_MCP_SETUP.md) for **`uvx sarvam-mcp`** client configuration.
 
-### Connected Unity 6 URP 3D Open World (`C:\OryonUnity`, local LFS repo)
-**9 seamlessly highway-connected playable worlds** (`pink=0`, `mCol=0`, `missingScripts=0`, **`55/55` EditMode + `15/15` PlayMode = `70/70 PASS`**, `113` `JepaAgentVisual` actors, `42` drivable vehicles, `18` glowing Interstate `HighwayPortalGate` arches, `OryonLocalJepaBrain`, `OryonAStarGrid`, `OryonWorldBounds`):
-`Earth_Home` · `Earth_Puranadu` · `Earth_Camping` · `Earth_Meadow` · `Earth_MotelRoad` · `Earth_SnowPeak` · `Earth_CobaltCity` (w/ walkable Sky-Bridge & Floating Citadel Command Deck) · `Earth_LastTide` (shipwreck cove) · `Earth_BridgeBay` (sci-fi transit hub).
+### Connected Unity 6 URP 3D Open World (`C:\OryonUnity` + mirrored C# in `unity_src/`)
+**16 connected playable Earth & Space worlds** (`22.3M` tris, `pink=0`, `nullMat=0`, `mCol=0`, `missingScripts=0`, **`55/55` EditMode + `18/19` PlayMode**, **`120/120` grounded characters**, **`55/55` drivable vehicles**, `ORYON.exe` **`2,435.3 MB`**, **`958.7 MB` live RAM** on RTX 5050):
+- **12 Earth Worlds:** `Earth_Home`, `Earth_Puranadu`, `Earth_Camping`, `Earth_Meadow`, `Earth_MotelRoad`, `Earth_SnowPeak`, `Earth_CobaltCity` (Sky-Bridge + Ocean Citadel Command Deck), `Earth_LastTide`, `Earth_BridgeBay`, `Earth_FantasticCity`, `Earth_AbandonedCity`, `Earth_FantasyVillage`
+- **4 Space Worlds:** `Space_SolarSystem` (Sun + 8 NASA-textured orbiting planets + Saturn rings), `Space_OrbitStation` (`BabbageStation` + `UpBase` + rotating Earth), `Space_Moon` (`MOON05.glb` crater horizon + `EarthRise` + low gravity `-5.8f`), `Space_Taris` (alien metropolis planet w/ night city lights)
+- **One-Click Launch:** double-click **`START_ORYON_WORLD.bat`** (starts Live Mic Backend `:8765` + Fullscreen `ORYON.exe`).
 
 ---
 
