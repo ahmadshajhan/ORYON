@@ -48,6 +48,9 @@ WORLD_LIST = (
     "Earth_CobaltCity",
     "Earth_LastTide",
     "Earth_BridgeBay",
+    "Earth_FantasticCity",
+    "Earth_AbandonedCity",
+    "Earth_FantasyVillage",
 )
 WORLD_TO_IDX = {w: i for i, w in enumerate(WORLD_LIST)}
 STATE_PATH = ROOT_DIR / "data" / "jepa_world_state.json"

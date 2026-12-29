@@ -1715,10 +1715,48 @@ async def api_agent_speak(payload: dict[str, Any]) -> dict[str, Any]:
 
 @app.post("/api/agents/voice_command")
 async def api_agent_voice_command(payload: dict[str, Any]) -> dict[str, Any]:
-    from core.agent_hub import generate_and_speak_agent, parse_unity_voice_command
+    from core.agent_hub import (
+        detect_ml_or_en,
+        generate_and_speak_agent,
+        parse_system_automation_command,
+        parse_unity_voice_command,
+    )
     text = str(payload.get("text", "")).strip()
     world = str(payload.get("world", "Earth_Home")).strip()
     weather = str(payload.get("weather", "clear")).strip()
+    speaker_id = str(payload.get("agent_id", "robot")).strip() or "robot"
+    do_synth = bool(payload.get("synthesize", True))
+
+    # 1) Real Windows / Browser / Download / Wallpaper / System Automation executed by ANY character!
+    sys_cmd = parse_system_automation_command(text)
+    if sys_cmd is not None:
+        tool_name = sys_cmd["tool"]
+        tool_args = sys_cmd.get("args", {})
+        try:
+            exec_res = await runtime.registry.execute(tool_name, tool_args)
+            ok = True
+        except Exception as exc:
+            exec_res = {"error": f"{type(exc).__name__}: {exc}"}
+            ok = False
+        lang = detect_ml_or_en(text)
+        msg = sys_cmd["reply_ml"] if lang == "ml-IN" else sys_cmd["reply_en"]
+        if not ok:
+            msg = f"Sorry Ahmad, {tool_name} failed: {exec_res.get('error', 'error')}"
+        out: dict[str, Any] = {
+            "ok": ok,
+            "kind": "system_action",
+            "tool": tool_name,
+            "args": tool_args,
+            "result": exec_res,
+            "agent_id": speaker_id,
+            "speaker": speaker_id.title(),
+            "text": msg,
+            "audio_url": "",
+        }
+        await runtime.state.broadcast("agent_reply", out)
+        return out
+
+    # 2) Unity 3D world movement / vehicle / boarding / talk-to-NPC commands
     cmd = parse_unity_voice_command(text)
     if cmd is not None:
         if cmd["action"] == "talk_to":
@@ -1727,7 +1765,7 @@ async def api_agent_voice_command(payload: dict[str, Any]) -> dict[str, Any]:
                 user_text=text,
                 world=world,
                 weather=weather,
-                synthesize=bool(payload.get("synthesize", True)),
+                synthesize=do_synth,
             )
             await runtime.state.broadcast("agent_reply", res)
             return {"ok": True, "kind": "agent_reply", **res}

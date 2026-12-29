@@ -34,6 +34,9 @@ PLACE_PATTERNS: list[tuple[str, tuple[str, ...]]] = [
     ("Earth_CobaltCity", ("cobalt", "citadel", "ocean station", "കൊബാൾട്ട്", "കടൽ സ്റ്റേഷൻ", "സ്റ്റേഷൻ")),
     ("Earth_LastTide", ("last tide", "shipwreck", "beach", "ലാസ്റ്റ് ടൈഡ്", "കടൽക്കര", "ബീച്ച്")),
     ("Earth_BridgeBay", ("bridge bay", "bridge", "ബ്രിഡ്ജ്", "പാലം")),
+    ("Earth_FantasticCity", ("fantastic city", "fantastic", "ഫന്റാസ്റ്റിക്")),
+    ("Earth_AbandonedCity", ("abandoned city", "abandoned", "അബാൻഡൻഡ്")),
+    ("Earth_FantasyVillage", ("fantasy village", "fantasy", "ഫാന്റസി")),
     ("Earth_Home", ("home", "house village", "വീട്", "ഹോം")),
 ]
 
@@ -47,6 +50,100 @@ def detect_ml_or_en(text: str, preferred: str = "auto") -> str:
     if p.startswith("en"):
         return "en-IN"
     return "ml-IN" if MALAYALAM_RANGE_RE.search(text or "") else "en-IN"
+
+
+def parse_system_automation_command(text: str) -> dict[str, Any] | None:
+    """Parse EN/ML/Manglish system & browser automation requests (executed directly via real Win32/web tools)."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    low = raw.lower()
+
+    # 1. In-tab YouTube control (NEVER opens a new tab!)
+    if any(k in low for k in ("next video", "skip video", "അടുത്ത വീഡിയോ", "നെക്സ്റ്റ് വീഡിയോ", "next song")):
+        return {"tool": "youtube_in_tab", "args": {"action": "next"}, "reply_en": "Skipping to the next video in your open YouTube tab.", "reply_ml": "നിങ്ങളുടെ യൂട്യൂബ് ടാബിലെ അടുത്ത വീഡിയോ പ്ലേ ചെയ്യുന്നു."}
+    if any(k in low for k in ("previous video", "prev video", "മുമ്പത്തെ വീഡിയോ")):
+        return {"tool": "youtube_in_tab", "args": {"action": "prev"}, "reply_en": "Going back to the previous video in your open tab.", "reply_ml": "മുമ്പത്തെ വീഡിയോയിലേക്ക് പോകുന്നു."}
+    if any(k in low for k in ("pause video", "pause youtube", "വീഡിയോ പോസ്", "വീഡിയോ നിർത്ത്")):
+        return {"tool": "youtube_in_tab", "args": {"action": "pause"}, "reply_en": "Paused your video.", "reply_ml": "വീഡിയോ പോസ് ചെയ്തു."}
+    if any(k in low for k in ("resume video", "play video again", "വീഡിയോ പ്ലേ ചെയ്യ്")):
+        return {"tool": "youtube_in_tab", "args": {"action": "play"}, "reply_en": "Resumed your video.", "reply_ml": "വീഡിയോ വീണ്ടും പ്ലേ ചെയ്യുന്നു."}
+    if any(k in low for k in ("mute video", "unmute video", "വീഡിയോ മ്യൂട്ട്")):
+        return {"tool": "youtube_in_tab", "args": {"action": "mute"}, "reply_en": "Toggled mute on your video.", "reply_ml": "വീഡിയോ മ്യൂട്ട് മാറ്റി."}
+    if any(k in low for k in ("fullscreen", "full screen", "ഫുൾ സ്ക്രീൻ")):
+        return {"tool": "youtube_in_tab", "args": {"action": "fullscreen"}, "reply_en": "Toggled fullscreen on YouTube.", "reply_ml": "ഫുൾ സ്ക്രീൻ മാറ്റി."}
+    if any(k in low for k in ("skip forward", "forward 10", "മുന്നോട്ട് നീക്ക്")):
+        return {"tool": "youtube_in_tab", "args": {"action": "forward"}, "reply_en": "Skipped forward ten seconds.", "reply_ml": "പത്ത് സെക്കൻഡ് മുന്നോട്ട് നീക്കി."}
+    if any(k in low for k in ("rewind", "back 10", "പിന്നോട്ട് നീക്ക്")):
+        return {"tool": "youtube_in_tab", "args": {"action": "rewind"}, "reply_en": "Rewound ten seconds.", "reply_ml": "പത്ത് സെക്കൻഡ് പിന്നോട്ട് നീക്കി."}
+
+    # 2. Download wallpaper from web & set on Windows desktop
+    if ("wallpaper" in low or "വാൾപേപ്പർ" in low) and any(k in low for k in ("download", "new", "google", "set", "change", "put", "ഡൗൺലോഡ്", "മാറ്റ്", "ഇട്", "പുതിയ")):
+        q = re.sub(r"\b(download|from|google|and|set|as|my|desktop|windows|new|change|put|wallpaper|image|photo|pic|a|the|to|of|for)\b", " ", raw, flags=re.I)
+        q = re.sub(r"(വാൾപേപ്പർ|ഡൗൺലോഡ്|ചെയ്ത്|മാറ്റ്|ഇട്|പുതിയ|ഗൂഗിളിൽ|നിന്ന്|ഒരു)", " ", q).strip()
+        q = re.sub(r"\s+", " ", q).strip(" .?!,") or "mountain sunset landscape"
+        return {"tool": "download_wallpaper", "args": {"query": q}, "reply_en": f"Downloading a fresh {q} wallpaper and setting it on your desktop.", "reply_ml": f"പുതിയ {q} വാൾപേപ്പർ ഡൗൺലോഡ് ചെയ്ത് ഡെസ്ക്ടോപ്പിൽ സെറ്റ് ചെയ്യുന്നു."}
+
+    # 3. Download video via yt-dlp
+    if ("video" in low or "വീഡിയോ" in low or "youtu" in low) and any(k in low for k in ("download", "save", "ഡൗൺലോഡ്")):
+        url_m = re.search(r"https?://\S+", raw)
+        if url_m:
+            q = url_m.group(0)
+        else:
+            q = re.sub(r"\b(download|save|the|this|a|video|youtube|yt|from|please)\b", " ", raw, flags=re.I)
+            q = re.sub(r"(വീഡിയോ|ഡൗൺലോഡ്|ചെയ്യ്|ഒരു|സേവ്)", " ", q)
+            q = re.sub(r"\s+", " ", q).strip(" .?!,")
+        if q:
+            return {"tool": "download_video", "args": {"url_or_query": q}, "reply_en": f"Downloading video '{q}' into your ORYON Downloads folder.", "reply_ml": f"'{q}' വീഡിയോ ഡൗൺലോഡ് ഫോൾഡറിലേക്ക് സേവ് ചെയ്യുന്നു."}
+
+    # 4. Download image (without wallpaper)
+    if any(k in low for k in ("image", "photo", "picture", "ഇമേജ്", "ഫോട്ടോ")) and any(k in low for k in ("download", "save", "ഡൗൺലോഡ്")):
+        q = re.sub(r"\b(download|save|an|a|the|image|photo|picture|of|from|google|please)\b", " ", raw, flags=re.I)
+        q = re.sub(r"(ഇമേജ്|ഫോട്ടോ|ഡൗൺലോഡ്|ചെയ്യ്|ഒരു)", " ", q)
+        q = re.sub(r"\s+", " ", q).strip(" .?!,") or "kerala nature"
+        return {"tool": "download_image", "args": {"query": q}, "reply_en": f"Downloading an HD {q} image to your ORYON Downloads folder.", "reply_ml": f"{q} ഇമേജ് ഡൗൺലോഡ് ചെയ്യുന്നു."}
+
+    # 5. Ask / search on ChatGPT
+    if any(k in low for k in ("chatgpt", "chat gpt", "ചാറ്റ് ജിപിടി", "ചാറ്റ്ജിപിടി")):
+        q = re.sub(r"\b(ask|search|open|on|in|about|chatgpt|chat gpt|what|is|find|please|tell)\b", " ", raw, flags=re.I)
+        q = re.sub(r"(ചാറ്റ് ജിപിടിയിൽ|ചാറ്റ്ജിപിടിയിൽ|ചാറ്റ് ജിപിടി|സെർച്ച്|അന്വേഷിക്ക്|ചോദിക്ക്|എന്താണെന്ന്)", " ", q)
+        q = re.sub(r"\s+", " ", q).strip(" .?!,")
+        return {"tool": "chatgpt_ask", "args": {"query": q}, "reply_en": f"Opening ChatGPT with your question: {q or 'ready'}.", "reply_ml": "ചാറ്റ് ജിപിടിയിൽ നിങ്ങളുടെ ചോദ്യം തുറക്കുന്നു."}
+
+    # 6. Google Search in live browser
+    if any(k in low for k in ("google", "ഗൂഗിൾ", "ഗൂഗിളിൽ")) and not any(k in low for k in ("chrome", "mail", "gmail")):
+        q = re.sub(r"\b(search|on|in|google|find|lookup|look up|about|for|open|please)\b", " ", raw, flags=re.I)
+        q = re.sub(r"(ഗൂഗിളിൽ|ഗൂഗിൾ|സെർച്ച്|ചെയ്യ്|അന്വേഷിക്ക്|കണ്ടെത്തൂ)", " ", q)
+        q = re.sub(r"\s+", " ", q).strip(" .?!,")
+        if q:
+            return {"tool": "google_search", "args": {"query": q}, "reply_en": f"Searching Google for {q}.", "reply_ml": f"ഗൂഗിളിൽ {q} തിരയുന്നു."}
+
+    # 7. Open WhatsApp / Open YouTube
+    if any(k in low for k in ("whatsapp", "വാട്സാപ്പ്", "വാട്സ്ആപ്പ്")) and any(k in low for k in ("open", "launch", "start", "എടുക്ക്", "തുറക്ക്", "ഓപ്പൺ", "take")):
+        return {"tool": "whatsapp_open", "args": {}, "reply_en": "Opening WhatsApp now.", "reply_ml": "വാട്സാപ്പ് തുറക്കുന്നു."}
+    if any(k in low for k in ("youtube", "യൂട്യൂബ്")) and any(k in low for k in ("open", "launch", "start", "എടുക്ക്", "തുറക്ക്", "ഓപ്പൺ")):
+        return {"tool": "youtube_search_play", "args": {"query": "", "play_first": False}, "reply_en": "Opening YouTube.", "reply_ml": "യൂട്യൂബ് തുറക്കുന്നു."}
+
+    # 8. Safe Windows System Settings & Controls
+    if any(k in low for k in ("dark mode", "ഡാർക്ക് മോഡ്")):
+        return {"tool": "system_setting", "args": {"setting": "dark_mode"}, "reply_en": "Switched Windows to dark mode.", "reply_ml": "ഡാർക്ക് മോഡിലേക്ക് മാറ്റി."}
+    if any(k in low for k in ("light mode", "ലൈറ്റ് മോഡ്")):
+        return {"tool": "system_setting", "args": {"setting": "light_mode"}, "reply_en": "Switched Windows to light mode.", "reply_ml": "ലൈറ്റ് മോഡിലേക്ക് മാറ്റി."}
+    if any(k in low for k in ("minimize all", "show desktop", "ഡെസ്ക്ടോപ്പ് കാണിക്ക്")):
+        return {"tool": "system_setting", "args": {"setting": "minimize_all"}, "reply_en": "Minimized all windows to show desktop.", "reply_ml": "എല്ലാ വിൻഡോകളും മിനിമൈസ് ചെയ്തു."}
+    if any(k in low for k in ("lock screen", "lock pc", "ലോക്ക് ചെയ്യ്")):
+        return {"tool": "system_setting", "args": {"setting": "lock_screen"}, "reply_en": "Locking your screen now.", "reply_ml": "സ്ക്രീൻ ലോക്ക് ചെയ്യുന്നു."}
+    for k, pg in (("display setting", "display"), ("sound setting", "sound"), ("bluetooth", "bluetooth"), ("wifi setting", "wifi"), ("battery setting", "battery"), ("personalization", "personalization"), ("open settings", "settings"), ("സെറ്റിംഗ്സ്", "settings")):
+        if k in low:
+            return {"tool": "system_setting", "args": {"setting": pg}, "reply_en": f"Opening Windows {pg} settings.", "reply_ml": f"വിൻഡോസ് {pg} സെറ്റിംഗ്സ് തുറക്കുന്നു."}
+    if any(k in low for k in ("volume up", "louder", "ശബ്ദം കൂട്ട്", "സൗണ്ട് കൂട്ട്")):
+        return {"tool": "media_control", "args": {"action": "volume_up", "steps": 4}, "reply_en": "Turned the volume up.", "reply_ml": "ശബ്ദം കൂട്ടി."}
+    if any(k in low for k in ("volume down", "quieter", "ശബ്ദം കുറയ്ക്ക്", "സൗണ്ട് കുറയ്ക്ക്")):
+        return {"tool": "media_control", "args": {"action": "volume_down", "steps": 4}, "reply_en": "Turned the volume down.", "reply_ml": "ശബ്ദം കുറച്ചു."}
+    if any(k in low for k in ("mute pc", "mute sound", "മ്യൂട്ട് ചെയ്യ്")):
+        return {"tool": "media_control", "args": {"action": "mute", "steps": 1}, "reply_en": "Toggled system mute.", "reply_ml": "സൗണ്ട് മ്യൂട്ട് മാറ്റി."}
+
+    return None
 
 
 def parse_unity_voice_command(text: str) -> dict[str, Any] | None:

@@ -318,3 +318,48 @@ def register_all_tools(
     def shell_exec(command: str) -> dict[str, Any]:
         """Blocked by Tier 3 safety policy."""
         return {"error": "Forbidden"}
+
+    # ---- Phase 13 Power Actions: In-tab YouTube, Google, ChatGPT, Wallpaper DL, Video/Image DL, System Settings ----
+    from tools.power_actions import (
+        apply_system_setting,
+        chatgpt_ask_open,
+        download_image,
+        download_video,
+        google_search_open,
+        youtube_in_tab_control,
+    )
+
+    @registry.register("youtube_in_tab", tier=TIER_REVERSIBLE)
+    def youtube_in_tab(action: str = "next") -> dict[str, Any]:
+        """Control the currently open YouTube tab (next, prev, pause, play, mute, fullscreen, forward, rewind)."""
+        return youtube_in_tab_control(action)
+
+    @registry.register("google_search", tier=TIER_REVERSIBLE)
+    def google_search(query: str) -> dict[str, Any]:
+        """Open live Google Search results in the browser."""
+        return google_search_open(query)
+
+    @registry.register("chatgpt_ask", tier=TIER_REVERSIBLE)
+    def chatgpt_ask(query: str) -> dict[str, Any]:
+        """Open ChatGPT pre-filled with the user's question."""
+        return chatgpt_ask_open(query)
+
+    @registry.register("download_wallpaper", tier=TIER_REVERSIBLE)
+    def download_wallpaper(query: str = "mountain sunset landscape") -> dict[str, Any]:
+        """Download a crisp HD photo from Wikimedia Commons and apply it as Windows desktop wallpaper."""
+        return download_image(query, apply_wallpaper=True)
+
+    @registry.register("download_image", tier=TIER_REVERSIBLE)
+    def download_image_tool(query: str) -> dict[str, Any]:
+        """Download an HD image from Wikimedia Commons to Downloads/ORYON_Downloads."""
+        return download_image(query, apply_wallpaper=False)
+
+    @registry.register("download_video", tier=TIER_REVERSIBLE)
+    def download_video_tool(url_or_query: str) -> dict[str, Any]:
+        """Download a video via yt-dlp to Downloads/ORYON_Downloads."""
+        return download_video(url_or_query)
+
+    @registry.register("system_setting", tier=TIER_REVERSIBLE)
+    def system_setting(setting: str, value: str = "") -> dict[str, Any]:
+        """Change safe Windows system settings (dark_mode, light_mode, minimize_all, lock_screen, ms-settings pages)."""
+        return apply_system_setting(setting, value)
