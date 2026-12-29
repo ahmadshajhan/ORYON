@@ -737,6 +737,38 @@ class OryonRuntime:
         owner_display = str(load_config().get("assistant", {}).get("owner_name", "Ahmad"))
         owner_ml = "അഹ്മദ്" if owner_display == "Ahmad" else owner_display
 
+        # Phase 13/14 Fast-Path: Live Voice & Chat routing for System Automations + Unity Autopilot/Space!
+        # (So speaking aloud through the microphone executes YouTube, ChatGPT, Wallpaper, Time, Autopilot & Space immediately!)
+        if not model_override and pre_timings is not None:
+            from core.agent_hub import detect_ml_or_en, parse_system_automation_command, parse_unity_voice_command
+            _sys = parse_system_automation_command(clean_in)
+            if _sys is not None:
+                try:
+                    _er = await self.registry.execute(_sys["tool"], _sys.get("args", {}))
+                    _msg = _sys["reply_ml"] if detect_ml_or_en(clean_in, lang) == "ml-IN" else _sys["reply_en"]
+                    if isinstance(_er, dict):
+                        if _sys["tool"] == "tell_time":
+                            _msg = str(_er.get("reply_ml" if detect_ml_or_en(clean_in, lang) == "ml-IN" else "reply_en") or _msg)
+                        elif _sys["tool"] == "person_deep_search" and _er.get("summary"):
+                            _msg = str(_er["summary"])[:260]
+                except Exception as _exc:
+                    _msg = f"Sorry {owner_display}, {_sys['tool']} hit an issue: {_exc}"
+                await self.state.broadcast("transcript_done", {"text": _msg, "language": lang, "tool": _sys["tool"]})
+                self.memory.log_turn(self.session_id, clean_in, _msg, lang, timings.to_dict())
+                if speak:
+                    await self.speak_alert(_msg)
+                return {"text": _msg, "tool": _sys["tool"], "timings": timings.to_dict()}
+            _ucmd = parse_unity_voice_command(clean_in)
+            if _ucmd is not None:
+                await self.state.broadcast("world_interact", _ucmd)
+                _act = _ucmd.get("action", "done")
+                _umsg = f"Doing {_act.replace('_', ' ')} in ORYON world." if detect_ml_or_en(clean_in, lang) != "ml-IN" else "ശരി അഹ്മദ്, ഞാൻ ഓറിയോൺ വേൾഡിൽ അത് ചെയ്യുന്നു."
+                await self.state.broadcast("transcript_done", {"text": _umsg, "language": lang, "action": _act})
+                self.memory.log_turn(self.session_id, clean_in, _umsg, lang, timings.to_dict())
+                if speak:
+                    await self.speak_alert(_umsg)
+                return {"text": _umsg, "action": _act, "timings": timings.to_dict()}
+
         # Layer A & B: Fast (<5ms) concept-level semantic multi-step planner
         plan = plan_utterance(clean_in, language_override=lang)
         has_ml_fast = plan.language == "ml"
