@@ -61,3 +61,62 @@ def test_world_sheets_exist_for_first_three_connected_worlds() -> None:
         # Must cover all 6 oryon-world-story sections
         for marker in ("## 1.", "## 2.", "## 3.", "## 4.", "## 5.", "## 6."):
             assert marker in txt, f"{name} missing section {marker}"
+
+
+def test_unity_quest_json_graphs_valid() -> None:
+    import json
+    quest_dir = REPO_ROOT / "unity_src" / "Assets" / "Resources" / "Quests"
+    for fname in ("home_first_flicker.json", "camping_cedar_echoes.json"):
+        qp = quest_dir / fname
+        assert qp.exists(), f"Missing quest JSON {qp}"
+        data = json.loads(qp.read_text(encoding="utf-8"))
+        states = {s["id"]: s for s in data["states"]}
+        init = data["initial_state"]
+        assert init in states
+        # Every transition target must exist
+        for sid, s in states.items():
+            for nxt in s.get("allowed_transitions", []):
+                assert nxt in states, f"{fname}: state {sid} references missing target {nxt}"
+        # Every branch from initial state must reach a terminal state via DFS
+        branches = states[init]["allowed_transitions"]
+        assert len(branches) >= 2
+        for br in branches:
+            seen, stack, hit_term = set(), [br], False
+            while stack:
+                cur = stack.pop()
+                if cur in seen:
+                    continue
+                seen.add(cur)
+                if states[cur].get("is_terminal"):
+                    hit_term = True
+                    continue
+                stack.extend(states[cur].get("allowed_transitions", []))
+            assert hit_term, f"{fname}: branch {br} cannot reach a terminal ending"
+
+
+def test_relay_api_endpoints(monkeypatch, tmp_path: pathlib.Path) -> None:
+    from fastapi.testclient import TestClient
+    import core.world_relays as wr
+    from core.app import app
+    from core.auth import get_session_token
+
+    monkeypatch.setattr(wr, "DEFAULT_STATE_PATH", tmp_path / "api_relay_state.json")
+    headers = {"X-Oryon-Token": get_session_token()}
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers=headers) as client:
+        r = client.get("/api/worlds/relays")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["ok"] is True
+        assert "Earth_Puranadu" in body["unlocked_worlds"]
+        assert "Earth_Camping" not in body["unlocked_worlds"]
+
+        # Skipping straight to camping must fail with HTTP 400
+        r_skip = client.post("/api/worlds/relays/camping_ridge/restore", json={"choice": "quiet_shield_first"})
+        assert r_skip.status_code == 400
+
+        # Restoring puranadu unlocks camping
+        r_ok = client.post("/api/worlds/relays/puranadu_barn/restore", json={"choice": "meera_first", "note": "Tarp locked."})
+        assert r_ok.status_code == 200
+        assert "Earth_Camping" in r_ok.json()["unlocked_gates"]
+        r2 = client.get("/api/worlds/relays")
+        assert "Earth_Camping" in r2.json()["unlocked_worlds"]

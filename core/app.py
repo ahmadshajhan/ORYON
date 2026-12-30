@@ -1778,6 +1778,49 @@ async def step_jepa_world(payload: dict[str, Any] | None = None) -> dict[str, An
     return out
 
 
+@app.get("/api/worlds/relays")
+def api_world_relays() -> dict[str, Any]:
+    from core.world_relays import WorldRelayRegistry
+    reg = WorldRelayRegistry()
+    return {
+        "ok": True,
+        "unlocked_worlds": reg.unlocked_worlds(),
+        "relays": [
+            {
+                "relay_id": rid,
+                "world": d.world,
+                "display_name": d.display_name,
+                "quest_id": d.quest_id,
+                "requires": list(d.requires),
+                "unlocks_gates": list(d.unlocks_gates),
+                "world_sheet": d.world_sheet,
+                "choice_branches": list(d.choice_branches),
+                "status": reg.state[rid].status,
+                "choice": reg.state[rid].choice,
+                "notes": list(reg.state[rid].notes),
+            }
+            for rid, d in reg.relays.items()
+        ],
+    }
+
+
+@app.post("/api/worlds/relays/{relay_id}/restore")
+async def api_world_relay_restore(relay_id: str, payload: dict[str, Any]) -> JSONResponse:
+    from core.world_relays import WorldRelayRegistry
+    reg = WorldRelayRegistry()
+    try:
+        res = reg.restore_relay(
+            relay_id=relay_id,
+            choice=str(payload.get("choice", "")),
+            note=str(payload.get("note", "")),
+            persist=bool(payload.get("persist", True)),
+        )
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
+    await runtime.state.broadcast("relay_restored", res)
+    return JSONResponse(status_code=200, content=res)
+
+
 @app.post("/api/agents/speak")
 async def api_agent_speak(payload: dict[str, Any]) -> dict[str, Any]:
     from core.agent_hub import generate_and_speak_agent

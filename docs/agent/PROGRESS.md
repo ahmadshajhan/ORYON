@@ -1,7 +1,7 @@
 # Progress (the agent keeps this current)
 
-Current phase: Phase 0/2/4/5/7 gates green + Smooth 10-character CC0 VRoid cast verified in Unity 6000.7.1f1 (`58/58` EditMode, `21/21` PlayMode)
-Current task: Checkpoint commit on `oryon-v2`; follow-up visual polish noted on `Sage` beard silhouette
+Current phase: Sculpted `Sage` beard + `TechLead` coat pass, Home/Camping quest JSONs, `/api/worlds/relays` API (`58/58` EditMode, `21/21` PlayMode)
+Current task: Checkpoint commit on `oryon-v2`; next art pass noted for continuous lofted `TechLead` collar/mantle
 Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
@@ -85,9 +85,26 @@ Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/ory
     - `python tools/agent/ws_gate.py` -> **PASS (exit `0`)**.
     - `python tools/agent/brain_gate.py` -> **PASS (exit `0`)** (`82.0%`, `+0.2068`, `0.0029 vs 0.0061`).
     - `python tools/agent/run_character_scenarios.py` -> **`13/13 PASS` (exit `0`)**.
+- **Sculpted `Oryon_Sage` beard, `Oryon_TechLead` lab coat accessory, Home/Camping quest JSONs & `/api/worlds/relays` API**
+  - Replaced `Oryon_Sage`'s single flat trapezoid cone with a sculpted 7-lock curved multi-strand wizard beard (`_add_lock` lofted smooth tubes, slimmed sideburns tucked back into temples, clear of open mouth).
+  - Added open white lab coat collar + dual green-trimmed front lapels + split flowing back coat tail on `Oryon_TechLead` (Leela) in `tools/blender/build_oryon_vroid_cast.py`.
+  - Rebuilt both via `blender --background --factory-startup --python tools/blender/build_oryon_vroid_cast.py -- --only sage,tech_lead`:
+    - `EL4CTEO check_export --file Oryon_Sage.fbx --require materials uv skin morphs animation` -> **`ok: true, pass: true, errors: []`** (`40,644` tris, `107` bones, `64` morphs).
+    - `EL4CTEO check_export --file Oryon_TechLead.fbx --require materials uv skin morphs animation` -> **`ok: true, pass: true, errors: []`** (`32,551` tris, `148` bones, `66` morphs).
+  - Added Unity quest JSONs `Assets/Resources/Quests/home_first_flicker.json` and `Assets/Resources/Quests/camping_cedar_echoes.json` (mirrored to `unity_src/`), wired `GET /api/worlds/relays` + `POST /api/worlds/relays/{relay_id}/restore` into `core/app.py`, and injected `carry_forward_context()` into `core/agent_hub.py` prompts.
+  - Checks verified:
+    - `pytest tests/test_api.py tests/test_security_auth.py tests/test_character_tool_policy.py tests/test_world_relays.py tests/test_jepa_agents.py tests/test_power_actions.py -k "not wikimedia"` -> **`26 passed in 6.51s` (exit `0`)** + `ws_gate.py` **exit `0`**.
+    - Unity 6 pipeline (`UpgradePuranaduVerticalSlice.Run` -> `CaptureScreenshots` -> EditMode -> PlayMode): **all 4 stages exited `0`**.
+    - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid4.xml`) -> **`58/58 passed, 0 failed`**.
+    - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid4.xml`) -> **`21/21 passed, 0 failed`**.
+    - Inspected Blender proofs (`Oryon_Sage_{fullbody,viseme_aa}.png`, `Oryon_TechLead_fullbody.png`) and Unity URP shots (`unity_{sage_speaking,leela_speaking,cast_overview}.png`).
 
 ## Honest limitations & remaining owner items
-- **`Sage` beard silhouette & minor outfit tweaks:** Lowering `Oryon_Sage`'s beard (`-0.148`, `Y scale 0.36`) completely cleared his open mouth in `unity_sage_speaking.png`, **but** visually the single flattened cone now looks like a small white trapezoid/bib resting over his collar/tie; needs a sculpted multi-strand wizard beard in a follow-up Blender pass. `Oryon_TechLead` uses a white blouse/grey vest base rather than a long open lab coat; `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories. (`Earth_Puranadu.unity` still retains legacy background objects so `PuranaduSceneTests` stays green.)
+- **Close-up accessory polish (inspected in URP):**
+  - `Oryon_Sage` (`unity_sage_speaking.png`): multi-strand beard completely clears his open mouth and eliminates the old flat white bib/trapezoid; side locks could be merged into one sculpted beard mesh in a future pass.
+  - `Oryon_TechLead` (`unity_leela_speaking.png`): mid-shot silhouette and back coat tail look clean with zero chest clipping, **but** in close-up the back collar reads as separate slats (cube array) and the front lapel strips end bluntly without wrapping over the shoulders — replace with a single continuous lofted open-coat mantle in the next art pass.
+  - `unity_cast_overview.png`: legacy background Christmas tree/foliage tints appear shifted under the Editor URP lighting capture (unrelated to cast FBXs); `Earth_Puranadu.unity` retains legacy background props so `PuranaduSceneTests` stays green.
+  - `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories.
 - **Live uLipSync & Ollama LLM variance:** `OryonFacialLipSync.cs` is calibrated against real Sarvam EN/ML WAV formant bands using FFT spectral tilt, but `uLipSync` UPM package (`Burst` + `Mathematics`) is not yet installed. `BENCHMARK_RESULTS.md` measures the deterministic Python stack, not live Ollama LLM paraphrasing or Unity runtime frame times.
 - **Owner confirmation required before:** tagging `sarvam-submission d0c957f`; removing `D:\3d\client_secret_779633938526-*.json`; pushing to `main`; auditing remaining third-party asset licences before public release.
 - **Remaining roadmap items:** remaining silent `except` handlers (38 baseline, reduced in 5+ files); world sheets & quests for `Meadow` through `Space` worlds; profiling/native optimization (Phase 6).

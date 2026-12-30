@@ -1,0 +1,62 @@
+{
+  "quest_id": "camping_cedar_echoes",
+  "title": "Echoes by the Cedar Bridge",
+  "world": "Earth_Camping",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Meet Ranger Kabir and Kai by the campfire, or Maya by the cedar bridge trail.",
+      "weather_mood": "windy_dusk",
+      "allowed_transitions": ["quiet_shield_first", "high_mast_first"]
+    },
+    {
+      "id": "quiet_shield_first",
+      "choice": "quiet_shield_first",
+      "objective": "Insulate the humming transformer housing with acoustic bark & felt to calm the Lioness.",
+      "weather_mood": "windy_dusk",
+      "allowed_transitions": ["shield_done_verify_bridge"]
+    },
+    {
+      "id": "shield_done_verify_bridge",
+      "choice": "quiet_shield_first",
+      "objective": "Clearing peaceful! Verify the cedar bridge beacon with Kai to unlock Meadow.",
+      "weather_mood": "clear_night",
+      "allowed_transitions": ["ending_quiet_shield_first"]
+    },
+    {
+      "id": "high_mast_first",
+      "choice": "high_mast_first",
+      "objective": "Reroute the relay surge up to the hilltop mast with Maya and Ranger Kabir.",
+      "weather_mood": "windy_dusk",
+      "allowed_transitions": ["mast_done_check_clearing"]
+    },
+    {
+      "id": "mast_done_check_clearing",
+      "choice": "high_mast_first",
+      "objective": "Hilltop mast blazing cyan! Check the tent clearing before departing for Meadow.",
+      "weather_mood": "clear_night",
+      "allowed_transitions": ["ending_high_mast_first"]
+    },
+    {
+      "id": "ending_quiet_shield_first",
+      "choice": "quiet_shield_first",
+      "is_terminal": true,
+      "objective": "Complete: Camp relay shielded quietly and animals returned. Gate to Meadow unlocked.",
+      "weather_mood": "clear_night",
+      "reward_credits": 130,
+      "reward_summary": "Soft teal baffled relay glows quietly; Kabir remembers you protected the wildlife first.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_high_mast_first",
+      "choice": "high_mast_first",
+      "is_terminal": true,
+      "objective": "Complete: High ridge mast online at max clarity. Gate to Meadow unlocked.",
+      "weather_mood": "clear_night",
+      "reward_credits": 130,
+      "reward_summary": "Tall cyan ridge mast shines above the pines; Maya carries high-clarity signal logs to Meadow.",
+      "allowed_transitions": []
+    }
+  ]
+}

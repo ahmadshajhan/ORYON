@@ -62,6 +62,7 @@ ROSTER = [
         "bottom_mode": ("tint_dark", (0.12, 0.13, 0.16), 0.52),
         "shoe_mode": ("tint_dark", (0.14, 0.15, 0.18), 0.58),
         "earrings": (0.08, 0.92, 0.80, 1.0),
+        "lab_coat": True,
         "accent": (0.08, 0.92, 0.38, 1.0),
     },
     {
@@ -587,17 +588,142 @@ def _add_accessories(arm_obj: bpy.types.Object, spec: dict) -> None:
 
     if spec.get("beard"):
         kind, col = spec["beard"]
-        mb = _make_prop_mat(f"{spec['name']}_Beard", col, 0.52)
+        mb = _make_prop_mat(f"{spec['name']}_Beard", col, 0.56)
         bm = bmesh.new()
         if kind == "long":
-            # Graceful silver-white tapered beard starting strictly BELOW chin/open jaw so mouth opens 100% clear!
-            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.012, radius2=0.052, depth=0.20,
-                                  matrix=mathutils.Matrix.Translation(head_p + mathutils.Vector((0, 0.052, -0.148))) @ mathutils.Matrix.Diagonal((1.0, 0.36, 1.0, 1.0)))
+            # Sculpted multi-strand curved wizard beard (replaces flat cone!).
+            # All front strands begin strictly below the open lower jaw (z <= -0.048) so mouth stays 100% clear.
+            def add_lock(pts: list[tuple[float, float, float, float, float]], segs: int = 10) -> None:
+                rings = []
+                for idx, (lx, ly, lz, rx, ry) in enumerate(pts):
+                    p = head_p + mathutils.Vector((lx, ly, lz))
+                    if idx == 0:
+                        tang = (mathutils.Vector(pts[1][:3]) - mathutils.Vector((lx, ly, lz))).normalized()
+                    elif idx == len(pts) - 1:
+                        tang = (mathutils.Vector((lx, ly, lz)) - mathutils.Vector(pts[-2][:3])).normalized()
+                    else:
+                        tang = (mathutils.Vector(pts[idx + 1][:3]) - mathutils.Vector(pts[idx - 1][:3])).normalized()
+                    ref = mathutils.Vector((0.0, 1.0, 0.0))
+                    if abs(tang.dot(ref)) > 0.9:
+                        ref = mathutils.Vector((1.0, 0.0, 0.0))
+                    side_v = tang.cross(ref).normalized()
+                    fwd_v = side_v.cross(tang).normalized()
+                    ring = []
+                    for si in range(segs):
+                        a = 2.0 * math.pi * si / segs
+                        off = side_v * (math.cos(a) * rx) + fwd_v * (math.sin(a) * ry)
+                        ring.append(bm.verts.new(p + off))
+                    rings.append(ring)
+                for ri in range(len(rings) - 1):
+                    for si in range(segs):
+                        sn = (si + 1) % segs
+                        bm.faces.new((rings[ri][si], rings[ri][sn], rings[ri + 1][sn], rings[ri + 1][si]))
+                # Smooth closed caps
+                top_c = bm.verts.new(head_p + mathutils.Vector(pts[0][:3]) + mathutils.Vector((0.0, 0.0, 0.008)))
+                bot_c = bm.verts.new(head_p + mathutils.Vector(pts[-1][:3]) + mathutils.Vector((0.0, 0.0, -0.012)))
+                for si in range(segs):
+                    sn = (si + 1) % segs
+                    bm.faces.new((top_c, rings[0][sn], rings[0][si]))
+                    bm.faces.new((bot_c, rings[-1][si], rings[-1][sn]))
+
+            # Central flowing sculpted main lock (gentle S-curve over chest)
+            add_lock([
+                (0.000, 0.044, -0.050, 0.036, 0.022),
+                (0.000, 0.068, -0.095, 0.040, 0.028),
+                (0.002, 0.082, -0.165, 0.034, 0.026),
+                (0.000, 0.084, -0.238, 0.022, 0.019),
+                (0.000, 0.078, -0.296, 0.006, 0.006),
+            ])
+            # Paired layered inner locks giving real sculpted anime lock ridges
+            for sgn in (-1.0, 1.0):
+                add_lock([
+                    (sgn * 0.020, 0.048, -0.048, 0.024, 0.018),
+                    (sgn * 0.026, 0.074, -0.098, 0.026, 0.022),
+                    (sgn * 0.024, 0.086, -0.162, 0.022, 0.020),
+                    (sgn * 0.017, 0.084, -0.224, 0.014, 0.014),
+                    (sgn * 0.012, 0.076, -0.268, 0.005, 0.005),
+                ])
+                # Cheek / jaw sweep locks starting wide outside the mouth corners, slim tapered tops
+                add_lock([
+                    (sgn * 0.052, 0.028, -0.024, 0.010, 0.010),
+                    (sgn * 0.056, 0.048, -0.082, 0.018, 0.016),
+                    (sgn * 0.046, 0.064, -0.145, 0.018, 0.016),
+                    (sgn * 0.032, 0.068, -0.198, 0.011, 0.011),
+                    (sgn * 0.022, 0.064, -0.236, 0.004, 0.004),
+                ])
+                # Slim tapered sideburn mane tucked back into VRoid hair near temples
+                add_lock([
+                    (sgn * 0.066, 0.008,  0.030, 0.007, 0.008),
+                    (sgn * 0.072, 0.020, -0.028, 0.013, 0.013),
+                    (sgn * 0.066, 0.036, -0.092, 0.014, 0.014),
+                    (sgn * 0.054, 0.046, -0.154, 0.010, 0.010),
+                    (sgn * 0.044, 0.048, -0.192, 0.004, 0.004),
+                ])
         else:
             # Trim jawline stubble hugging chin below mouth!
             bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0,
                                       matrix=mathutils.Matrix.Translation(head_p + mathutils.Vector((0, 0.048, -0.022))) @ mathutils.Matrix.Diagonal((0.058, 0.024, 0.032, 1.0)))
         add_world_accessory(f"{spec['name']}_Beard", "J_Bip_C_Head", bm, mb)
+
+    if spec.get("lab_coat"):
+        # Tailored open white lab coat collar + lapels + green tech trim + flowing back tail (clear of legs!).
+        mc_w = _make_prop_mat(f"{spec['name']}_CoatWhite", (0.93, 0.95, 0.96, 1.0), 0.50)
+        mc_g = _make_prop_mat(f"{spec['name']}_CoatTrim", (0.06, 0.88, 0.36, 1.0), 0.25, 0.0, (0.06, 0.88, 0.36, 1.0), 1.4)
+        hips_p = bhead("J_Bip_C_Hips")
+        sh_w = abs(bhead("J_Bip_L_UpperArm").x - bhead("J_Bip_R_UpperArm").x)
+        half_w = max(0.145, sh_w * 0.56)
+
+        # Popped coat collar + shoulder lapels weighted to UpperChest
+        bm_c = bmesh.new()
+        bm_t = bmesh.new()
+        # High collar arch behind neck
+        for i in range(11):
+            t = i / 10.0
+            a = math.pi * (0.08 + 0.84 * t)
+            cp = chest_p + mathutils.Vector((math.cos(a) * 0.088, -math.sin(a) * 0.072 - 0.015, 0.140))
+            m = mathutils.Matrix.Translation(cp) @ mathutils.Euler((0.18, 0.0, a - math.pi * 0.5), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.026, 0.010, 0.056, 1.0))
+            bmesh.ops.create_cube(bm_c, size=1.0, matrix=m)
+        # Dual draped open front lapels positioned CLEAR in front of the vest (zero chest clipping!)
+        for sgn in (-1.0, 1.0):
+            lp = chest_p + mathutils.Vector((sgn * (half_w * 0.66), 0.120, 0.018))
+            lm = mathutils.Matrix.Translation(lp) @ mathutils.Euler((0.02, sgn * 0.10, -sgn * 0.36), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.044, 0.012, 0.25, 1.0))
+            bmesh.ops.create_cube(bm_c, size=1.0, matrix=lm)
+            # Neon green inner edge stripe riding proud on lapel
+            tp = chest_p + mathutils.Vector((sgn * (half_w * 0.54), 0.128, 0.016))
+            tm = mathutils.Matrix.Translation(tp) @ mathutils.Euler((0.02, sgn * 0.09, -sgn * 0.36), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.009, 0.010, 0.252, 1.0))
+            bmesh.ops.create_cube(bm_t, size=1.0, matrix=tm)
+        bmesh.ops.bevel(bm_c, geom=bm_c.edges[:], offset=0.004, segments=2, affect="EDGES", clamp_overlap=True)
+        add_world_accessory(f"{spec['name']}_CoatCollar", "J_Bip_C_UpperChest", bm_c, mc_w)
+        add_world_accessory(f"{spec['name']}_CoatTrim", "J_Bip_C_UpperChest", bm_t, mc_g)
+
+        # Flowing split back coat tail behind hips (clears legs & glutes completely during Walk/Run)
+        bm_tail = bmesh.new()
+        bm_tt = bmesh.new()
+        tail_rows = 5
+        tail_cols = 9
+        verts_grid = []
+        for ri in range(tail_rows):
+            tv = ri / (tail_rows - 1)
+            row = []
+            z = hips_p.z + 0.095 - tv * 0.42
+            spread = half_w * (0.92 + 0.34 * tv)
+            back_y = hips_p.y - 0.118 - 0.085 * tv
+            for ci in range(tail_cols):
+                uc = (ci / (tail_cols - 1)) * 2.0 - 1.0  # -1..1
+                x = uc * spread
+                y = back_y + (uc * uc) * 0.075
+                row.append(bm_tail.verts.new(mathutils.Vector((x, y, z))))
+            verts_grid.append(row)
+        for ri in range(tail_rows - 1):
+            for ci in range(tail_cols - 1):
+                bm_tail.faces.new((verts_grid[ri][ci], verts_grid[ri][ci + 1], verts_grid[ri + 1][ci + 1], verts_grid[ri + 1][ci]))
+        bmesh.ops.solidify(bm_tail, geom=bm_tail.faces[:], thickness=0.010)
+        # Green tech stripe down lower back edges
+        for sgn in (-1.0, 1.0):
+            tm2 = mathutils.Matrix.Translation(mathutils.Vector((sgn * half_w * 1.18, hips_p.y - 0.125, hips_p.z - 0.12))) @ mathutils.Euler((0.18, -sgn * 0.14, 0.0), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.012, 0.010, 0.40, 1.0))
+            bmesh.ops.create_cube(bm_tt, size=1.0, matrix=tm2)
+        add_world_accessory(f"{spec['name']}_CoatTail", "J_Bip_C_Hips", bm_tail, mc_w)
+        add_world_accessory(f"{spec['name']}_CoatTailTrim", "J_Bip_C_Hips", bm_tt, mc_g)
 
     if spec.get("pauldrons"):
         ma = _make_prop_mat(f"{spec['name']}_ArmorSteel", (0.14, 0.15, 0.18, 1.0), 0.26, 0.88)

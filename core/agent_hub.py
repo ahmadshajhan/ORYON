@@ -401,6 +401,18 @@ async def generate_and_speak_agent(
     # Update world model state before replying so response reflects live mood/action/credits
     step_info = jepa.step_agent(rec.agent_id, weather=weather, player_near=True, world_override=world)
 
+    relay_note = ""
+    try:
+        from core.world_relays import WorldRelayRegistry
+        reg = WorldRelayRegistry()
+        ctx = reg.carry_forward_context(world)
+        if ctx.get("status") == "restored" and ctx.get("choice"):
+            relay_note = f"Relay status in {world}: restored (choice={ctx['choice']}).\n"
+        elif ctx.get("status") == "dark":
+            relay_note = f"Relay status in {world}: dark (needs restoration to unlock next gate).\n"
+    except Exception as exc:
+        logger.debug("Relay context unavailable for %s: %s", world, exc)
+
     lang_rule = (
         "Reply STRICTLY in natural Malayalam script (Unicode NFC), 1-2 short spoken sentences, no emojis or markdown."
         if lang_code == "ml-IN"
@@ -412,6 +424,7 @@ async def generate_and_speak_agent(
         f"Current World: {world.replace('Earth_', '')}. Weather: {weather}. "
         f"Mood: {rec.mood}, action: {step_info['action']}, credits: {rec.credits}, tasks done: {rec.tasks_completed}, "
         f"prediction error: {step_info['jepa_loss']:.4f}.\n"
+        f"{relay_note}"
         f"Relevant memories (trust FACT entries over guesses; do not invent facts not listed here):\n{mem_block}\n"
         f"{lang_rule}\n"
         f"User says: {user_text}\n"
