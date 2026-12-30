@@ -20,7 +20,7 @@ namespace Oryon.Editor
         private const string CastDir = "Assets/ThirdParty/OryonCast";
         private const string PrefabDir = "Assets/Prefabs/OryonCast";
         private const string AnimDir = "Assets/Animations/OryonCast";
-        private const string SrcCast = @"C:\Assistant\blender\work\oryon_cast\exports";
+        private const string SrcCast = @"C:\Assistant\blender\work\oryon_vroid_cast\exports";
         private const string SrcPalms = @"C:\Assistant\blender\work\puranadu\palms";
         private const string ShotDir = @"C:\OryonScratch\oryon_qa";
 
@@ -29,13 +29,13 @@ namespace Oryon.Editor
             ("Oryon_Hero",     "ORYON Hero",  1.76f, "Lead Explorer",                "en-IN"),
             ("Oryon_TechLead", "Leela",       1.66f, "Bilingual Village Host",       "ml-IN"),
             ("Oryon_Bot",      "ORYON Robot", 0.80f, "Autonomous Companion Bot",     "en-IN"),
-            ("Oryon_Kai",      "Kai",         1.38f, "Scout Apprentice",             "en-IN"),
-            ("Oryon_Maya",     "Maya",        1.36f, "Botany & Village Runner",      "ml-IN"),
-            ("Oryon_Nyx",      "Nyx",         1.54f, "Comms & Audio Hacker",         "en-IN"),
+            ("Oryon_Kai",      "Kai",         1.44f, "Scout Apprentice",             "en-IN"),
+            ("Oryon_Maya",     "Maya",        1.38f, "Botany & Village Runner",      "ml-IN"),
+            ("Oryon_Nyx",      "Nyx",         1.62f, "Comms & Audio Hacker",         "en-IN"),
             ("Oryon_Titan",    "Titan",       1.94f, "Heavy Guard & Mechanic",       "en-IN"),
-            ("Oryon_Shadow",   "Shadow",      1.88f, "Night Watch Warden",           "en-IN"),
-            ("Oryon_Sage",     "Kuttan",      1.80f, "Kerala Farm & Storm Elder",    "ml-IN"),
-            ("Oryon_Nova",     "Meera",       1.70f, "Relay & Coastal Engineer",     "en-IN"),
+            ("Oryon_Shadow",   "Shadow",      1.90f, "Night Watch Warden",           "en-IN"),
+            ("Oryon_Sage",     "Kuttan",      1.84f, "Kerala Farm & Storm Elder",    "ml-IN"),
+            ("Oryon_Nova",     "Meera",       1.72f, "Relay & Coastal Engineer",     "en-IN"),
         };
 
         [MenuItem("ORYON/Upgrade Puranadu Vertical Slice (ORYON 10-Char Cast + Quest + LipSync)")]
@@ -57,23 +57,23 @@ namespace Oryon.Editor
             if (oldRoot != null) UnityEngine.Object.DestroyImmediate(oldRoot);
             var root = new GameObject("Puranadu_V2_VerticalSlice");
 
-            // Keep legacy PuranaduSceneTests objects intact while placing the NEW concept-art cast!
+            // VRoid models face -Z at yaw=0 in Unity (matches Blender +Y forward!), so small yaw faces courtyard camera!
             var kuttan = InstantiateCastMember(
                 "Oryon_Sage", "Puranadu_Kuttan", "puranadu_farmer", "Kuttan",
                 "Kerala Farm & Coconut Caretaker", "ml-IN",
-                new Vector3(-5.2f, 0f, 12.6f), 145f, 1.80f, root.transform);
+                new Vector3(-5.2f, 0f, 12.6f), -35f, 1.80f, root.transform);
             var leela = InstantiateCastMember(
                 "Oryon_TechLead", "Puranadu_Leela", "leela", "Leela",
                 "Bilingual Village Host", "ml-IN",
-                new Vector3(3.6f, 0f, 11.8f), -145f, 1.66f, root.transform);
+                new Vector3(3.6f, 0f, 11.8f), 35f, 1.66f, root.transform);
             var meera = InstantiateCastMember(
                 "Oryon_Nova", "Puranadu_Meera", "bridge_engineer", "Meera",
                 "Relay & Barn Engineer", "en-IN",
-                new Vector3(17.8f, 0f, 17.5f), -120f, 1.70f, root.transform);
+                new Vector3(17.8f, 0f, 17.5f), 60f, 1.70f, root.transform);
             var hero = InstantiateCastMember(
                 "Oryon_Hero", "ORYON_Hero_V2", "hero", "ORYON Hero",
                 "Lead Explorer", "en-IN",
-                new Vector3(-0.6f, 0f, 10.6f), 180f, 1.76f, root.transform);
+                new Vector3(-0.6f, 0f, 10.6f), 0f, 1.76f, root.transform);
             var bot = InstantiateCastMember(
                 "Oryon_Bot", "ORYON_Bot_V2", "robot", "ORYON Robot",
                 "Autonomous Companion Bot", "en-IN",
@@ -113,7 +113,8 @@ namespace Oryon.Editor
                     var tgt = GameObject.Find(openJawTarget);
                     if (tgt != null)
                     {
-                        jawSmr = tgt.GetComponentInChildren<SkinnedMeshRenderer>();
+                        jawSmr = tgt.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                            .FirstOrDefault(s => s.sharedMesh != null && s.sharedMesh.blendShapeCount > 0);
                         if (jawSmr != null && jawSmr.sharedMesh != null)
                         {
                             var sm = jawSmr.sharedMesh;
@@ -176,18 +177,30 @@ namespace Oryon.Editor
             }
 
             // Overview of courtyard with Hero, Bot, Kuttan (Sage), Leela (TechLead)
-            Snap("unity_cast_overview.png", new Vector3(-1.2f, 2.8f, 3.2f), new Vector3(-0.2f, 1.15f, 11.2f), 46f, 1280, 720);
-            // Close-up of Hero speaking (viseme_aa=100%)
-            Snap("unity_hero_speaking.png", new Vector3(-0.6f, 1.56f, 9.72f), new Vector3(-0.6f, 1.51f, 10.6f), 32f, 640, 640, "ORYON_Hero_V2");
-            // Close-up of Oryon_Bot
+            Snap("unity_cast_overview.png", new Vector3(-1.2f, 2.5f, 3.8f), new Vector3(-0.2f, 1.05f, 11.2f), 44f, 1280, 720);
+            // VRoid characters face -transform.forward at yaw=0 -> place camera on -transform.forward!
+            var hero = GameObject.Find("ORYON_Hero_V2");
+            if (hero != null)
+            {
+                Vector3 fwd = -hero.transform.forward;
+                Vector3 face = hero.transform.position + Vector3.up * 1.54f;
+                Snap("unity_hero_speaking.png", face + fwd * 0.72f, face, 32f, 640, 640, "ORYON_Hero_V2");
+                Snap("unity_hero_relaxed.png", hero.transform.position + Vector3.up * 0.96f + fwd * 2.2f, hero.transform.position + Vector3.up * 0.92f, 40f, 640, 800);
+            }
+            var leela = GameObject.Find("Puranadu_Leela");
+            if (leela != null)
+            {
+                Vector3 fwd = -leela.transform.forward;
+                Vector3 face = leela.transform.position + Vector3.up * 1.44f;
+                Snap("unity_leela_speaking.png", face + fwd * 0.72f, face, 32f, 640, 640, "Puranadu_Leela");
+            }
             Snap("unity_bot_closeup.png", new Vector3(0.85f, 0.72f, 9.35f), new Vector3(0.95f, 0.56f, 10.3f), 34f, 640, 640);
-            // Close-up of Kuttan (Sage) speaking
             var kuttan = GameObject.Find("Puranadu_Kuttan");
             if (kuttan != null)
             {
-                Vector3 fwd = kuttan.transform.forward;
-                Vector3 face = kuttan.transform.position + Vector3.up * 1.48f;
-                Snap("unity_sage_speaking.png", face + fwd * 1.05f, face, 34f, 640, 640, "Puranadu_Kuttan");
+                Vector3 fwd = -kuttan.transform.forward;
+                Vector3 face = kuttan.transform.position + Vector3.up * 1.52f;
+                Snap("unity_sage_speaking.png", face + fwd * 0.78f, face, 32f, 640, 640, "Puranadu_Kuttan");
             }
             Debug.Log($"[UpgradePuranaduV2] Captured Unity screenshots to {ShotDir}");
         }
@@ -205,6 +218,16 @@ namespace Oryon.Editor
                     File.Copy(src, Path.Combine(CastDir, $"{c.fbxStem}.fbx"), true);
                 else
                     Debug.LogWarning($"[UpgradePuranaduV2] Missing cast FBX: {src}");
+
+                // Copy ALL customized VRoid PNG textures explicitly for guaranteed URP _BaseMap binding!
+                var srcTexDir = Path.Combine(SrcCast, "textures", c.fbxStem);
+                if (Directory.Exists(srcTexDir))
+                {
+                    var dstTexDir = Path.Combine(CastDir, "Textures", c.fbxStem);
+                    Directory.CreateDirectory(dstTexDir);
+                    foreach (var png in Directory.GetFiles(srcTexDir, "*.png"))
+                        File.Copy(png, Path.Combine(dstTexDir, Path.GetFileName(png)), true);
+                }
             }
             foreach (var name in new[] { "CoconutPalm_LOD0.fbx", "CoconutPalm_LOD1.fbx", "CoconutPalm_LOD2.fbx" })
             {
@@ -327,15 +350,47 @@ namespace Oryon.Editor
             var matDir = $"{CastDir}/Materials/{fbxStem}";
             Directory.CreateDirectory(matDir);
 
-            // Discover extracted anime iris texture if present
-            Texture2D? irisTex = null;
+            // Load every exported custom PNG texture for this character keyed by normalized stem!
+            var texMap = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
             string texDir = $"{CastDir}/Textures/{fbxStem}";
             if (Directory.Exists(texDir))
             {
-                var pngs = Directory.GetFiles(texDir, "*.png", SearchOption.AllDirectories);
-                var hit = pngs.FirstOrDefault(p => p.ToLowerInvariant().Contains("eye")) ?? pngs.FirstOrDefault();
-                if (hit != null)
-                    irisTex = AssetDatabase.LoadAssetAtPath<Texture2D>(hit.Replace('\\', '/'));
+                foreach (var p in Directory.GetFiles(texDir, "*.png", SearchOption.AllDirectories))
+                {
+                    var norm = p.Replace('\\', '/');
+                    var t = AssetDatabase.LoadAssetAtPath<Texture2D>(norm);
+                    if (t != null)
+                        texMap[Path.GetFileNameWithoutExtension(norm)] = t;
+                }
+            }
+
+            Texture2D? MatchTex(string matName)
+            {
+                if (texMap.TryGetValue(matName, out var exact)) return exact;
+                // Match VRoid convention: F00_000_00_EyeIris_00_EYE -> F00_000_00_EyeIris_00
+                string low = matName.ToLowerInvariant();
+                Texture2D? best = null;
+                int bestLen = 0;
+                foreach (var kv in texMap)
+                {
+                    string kl = kv.Key.ToLowerInvariant();
+                    if ((low.Contains(kl) || kl.Contains(low)) && kl.Length > bestLen)
+                    {
+                        best = kv.Value;
+                        bestLen = kl.Length;
+                    }
+                }
+                if (best != null) return best;
+                // Fallback semantic slot match
+                foreach (var slot in new[] { "eyeiris", "eyehighlight", "eyeextra", "eyewhite", "facebrow", "faceeyelash", "faceeyeline", "facemouth", "face_00", "hairback", "hair_00_01", "hair_00_02", "hair_00_03", "hair_00", "tops", "bottoms", "shoes", "body_00" })
+                {
+                    if (low.Contains(slot))
+                    {
+                        var hit = texMap.FirstOrDefault(kv => kv.Key.ToLowerInvariant().Contains(slot));
+                        if (hit.Value != null) return hit.Value;
+                    }
+                }
+                return null;
             }
 
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -357,48 +412,63 @@ namespace Oryon.Editor
                         AssetDatabase.CreateAsset(urpMat, mp);
                     }
                     urpMat.shader = shader;
-                    if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", matCol);
-                    if (urpMat.HasProperty("_Color")) urpMat.color = matCol;
 
-                    // Always load directly exported 512x512 procedural anime iris texture (guaranteed crisp eyes in URP!)
-                    bool isEye = low.Contains("_eyes") || low.EndsWith("eyes");
-                    if (isEye)
+                    var matched = MatchTex(safeName) ?? (srcTex as Texture2D);
+                    bool isEyeIris = low.Contains("eyeiris") || low.Contains("_eyes") || low.EndsWith("eyes");
+                    bool isCutout = low.Contains("facebrow") || low.Contains("faceeyelash") || low.Contains("faceeyeline") ||
+                                    low.Contains("eyehighlight") || low.Contains("eyeextra") || low.Contains("hair");
+
+                    if (matched != null)
                     {
-                        var directIris = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CastDir}/Textures/{fbxStem}_Eyes.png");
-                        var tex = directIris ?? srcTex ?? irisTex;
-                        if (tex != null)
-                        {
-                            if (urpMat.HasProperty("_BaseMap")) urpMat.SetTexture("_BaseMap", tex);
-                            if (urpMat.HasProperty("_MainTex")) urpMat.SetTexture("_MainTex", tex);
-                            if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", Color.white);
-                            if (urpMat.HasProperty("_EmissionMap")) urpMat.SetTexture("_EmissionMap", tex);
-                            if (urpMat.HasProperty("_EmissionColor")) urpMat.SetColor("_EmissionColor", Color.white * 0.28f);
-                            urpMat.EnableKeyword("_EMISSION");
-                            urpMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-                        }
+                        if (urpMat.HasProperty("_BaseMap")) urpMat.SetTexture("_BaseMap", matched);
+                        if (urpMat.HasProperty("_MainTex")) urpMat.SetTexture("_MainTex", matched);
+                        if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", Color.white);
+                        if (urpMat.HasProperty("_Color")) urpMat.color = Color.white;
                     }
-                    else if (srcTex != null && urpMat.HasProperty("_BaseMap"))
+                    else
                     {
-                        urpMat.SetTexture("_BaseMap", srcTex);
+                        if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", matCol);
+                        if (urpMat.HasProperty("_Color")) urpMat.color = matCol;
                     }
 
-                    float smooth = isEye ? 0.88f :
+                    // Razor-sharp alpha cutout for VRoid eyebrows, eyelashes, catchlights & hair strands (no black quads!)
+                    if (isCutout && matched != null)
+                    {
+                        urpMat.SetFloat("_AlphaClip", 1f);
+                        urpMat.SetFloat("_Cutoff", low.Contains("hair") ? 0.28f : 0.36f);
+                        urpMat.EnableKeyword("_ALPHATEST_ON");
+                        urpMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+                        if (low.Contains("hair") && urpMat.HasProperty("_Cull"))
+                            urpMat.SetFloat("_Cull", 0f); // Double-sided lush anime hair!
+                    }
+                    else
+                    {
+                        urpMat.SetFloat("_AlphaClip", 0f);
+                        urpMat.DisableKeyword("_ALPHATEST_ON");
+                    }
+
+                    float smooth = isEyeIris ? 0.85f :
                         low.Contains("visor") ? 0.94f :
                         low.Contains("bot_white") ? 0.80f :
-                        low.Contains("staffgold") || low.Contains("buckle") ? 0.78f :
-                        low.Contains("hair") ? 0.45f :
-                        low.Contains("skin") ? 0.28f : 0.24f;
+                        low.Contains("staffgold") || low.Contains("armorsteel") ? 0.82f :
+                        low.Contains("hair") ? 0.38f :
+                        low.Contains("skin") || low.Contains("face") ? 0.16f : 0.22f;
                     if (urpMat.HasProperty("_Smoothness")) urpMat.SetFloat("_Smoothness", smooth);
                     if (urpMat.HasProperty("_Metallic"))
-                        urpMat.SetFloat("_Metallic", (low.Contains("staffgold") || low.Contains("buckle")) ? 0.90f : (low.Contains("bot_dark") ? 0.42f : 0.0f));
+                        urpMat.SetFloat("_Metallic", (low.Contains("staffgold") || low.Contains("armorsteel")) ? 0.88f : (low.Contains("bot_dark") ? 0.42f : 0.0f));
 
-                    // Vivid URP emissive glow for neon techwear accents, visor eyes, violet runes & staff orb!
-                    bool isEmissive = low.Contains("accent") || low.Contains("bot_cyan") || low.Contains("shadow_rune") ||
-                                      low.Contains("shadow_eye") || low.Contains("stafforb") || low.Contains("earring");
-                    if (isEmissive && urpMat.HasProperty("_EmissionColor"))
+                    if (isEyeIris && matched != null && urpMat.HasProperty("_EmissionColor"))
                     {
-                        float boost = low.Contains("stafforb") || low.Contains("shadow_eye") ? 2.8f : (low.Contains("bot_cyan") ? 2.4f : 1.75f);
-                        urpMat.SetColor("_EmissionColor", matCol * boost);
+                        urpMat.SetTexture("_EmissionMap", matched);
+                        urpMat.SetColor("_EmissionColor", Color.white * 0.22f);
+                        urpMat.EnableKeyword("_EMISSION");
+                        urpMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    }
+                    else if ((low.Contains("bot_cyan") || low.Contains("stafforb") || low.Contains("hpglow") ||
+                              low.Contains("hoodtrim") || low.Contains("earring") || low.Contains("armorred")) &&
+                             urpMat.HasProperty("_EmissionColor"))
+                    {
+                        urpMat.SetColor("_EmissionColor", matCol * 2.5f);
                         urpMat.EnableKeyword("_EMISSION");
                         urpMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                     }

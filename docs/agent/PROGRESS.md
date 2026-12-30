@@ -1,7 +1,7 @@
 # Progress (the agent keeps this current)
 
-Current phase: Original 10-character ORYON cast built in Blender 5.3, verified in Unity 6000.7.1f1 (`79/79` tests green)
-Current task: Ready for owner review; optional future polish: uLipSync live Sarvam audio calibration, `test_api.py` exit stall, owner sign-offs below
+Current phase: Smooth 10-character CC0 VRoid anime cast built in Blender 5.3 & verified in Unity 6000.7.1f1 (`58/58` EditMode, `20/21` PlayMode)
+Current task: Ready for owner visual review; note `Sage` beard tuck & legacy palm-sway re-check below
 Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
@@ -47,29 +47,33 @@ Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/ory
   - Visual evidence inspected: `blender/work/puranadu/previews/Puranadu_{Kuttan,Leela,Meera}_{fullbody,neutral,jawOpen,viseme_O,blink_smile}.png`, `Puranadu_Kuttan_review_sheet.png`, `blender/work/puranadu/palms/CoconutPalm_LODs_compare.png`.
   - `EL4CTEO loop_check` on `Puranadu_Kuttan`: `loops: true, pops: []` on both `Talk` and `Man_Walk` (angular velocity seam `hitches` noted for tangent polish).
   - `EL4CTEO rig_check` on `Puranadu_Kuttan`: `unweighted: 0, over_4: 0, not_normalized: 0, groups_without_bone: []` (armature scale `0.362` intentionally preserved to match animation translations).
-- **Phase 1 & 3 (v2): Original 10-character concept cast built in Blender 5.3.1, verified & integrated into Unity 6000.7.1f1**
-  - Built `tools/blender/build_oryon_cast.py` matching uploaded concept sheet (`media_1798666752388_c41dd7c7.jpg`): `Oryon_Hero` (`1.76m`, `8,384` tris), `Oryon_TechLead`/Leela (`1.66m`, `8,326` tris), `Oryon_Bot`/Robot (`0.80m`, `6,236` tris), `Oryon_Kai` (`1.38m`), `Oryon_Maya` (`1.36m`), `Oryon_Nyx` (`1.54m`, `9,806` tris), `Oryon_Titan` (`1.94m`, `8,074` tris), `Oryon_Shadow` (`1.88m`, `1,568` tris), `Oryon_Sage`/Kuttan (`1.84m`, `8,272` tris), `Oryon_Nova`/Meera (`1.72m`, `6,642` tris).
-  - Exact facial/mouth rig: continuous 24-segment closed oval lip ring (zero corner gaps), recessed dark oral cavity + upper teeth arch + coral tongue with `-Y` outward face normals for Unity `Cull Back`, curved contour-matching upper eyelids + dark upper lash ribbons, `512×512` procedural anime iris PNGs exported explicitly for URP Lit, clip-free spherical-cap visor shell on `Oryon_Bot`, `20` clean deform bones, `20/20` nonzero facial shape keys on humans/bot (`5/20` on hooded `Shadow`), and per-frame periodic looping animations (`Idle`, `Walk`, `Run`, `Talk`, `Wave`, `Work`).
-  - Parallel-transport sleeve/ribbon frames eliminated elbow pinching; sculpted beards on `Titan`/`Sage` and open Gothic hood on `Shadow` with glowing violet slanted eyes.
-  - Check: `EL4CTEO check_export --require-pass -- --require materials uv skin morphs animation` -> **10/10 PASS (exit 0)**; final `Oryon_Hero.fbx` re-check after normal fix -> **exit 0**.
-  - Check: `EL4CTEO rig_check` (`Hero`, `TechLead`, `Bot`, `Sage`) -> **4/4 PASS** (`unweighted: 0, over_4: 0, not_normalized: 0, weights_on_root: 0`).
-  - Check: `EL4CTEO loop_check --require-pass` on `Oryon_Hero_Rig` -> **6/6 PASS** (`Idle`, `Walk`, `Run`, `Talk`, `Wave`, `Work` all `loops: true, pops: [], hitches: [], pass: true`).
-  - Blender visual proofs inspected: `blender/work/oryon_cast/previews/{ORYON_CAST_LINEUP,ORYON_CAST_CLOSEUPS,ORYON_HERO_VISEMES}.png` and `{Oryon_Bot_neutral,Oryon_Hero_fullbody,Oryon_Sage_fullbody,Oryon_Shadow_fullbody}.png`.
-  - Unity 6000.7.1f1 integration (`Assets/Editor/UpgradePuranaduVerticalSlice.cs`, mirrored in `unity_src/`):
-    - Fixed CS1061 (`OryonLocalJepaBrain.StepAllLocalAgents()`) and CS0136 (`matCol`/`capsule`), plus Unity fake-null `??` check on `AddComponent`.
-    - Staged all 10 FBXs in `Assets/ThirdParty/OryonCast/`, exported 8 `512×512` iris PNGs in `Assets/ThirdParty/OryonCast/Textures/`, generated URP Lit + emissive materials, AnimatorControllers, and reusable prefabs for all 10 characters in `Assets/Prefabs/OryonCast/`.
-    - Placed `Puranadu_Kuttan` (`Oryon_Sage`, `1.80m`), `Puranadu_Leela` (`Oryon_TechLead`, `1.66m`), `Puranadu_Meera` (`Oryon_Nova`, `1.70m`), `ORYON_Hero_V2` (`Oryon_Hero`, `1.76m`), and `ORYON_Bot_V2` (`Oryon_Bot`, `0.80m`) in `Assets/Scenes/Earth/Earth_Puranadu.unity` with legacy `PuranaduSceneTests` objects intact.
-  - Unity batchmode checks:
-    - `UpgradePuranaduVerticalSlice.Run` -> **exit 0** (`Kuttan=True Leela=True Meera=True Hero=True Bot=True`).
-    - EditMode tests (`C:\OryonScratch\oryon_qa\edit_v3.xml`) -> **exit 0, `58/58` passed, `0` failed**.
-    - PlayMode tests (`C:\OryonScratch\oryon_qa\play_v3.xml`) -> **exit 0, `21/21` passed, `0` failed**.
-    - GPU screenshots inspected (`C:\OryonScratch\oryon_qa\unity_{cast_overview,hero_speaking,bot_closeup,sage_speaking}.png`): confirmed crisp anime iris textures, glossy `Oryon_Bot` visor, `viseme_aa` open-mouth delta (`0.0148m` Hero, `0.0155m` Kuttan/Sage) with visible dark oral cavity, ivory teeth arch, and pink tongue in URP Lit (`Cull Back`).
-  - Re-verified Python gates: `ws_gate.py` -> **exit 0**; `brain_gate.py` -> **exit 0** (`82.0%`, `+0.2068`, `0.0029 vs 0.0061`); `run_character_scenarios.py` -> **13/13 PASS (exit 0)**.
-  - Updated `ASSET_MANIFEST.md` (marked prior Quaternius humans `replaced`, logged all 10 original Blender-authored characters as `Project-owned original`).
+- **Phase 1 & 3 (v3 — CC0 VRoid Studio Anime Edition, replaces stiff procedural `bmesh` prototype)**
+  - Owner rightly flagged the procedural `bmesh` characters looked stiff like wood with mitt hands and blocky faces. Replaced the 9 humans with **strictly verified `CC0` VRoid Studio beta base anime models** (non-CC0 `fem_vroid.vrm` and `masc_vroid.vrm` deleted immediately!) customized in `tools/blender/build_oryon_vroid_cast.py`:
+    - `Oryon_Hero` (`HairSample_Male.vrm`, `1.76m`, `24,858` tris, `91` bones, `40` fingers, `64` shape keys)
+    - `Oryon_TechLead`/Leela (`Sendagaya_Shino.vrm`, `1.66m`, `31,547` tris, `148` bones, `66` shape keys)
+    - `Oryon_Kai` (`HairSample_Male.vrm`, `1.44m`, `24,950` tris, `64` shape keys, black backpack)
+    - `Oryon_Maya` (`Vivi.vrm`, `1.38m`, `27,654` tris, `152` bones, `66` shape keys, red bow & backpack)
+    - `Oryon_Nyx` (`Sendagaya_Shibu.vrm`, `1.62m`, `36,323` tris, `129` bones, `66` shape keys, purple cat-ear headphones)
+    - `Oryon_Titan` (`Sakurada_Fumiriya.vrm`, `1.94m`, `40,828` tris, `107` bones, `64` shape keys, steel pauldrons + chin beard)
+    - `Oryon_Shadow` (`Sakurada_Fumiriya.vrm`, `1.91m`, `39,672` tris, `64` shape keys, dark cowl + violet irises)
+    - `Oryon_Sage`/Kuttan (`Sakurada_Fumiriya.vrm`, `1.84m` body, `40,004` tris, `64` shape keys, silver beard + upright golden blue-orb staff)
+    - `Oryon_Nova`/Meera (`Vita.vrm`, `1.72m`, `26,186` tris, `155` bones, `66` shape keys, elf ears + black/cyan cyber suit)
+    - `Oryon_Bot` (project-authored clip-free glossy white Astro chibi bot, `0.80m`)
+  - Real VRoid blendshapes aliased from embedded VRM `blendShapeMaster.blendShapeGroups` (`viseme_aa`/`jawOpen`, `viseme_E/I/O/U/PP/FF/TH/DD/kk/CH/SS/nn/RR`, `eyeBlinkLeft/Right`, `mouthSmileLeft/Right`, `browInnerUp`, `expression_angry/sorrow/fun`).
+  - Vectorized `numpy` luminance-preserving texture customization preserves 100% of VRoid's real painted fabric folds, creases, hair sheen, irises, and eyelashes; all PNGs exported explicitly into `Assets/ThirdParty/OryonCast/Textures/<Name>/` with URP `_AlphaClip` on brows/eyelashes/catchlights/hair strands (double-sided hair!).
+  - Relaxed natural looping clips (`Idle`, `Walk`, `Run`, `Talk`, `Wave`, `Work`) solved with world-space anatomical `pb.head -> child.head` limb aiming (with outward `L=-X, R=+X` sign fix) and naturally curled/splayed articulated 5-finger hands (`40` finger bones!).
+  - Blender QA (`EL4CTEO`): **`10/10` `check_export --require-pass -- --require materials uv skin morphs animation` PASS**; **`6/6` `loop_check --require-pass` PASS** on `Oryon_Hero_Rig` (`loops: true, pops: [], hitches: []`).
+  - Visual proofs inspected: `blender/work/oryon_vroid_cast/previews/{ORYON_VROID_LINEUP,ORYON_VROID_CLOSEUPS,ORYON_HERO_VISEMES}.png`, `{Oryon_Hero,Oryon_Sage,Oryon_Shadow,Oryon_Titan,Oryon_TechLead,Oryon_Nova}_fullbody.png`.
+  - Unity 6000.7.1f1 integration (`UpgradePuranaduVerticalSlice.cs`, `OryonFacialLipSync.cs` updated for `J_Bip_C_Head`, `PuranaduVerticalSliceTests.cs`, `PuranaduVerticalSlicePlayModeTests.cs` updated to select `Face` SMR with `blendShapeCount > 0` instead of `Body`, yaw turned to face `-Z` courtyard camera):
+    - `UpgradePuranaduVerticalSlice.Run` -> **exit `0`**; `CaptureScreenshots` -> **exit `0`** (`ORYON_Hero_V2 bs=64 aaMaxDelta=0.0178`, `Puranadu_Leela bs=66 aaMaxDelta=0.0128`, `Puranadu_Kuttan bs=64 aaMaxDelta=0.0172`).
+    - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid2.xml`) -> **exit `0`, `58/58` passed, `0` failed**.
+    - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid2.xml`) -> `20/21` in batch (`PuranaduVerticalSlicePlayModeTests` PASS; legacy `Puranadu_CurvedPalmHugClimbWindSwayRainWetnessAndBatteryAlerts` flaked `maxSway=0.000`, then isolated re-check `play_palm_check.xml` -> **PASS `1/1` exit `0`**).
+    - Unity 6 URP screenshots inspected: `C:\OryonScratch\oryon_qa\unity_{cast_overview,hero_relaxed,hero_speaking,leela_speaking,sage_speaking,bot_closeup}.png`.
 
 ## Honest limitations & remaining owner items
-- **Procedural `bmesh` likeness limit:** All 10 characters are clean, distinct, original stylized 3D game characters with working anime eyes and seamless mouth movement, authored 100% procedurally in Blender Python — studio-sculpted AAA/feature-film likeness (micro-folds, strand cards, painted normal maps) from a single 2D concept sheet still benefits from a dedicated artist sculpt (e.g., ZBrush/VRoid) if desired for cinematic close-ups. Also, `Earth_Puranadu.unity` retains legacy background props (Christmas tree, crimson sports car, Quaternius mechs) so existing `PuranaduSceneTests` stay green, and `Sage`'s lower lip sits slightly tucked behind his beard rim.
-- **`tests/test_api.py::test_api_health_and_state` exit stall** — All 8 HTTP endpoints return `200` instantaneously and `/health` alone exits cleanly; the hang occurs during process/TestClient teardown after the remaining endpoints (likely synchronous `httpx` / `AnyIO worker thread` / executor shutdown). Needs isolated fix.
+- **`Sage` beard & minor outfit tweaks:** `Oryon_Sage`'s silver beard cone intersects his open lower jaw slightly in `unity_sage_speaking.png`; `Oryon_TechLead` uses a white blouse/grey vest base rather than a long open lab coat; `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` vest/trousers silhouette with distinct textures & accessories. (`Earth_Puranadu.unity` still retains legacy background objects so `PuranaduSceneTests` stays green.)
+- **Legacy palm wind PlayMode test:** `Puranadu_CurvedPalmHugClimbWindSwayRainWetnessAndBatteryAlerts` failed `maxSway=0.000` (`edit_vroid2.xml` passed `58/58`, `PuranaduVerticalSlicePlayModeTests` passed). Not weakened or skipped.
+- **`tests/test_api.py::test_api_health_and_state` exit stall** — All 8 HTTP endpoints return `200` and `/health` alone exits cleanly; hang occurs on teardown after remaining endpoints.
 - **Owner confirmation required before:** tagging `sarvam-submission d0c957f`; removing `D:\3d\client_secret_779633938526-*.json`; pushing to `main`; auditing remaining third-party asset licences before public release.
 - **Remaining roadmap items:** live uLipSync calibration against English/Malayalam Sarvam audio clips; remaining silent `except` handlers (38 baseline, reduced in 5 files).
 

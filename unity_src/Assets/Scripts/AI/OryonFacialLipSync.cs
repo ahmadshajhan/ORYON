@@ -71,7 +71,8 @@ namespace Oryon.AI
             {
                 foreach (var t in GetComponentsInChildren<Transform>(true))
                 {
-                    if (t != null && string.Equals(t.name, "Head", StringComparison.OrdinalIgnoreCase))
+                    if (t != null && (string.Equals(t.name, "Head", StringComparison.OrdinalIgnoreCase) ||
+                                      string.Equals(t.name, "J_Bip_C_Head", StringComparison.OrdinalIgnoreCase)))
                     {
                         HeadBone = t;
                         break;
