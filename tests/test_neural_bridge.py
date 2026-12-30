@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.app import app  # noqa: E402
+from core.app import app
+from core.auth import get_session_token  # noqa: E402
 from neural.engine_bridge import generate_pytorch_script, train_python_steps  # noqa: E402
 
 
@@ -47,7 +48,7 @@ def _sample_net() -> dict:
 
 
 def test_export_pytorch_script_compiles_and_executes() -> None:
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
     resp = client.post("/api/neural/export", json={"network": _sample_net(), "datasetId": "xor"})
     assert resp.status_code == 200
     script = resp.text
@@ -67,7 +68,7 @@ def test_python_bridge_trains_xor_reduces_loss() -> None:
 
 
 def test_explain_endpoint_returns_grounded_response() -> None:
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
     resp = client.post(
         "/api/neural/explain",
         json={

@@ -25,14 +25,23 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from audio.capture import AudioPipeline
 from core.alerts import ProactiveAlertEngine
+from core.auth import (
+    CONFIRM_TTL_SECONDS,
+    SESSION_COOKIE,
+    check_http_request,
+    check_ws_request,
+    get_session_token,
+    is_allowed_host,
+    is_allowed_origin,
+)
 from core.config import ROOT_DIR, load_config
 from core.harness import OryonHarness
 from core.memory import OryonMemory, nfc
@@ -72,7 +81,7 @@ class ChatRequest(BaseModel):
 
 
 class ConfirmRequest(BaseModel):
-    approved: bool
+    approved: bool = False
 
 
 class AliasRequest(BaseModel):
@@ -721,18 +730,20 @@ class OryonRuntime:
 
         # Check if user confirmed/rejected a pending Tier 2 action via voice
         if self.state.pending_confirmations:
+            self.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
+        if len(self.state.pending_confirmations) == 1:
             low = clean_in.lower()
             yes_words = ("yes", "confirm", "approve", "proceed", "ok", "അതെ", "ശരി", "ചെയ്യൂ")
             no_words = ("no", "cancel", "stop", "reject", "വേണ്ട", "നിർത്തൂ", "റദ്ദാക്കൂ")
-            for conf in list(self.state.pending_confirmations.values()):
-                if any(w in low for w in yes_words):
-                    conf.approved = True
-                    conf.event.set()
-                    return {"text": "Confirmed.", "timings": timings.to_dict()}
-                if any(w in low for w in no_words):
-                    conf.approved = False
-                    conf.event.set()
-                    return {"text": "Cancelled.", "timings": timings.to_dict()}
+            conf = next(iter(self.state.pending_confirmations.values()))
+            if any(w in low for w in no_words):
+                conf.approved = False
+                conf.event.set()
+                return {"text": "Cancelled.", "timings": timings.to_dict()}
+            if any(w in low for w in yes_words):
+                conf.approved = True
+                conf.event.set()
+                return {"text": "Confirmed.", "timings": timings.to_dict()}
 
         owner_display = str(load_config().get("assistant", {}).get("owner_name", "Ahmad"))
         owner_ml = "അഹ്മദ്" if owner_display == "Ahmad" else owner_display
@@ -1068,6 +1079,36 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="ORYON Core Orchestrator", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def oryon_security_middleware(request: Request, call_next):
+    host = request.headers.get("host", "")
+    if not is_allowed_host(host):
+        return JSONResponse({"detail": f"Forbidden host: {host or 'missing'}"}, status_code=403)
+    origin = request.headers.get("origin")
+    if origin and not is_allowed_origin(origin):
+        return JSONResponse({"detail": "Forbidden origin"}, status_code=403)
+
+    path = request.url.path
+    # Only minimal liveness probe and same-origin static UI shell bypass token auth.
+    if path.startswith("/api/") or path.startswith("/d3d/"):
+        ok, status, reason = check_http_request(request)
+        if not ok:
+            return JSONResponse({"detail": reason}, status_code=status)
+
+    response = await call_next(request)
+    if path == "/" and response.status_code == 200:
+        response.set_cookie(
+            key=SESSION_COOKIE,
+            value=get_session_token(),
+            httponly=True,
+            samesite="strict",
+            path="/",
+        )
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -1084,7 +1125,7 @@ app.add_middleware(
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "assistant": "ORYON", "state": runtime.state.state.value}
+    return {"ok": True, "assistant": "ORYON"}
 
 
 @app.get("/api/state")
@@ -1130,9 +1171,14 @@ async def confirm_action(action_id: str, req: ConfirmRequest) -> dict[str, Any]:
     pending = runtime.state.pending_confirmations.get(action_id)
     if not pending:
         raise HTTPException(status_code=404, detail="Pending action not found or expired")
-    pending.approved = req.approved
+    if pending.is_expired(CONFIRM_TTL_SECONDS):
+        pending.approved = False
+        pending.event.set()
+        runtime.state.pending_confirmations.pop(action_id, None)
+        raise HTTPException(status_code=410, detail="Pending action expired and was refused")
+    pending.approved = bool(req.approved)
     pending.event.set()
-    return {"action_id": action_id, "approved": req.approved}
+    return {"action_id": action_id, "approved": pending.approved}
 
 
 @app.post("/api/barge_in")
@@ -1847,6 +1893,10 @@ def mail_setup_guide() -> dict[str, Any]:
 
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket) -> None:
+    ok, reason = check_ws_request(ws)
+    if not ok:
+        await ws.close(code=1008, reason=reason[:120])
+        return
     await ws.accept()
     runtime._ws_clients.add(ws)
     await ws.send_text(json.dumps({"type": "hello", **get_state()}, ensure_ascii=False))
@@ -1898,19 +1948,18 @@ async def ws_endpoint(ws: WebSocket) -> None:
                     await runtime.state.broadcast("language", {"language": lang})
             elif mtype == "emergency_stop":
                 await runtime.state.trigger_barge_in(reason="hud_stop_gesture")
-            elif mtype == "confirm_latest":
-                approved = bool(msg.get("approved", True))
-                for conf in list(runtime.state.pending_confirmations.values()):
-                    conf.approved = approved
-                    conf.event.set()
             elif mtype == "confirm_action":
-                aid = msg.get("action_id")
-                conf = runtime.state.pending_confirmations.get(aid)
+                runtime.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
+                aid = str(msg.get("action_id") or "")
+                conf = runtime.state.pending_confirmations.get(aid) if aid else None
                 if conf:
                     conf.approved = bool(msg.get("approved", False))
                     conf.event.set()
-    except (WebSocketDisconnect, Exception):
+    except WebSocketDisconnect:
         pass
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("WebSocket loop error: %s", exc)
     finally:
         runtime._ws_clients.discard(ws)
         if not runtime._ws_clients:

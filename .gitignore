@@ -42,3 +42,5 @@ hud/node_modules/
 hud/dist/
 .DS_Store
 Thumbs.db
+
+data/.session_token

@@ -1,0 +1,26 @@
+name: ORYON CI
+
+on:
+  push:
+    branches: ["main", "oryon-v2", "fix/oryon-phases"]
+  pull_request:
+
+jobs:
+  python-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install core test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest numpy fastapi httpx pyyaml pydantic uvicorn starlette
+      - name: Security WebSocket gate
+        run: python tools/agent/ws_gate.py
+      - name: Character brain gate
+        run: python tools/agent/brain_gate.py
+      - name: Platform-independent unit tests
+        run: |
+          python -m pytest -q tests/test_security_auth.py tests/test_jepa_agents.py tests/test_mathlab.py tests/test_privacy_strings.py tests/test_tts_normalizer.py tests/test_color_rule.py tests/test_mail_security.py tests/test_platform_linux.py

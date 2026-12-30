@@ -7,9 +7,10 @@ from fastapi.testclient import TestClient
 
 from core.agent_hub import parse_system_automation_command
 from core.app import app
+from core.auth import get_session_token
 from tools.power_actions import _fetch_wikimedia_image
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
 
 
 def test_parse_all_requested_en_and_ml_automations():

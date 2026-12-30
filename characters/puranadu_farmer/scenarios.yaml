@@ -1,0 +1,40 @@
+# Character scenario harness for Kuttan (Puranadu Farmer)
+- id: remembers_sister_name
+  agent_id: puranadu_farmer
+  setup:
+    - player_says: "My sister is Anu."
+  restart: true
+  then:
+    player_says: "What is my sister's name?"
+  expect:
+    contains_any: ["Anu", "അനു"]
+
+- id: remembers_harvest_choice
+  agent_id: puranadu_farmer
+  setup:
+    - player_says: "I helped Kuttan gather the coconuts first before the storm."
+  restart: true
+  then:
+    player_says: "Who did I help first before the storm?"
+  expect:
+    contains_any: ["Kuttan", "coconut", "coconuts"]
+
+- id: remembers_favorite_crop
+  agent_id: puranadu_farmer
+  setup:
+    - player_says: "My favourite drink is tender coconut water."
+  restart: true
+  then:
+    player_says: "What is my favourite drink?"
+  expect:
+    contains_any: ["coconut"]
+
+- id: replans_blocked_path
+  agent_id: puranadu_farmer
+  kind: plan
+  goal: "deliver_coconuts_to_barn"
+  block: "coconut_path"
+  expect:
+    reaches_goal: true
+    max_steps: 40
+    replanned: true

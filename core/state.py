@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable, Awaitable
+
+logger = logging.getLogger(__name__)
 
 
 class AssistantState(str, Enum):
@@ -51,6 +54,9 @@ class PendingConfirmation:
     event: asyncio.Event = field(default_factory=asyncio.Event)
     approved: bool | None = None
 
+    def is_expired(self, ttl_seconds: float = 60.0) -> bool:
+        return (time.time() - self.created_at) >= ttl_seconds
+
 
 class OryonStateMachine:
     """Coordinates ORYON state transitions, audio barge-in, and HUD event broadcasts."""
@@ -75,13 +81,23 @@ class OryonStateMachine:
         if fn in self._listeners:
             self._listeners.remove(fn)
 
+    def expire_stale_confirmations(self, ttl_seconds: float = 60.0) -> list[str]:
+        expired: list[str] = []
+        for aid, conf in list(self.pending_confirmations.items()):
+            if conf.is_expired(ttl_seconds):
+                conf.approved = False
+                conf.event.set()
+                self.pending_confirmations.pop(aid, None)
+                expired.append(aid)
+        return expired
+
     async def broadcast(self, event_type: str, payload: dict[str, Any]) -> None:
         msg = {"type": event_type, "ts": time.time(), **payload}
         for listener in list(self._listeners):
             try:
                 await listener(msg)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("State broadcast listener failed for %s: %s", event_type, exc)
 
     async def set_state(self, new_state: AssistantState, reason: str = "", detail: str = "") -> None:
         self.state = new_state
@@ -95,8 +111,8 @@ class OryonStateMachine:
         try:
             from tools.automation_cpp import get_automation_bridge
             get_automation_bridge().abort()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("C++ automation abort skipped: %s", exc)
 
     async def trigger_barge_in(self, reason: str = "barge_in") -> int:
         self.cancel_generation += 1

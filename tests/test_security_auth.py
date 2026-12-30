@@ -1,0 +1,125 @@
+"""Security & Auth gate tests for ORYON local HTTP routes and WebSocket.
+
+Verifies:
+- Foreign Origins and missing tokens are rejected on both /ws and /api/*.
+- Valid per-launch token works from localhost and rejects foreign Origins/Hosts.
+- confirm_latest is removed; confirm_action requires an explicit action_id and defaults to refuse.
+- Expired confirmations are automatically rejected.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from core.app import app, runtime  # noqa: E402
+from core.state import PendingConfirmation  # noqa: E402
+
+
+def _token() -> str:
+    from core.auth import get_session_token
+    return get_session_token()
+
+
+def test_ws_rejects_foreign_origin_and_missing_token() -> None:
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    for headers in (
+        {"origin": "https://attacker.example"},
+        {},
+        {"origin": "https://attacker.example", "x-oryon-token": _token()},
+        {"origin": "http://127.0.0.1:8765"},
+    ):
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/ws", headers=headers) as ws:
+                ws.receive_json()
+
+
+def test_ws_accepts_valid_local_token_and_origin() -> None:
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    with client.websocket_connect(
+        "/ws",
+        headers={"host": "127.0.0.1:8765", "origin": "http://127.0.0.1:8765", "x-oryon-token": _token()},
+    ) as ws:
+        hello = ws.receive_json()
+        assert hello["type"] == "hello"
+
+
+@pytest.mark.parametrize("method,path,body", [
+    ("GET", "/api/state", None),
+    ("GET", "/api/jepa/agents", None),
+    ("POST", "/api/jepa/step", {"persist": False}),
+    ("POST", "/api/chat", {"text": "hi", "speak": False}),
+    ("POST", "/api/confirm/does-not-exist", {"approved": True}),
+    ("POST", "/api/agents/voice_command", {"text": "walk forward", "synthesize": False}),
+])
+def test_http_api_rejects_missing_or_wrong_token(method: str, path: str, body: dict | None) -> None:
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    req = client.get if method == "GET" else client.post
+    kwargs = {"json": body} if body is not None else {}
+    assert req(path, **kwargs).status_code == 401
+    assert req(path, headers={"x-oryon-token": "wrong-token"}, **kwargs).status_code == 401
+    assert req(path, headers={"origin": "https://attacker.example", "x-oryon-token": _token()}, **kwargs).status_code == 403
+
+
+def test_http_rejects_foreign_host_header() -> None:
+    client = TestClient(app, base_url="http://evil.example")
+    r = client.get("/api/state", headers={"x-oryon-token": _token()})
+    assert r.status_code == 403
+
+
+def test_confirm_latest_removed_and_default_refuse() -> None:
+    aid = "sec_test_action_1"
+    conf = PendingConfirmation(
+        action_id=aid, tool_name="send_mail", tier=2, summary="test", args={"to": "x@y.com"}
+    )
+    runtime.state.pending_confirmations[aid] = conf
+    try:
+        client = TestClient(app, base_url="http://127.0.0.1:8765")
+        with client.websocket_connect(
+            "/ws",
+            headers={"host": "127.0.0.1:8765", "origin": "http://127.0.0.1:8765", "x-oryon-token": _token()},
+        ) as ws:
+            ws.receive_json()
+            # confirm_latest must be ignored completely (no approval!)
+            ws.send_json({"type": "confirm_latest", "approved": True})
+            # confirm_action without explicit approved field must default to False
+            ws.send_json({"type": "confirm_action", "action_id": aid})
+            # Flush with a benign message round-trip
+            ws.send_json({"type": "set_language", "language": "auto"})
+            ws.receive_json()
+        assert conf.approved is False
+    finally:
+        runtime.state.pending_confirmations.pop(aid, None)
+
+
+def test_confirm_expired_is_refused() -> None:
+    aid = "sec_test_expired_1"
+    conf = PendingConfirmation(
+        action_id=aid,
+        tool_name="send_mail",
+        tier=2,
+        summary="old action",
+        args={},
+        created_at=time.time() - 120.0,
+    )
+    runtime.state.pending_confirmations[aid] = conf
+    try:
+        client = TestClient(app, base_url="http://127.0.0.1:8765")
+        r = client.post(
+            f"/api/confirm/{aid}",
+            json={"approved": True},
+            headers={"x-oryon-token": _token()},
+        )
+        assert r.status_code == 410
+        assert conf.approved is False
+        assert aid not in runtime.state.pending_confirmations
+    finally:
+        runtime.state.pending_confirmations.pop(aid, None)

@@ -35,10 +35,14 @@ def set_autostart(enabled: bool) -> dict[str, object]:
 
 def _post(path: str) -> None:
     try:
-        req = urllib.request.Request(f"http://127.0.0.1:8765{path}", method="POST")
+        headers = {}
+        tok_file = ROOT_DIR / "data" / ".session_token"
+        if tok_file.exists():
+            headers["X-Oryon-Token"] = tok_file.read_text(encoding="utf-8").strip()
+        req = urllib.request.Request(f"http://127.0.0.1:8765{path}", method="POST", headers=headers)
         urllib.request.urlopen(req, timeout=2)
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[tray] POST {path} failed: {exc}", file=sys.stderr)
 
 
 def run_hotkey_loop() -> None:

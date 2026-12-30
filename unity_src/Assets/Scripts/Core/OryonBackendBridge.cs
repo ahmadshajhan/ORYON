@@ -35,6 +35,37 @@ namespace Oryon.Core
         private readonly ConcurrentQueue<string> _mainThreadQueue = new();
         private float _jepaTimer = 4.0f;
 
+        public string LoadLocalSessionToken()
+        {
+            string? envTok = Environment.GetEnvironmentVariable("ORYON_AUTH_TOKEN");
+            if (!string.IsNullOrWhiteSpace(envTok)) return envTok.Trim();
+            string[] candidates =
+            {
+                @"C:\Assistant\data\.session_token",
+                System.IO.Path.Combine(Application.dataPath, "..", ".session_token")
+            };
+            foreach (string path in candidates)
+            {
+                try
+                {
+                    if (System.IO.File.Exists(path))
+                    {
+                        string tok = System.IO.File.ReadAllText(path).Trim();
+                        if (!string.IsNullOrEmpty(tok)) return tok;
+                    }
+                }
+                catch { }
+            }
+            return "";
+        }
+
+        private void AttachAuthHeaders(UnityWebRequest req)
+        {
+            string tok = LoadLocalSessionToken();
+            if (!string.IsNullOrEmpty(tok))
+                req.SetRequestHeader("X-Oryon-Token", tok);
+        }
+
         private void Start()
         {
             _cts = new CancellationTokenSource();
@@ -87,6 +118,7 @@ namespace Oryon.Core
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            AttachAuthHeaders(req);
             req.timeout = 25;
             yield return req.SendWebRequest();
             if (req.result == UnityWebRequest.Result.Success)
@@ -116,6 +148,7 @@ namespace Oryon.Core
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            AttachAuthHeaders(req);
             req.timeout = 35;
             yield return req.SendWebRequest();
             if (req.result == UnityWebRequest.Result.Success)
@@ -136,6 +169,7 @@ namespace Oryon.Core
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            AttachAuthHeaders(req);
             req.timeout = 6;
             yield return req.SendWebRequest();
             if (req.result == UnityWebRequest.Result.Success)
@@ -176,6 +210,7 @@ namespace Oryon.Core
         private IEnumerator PlayAgentWavCoroutine(Oryon.AI.JepaAgentVisual target, string url, string txt)
         {
             using var req = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV);
+            AttachAuthHeaders(req);
             req.timeout = 12;
             yield return req.SendWebRequest();
             if (req.result == UnityWebRequest.Result.Success)
@@ -224,6 +259,7 @@ namespace Oryon.Core
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            AttachAuthHeaders(req);
             req.timeout = 15;
             yield return req.SendWebRequest();
             if (req.result == UnityWebRequest.Result.Success)
@@ -243,6 +279,7 @@ namespace Oryon.Core
         {
             using var req = new UnityWebRequest($"{BackendHttpUrl}{path}", "POST");
             req.downloadHandler = new DownloadHandlerBuffer();
+            AttachAuthHeaders(req);
             req.timeout = 5;
             yield return req.SendWebRequest();
         }
@@ -254,6 +291,10 @@ namespace Oryon.Core
                 try
                 {
                     using var ws = new ClientWebSocket();
+                    string tok = LoadLocalSessionToken();
+                    if (!string.IsNullOrEmpty(tok))
+                        ws.Options.SetRequestHeader("X-Oryon-Token", tok);
+                    ws.Options.SetRequestHeader("Origin", BackendHttpUrl);
                     _ws = ws;
                     await ws.ConnectAsync(new Uri(BackendWsUrl), ct);
                     _mainThreadQueue.Enqueue("{\"type\":\"_connected\"}");

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from core.auth import get_session_token
 from core.app import app, runtime
 from core.planner import ACTION_CATALOG, plan_from_llm_json, plan_utterance
 from core.state import AssistantState
@@ -323,7 +324,7 @@ def test_handle_user_turn_emits_plan_banner_fast_ack_and_honest_phase5_status() 
     runtime.state.broadcast = spy
     try:
         with patch("tools.builtin_tools.launch_target", return_value={"status": "launched"}), patch("shutil.which", return_value=None):
-            c = TestClient(app)
+            c = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
             t0 = time.perf_counter()
             r = c.post("/api/chat", json={"text": "Open VS Code, write this code print(1) and run it", "speak": False})
             elapsed_ms = (time.perf_counter() - t0) * 1000.0

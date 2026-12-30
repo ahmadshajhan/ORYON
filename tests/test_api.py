@@ -9,10 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient
 from core.app import app
+from core.auth import get_session_token
 
 
 def test_api_health_and_state() -> None:
-    with TestClient(app) as client:
+    auth_headers = {"X-Oryon-Token": get_session_token()}
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers=auth_headers) as client:
         r = client.get("/health")
         assert r.status_code == 200
         assert r.json()["assistant"] == "ORYON"

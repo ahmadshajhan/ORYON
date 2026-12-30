@@ -4,9 +4,10 @@ using UnityEngine;
 namespace Oryon.AI
 {
     /// <summary>
-    /// Visual + Spatial Audio representation of a JEPA-guided autonomous ORYON citizen/companion/animal.
+    /// Visual + Spatial Audio representation of an autonomous ORYON citizen/companion/animal.
     /// Plays real synthesized Sarvam AI WAV speech straight from the character's 3D AudioSource,
-    /// animates speaking bounce/nod motion, and shows compact name/mood/credits tag when nearby.
+    /// drives real blendshape lip sync via OryonFacialLipSync (NO whole-body bounce!),
+    /// and shows compact name/mood/credits tag when nearby.
     /// </summary>
     public class JepaAgentVisual : MonoBehaviour
     {
@@ -21,9 +22,11 @@ namespace Oryon.AI
         public string LastReply = "";
 
         private AudioSource? _audio;
+        private OryonFacialLipSync? _lipSync;
         private float _talkTimer;
-        private float _baseLocalY;
         private GUIStyle? _tagStyle;
+
+        public bool IsSpeaking => (_audio != null && _audio.isPlaying) || _talkTimer > 0f;
 
         private void Awake()
         {
@@ -36,12 +39,22 @@ namespace Oryon.AI
                 _audio.maxDistance = 38f;
                 _audio.playOnAwake = false;
             }
-            _baseLocalY = transform.localPosition.y;
+            _lipSync = GetComponent<OryonFacialLipSync>();
+            if (_lipSync == null)
+            {
+                var smr = GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (smr != null && smr.sharedMesh != null && smr.sharedMesh.blendShapeCount > 0)
+                    _lipSync = gameObject.AddComponent<OryonFacialLipSync>();
+            }
         }
 
         public void ApplyJepaUpdate(string mood, string action, int credits, float loss)
         {
-            if (!string.IsNullOrEmpty(mood)) Mood = mood;
+            if (!string.IsNullOrEmpty(mood))
+            {
+                Mood = mood;
+                if (_lipSync != null) _lipSync.SetMoodExpression(mood);
+            }
             if (!string.IsNullOrEmpty(action)) CurrentAction = action;
             if (credits > 0) Credits = credits;
             JepaLoss = loss;
@@ -50,13 +63,22 @@ namespace Oryon.AI
         public void SpeakClip(AudioClip clip, string text)
         {
             LastReply = text;
-            _talkTimer = Mathf.Clamp(clip.length + 0.4f, 1.5f, 16f);
+            _talkTimer = Mathf.Clamp(clip.length + 0.35f, 0.5f, 20f);
             if (_audio != null)
             {
                 _audio.Stop();
                 _audio.clip = clip;
                 _audio.Play();
             }
+        }
+
+        public void StopSpeaking()
+        {
+            _talkTimer = 0f;
+            if (_audio != null && _audio.isPlaying)
+                _audio.Stop();
+            if (_lipSync != null)
+                _lipSync.StopAndCloseImmediately();
         }
 
         public void ShowTextSpeech(string text, float seconds = 4.0f)
@@ -68,18 +90,10 @@ namespace Oryon.AI
         private void Update()
         {
             if (_talkTimer > 0f)
-            {
-                _talkTimer -= Time.deltaTime;
-                // Subtle alive speaking nod/bounce synced while Sarvam AI voice plays
-                float bounce = Mathf.Abs(Mathf.Sin(Time.time * 9.5f)) * 0.045f;
-                var lp = transform.localPosition;
-                lp.y = _baseLocalY + bounce;
-                transform.localPosition = lp;
-            }
-            else
-            {
-                _baseLocalY = transform.localPosition.y;
-            }
+                _talkTimer = Mathf.Max(0f, _talkTimer - Time.deltaTime);
+            // Whole-body vertical bounce REMOVED — speech now drives facial visemes via OryonFacialLipSync!
+            if (_lipSync != null && Camera.main != null && _lipSync.GazeTarget == null)
+                _lipSync.GazeTarget = Camera.main.transform;
         }
 
         private void OnGUI()

@@ -17,10 +17,11 @@ from fastapi.testclient import TestClient
 
 from core.agent_hub import parse_unity_voice_command, detect_ml_or_en
 from core.app import app
+from core.auth import get_session_token
 from core.jepa_world import ACTIONS, LATENT_DIM, STATE_DIM, WORLD_LIST, JepaWorldModel, default_civilization
 from tts.sarvam_client import get_sarvam_api_key
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
 
 
 # ---------------------------------------------------------------------------
@@ -190,20 +191,25 @@ def test_sec_sarvam_status_never_exposes_key():
 
 
 def test_sec_git_tracked_files_contain_no_secrets():
-    """Scan git-tracked source files in C:\\Assistant & C:\\OryonUnity for leaked API keys."""
+    """Scan git-tracked source files in this repo (and sibling OryonUnity if present) for leaked API keys."""
     secret_re = re.compile(r"(sk_[A-Za-z0-9]{8,}|AIza[0-9A-Za-z\-_]{25,}|ghp_[0-9A-Za-z]{25,}|BEGIN (?:RSA |EC )?PRIVATE KEY)")
     real_key = get_sarvam_api_key()
+    repo_root = Path(__file__).resolve().parents[1]
+    repos = [repo_root]
+    unity_repo = Path(r"C:\OryonUnity")
+    if unity_repo.is_dir():
+        repos.append(unity_repo)
     leaks = []
-    for repo in (r"C:\Assistant", r"C:\OryonUnity"):
-        out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+    for repo in repos:
+        out = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
         for rel in out:
             if not rel.endswith((".py", ".cs", ".ts", ".tsx", ".md", ".yaml", ".yml", ".json", ".bat", ".ps1", ".sh")):
                 continue
-            fp = Path(repo) / rel
+            fp = repo / rel
             if not fp.exists() or fp.stat().st_size > 2_000_000:
                 continue
             txt = fp.read_text(encoding="utf-8", errors="ignore")
             if secret_re.search(txt) or (real_key and len(real_key) > 10 and real_key in txt):
                 leaks.append(f"{repo}\\{rel}")
     assert not leaks, f"Secrets found in tracked files: {leaks}"
-    print("\n[SEC] Tracked git files secret scan: 0 leaks across C:\\Assistant & C:\\OryonUnity!")
+    print(f"\n[SEC] Tracked git files secret scan: 0 leaks across {[str(r) for r in repos]}!")
