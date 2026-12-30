@@ -17,16 +17,36 @@ namespace Oryon.Editor
     {
         private const string ScenePath = "Assets/Scenes/Earth/Earth_Puranadu.unity";
         private const string DstDir = "Assets/ThirdParty/PuranaduV2";
-        private const string AnimDir = "Assets/Animations/Puranadu";
-        private const string SrcChars = @"C:\Assistant\blender\work\puranadu\exports";
+        private const string CastDir = "Assets/ThirdParty/OryonCast";
+        private const string PrefabDir = "Assets/Prefabs/OryonCast";
+        private const string AnimDir = "Assets/Animations/OryonCast";
+        private const string SrcCast = @"C:\Assistant\blender\work\oryon_cast\exports";
         private const string SrcPalms = @"C:\Assistant\blender\work\puranadu\palms";
+        private const string ShotDir = @"C:\OryonScratch\oryon_qa";
 
-        [MenuItem("ORYON/Upgrade Puranadu Vertical Slice (Blender 5.3 + Quest + LipSync)")]
+        private static readonly (string fbxStem, string displayName, float height, string role, string lang)[] CastSpec =
+        {
+            ("Oryon_Hero",     "ORYON Hero",  1.76f, "Lead Explorer",                "en-IN"),
+            ("Oryon_TechLead", "Leela",       1.66f, "Bilingual Village Host",       "ml-IN"),
+            ("Oryon_Bot",      "ORYON Robot", 0.80f, "Autonomous Companion Bot",     "en-IN"),
+            ("Oryon_Kai",      "Kai",         1.38f, "Scout Apprentice",             "en-IN"),
+            ("Oryon_Maya",     "Maya",        1.36f, "Botany & Village Runner",      "ml-IN"),
+            ("Oryon_Nyx",      "Nyx",         1.54f, "Comms & Audio Hacker",         "en-IN"),
+            ("Oryon_Titan",    "Titan",       1.94f, "Heavy Guard & Mechanic",       "en-IN"),
+            ("Oryon_Shadow",   "Shadow",      1.88f, "Night Watch Warden",           "en-IN"),
+            ("Oryon_Sage",     "Kuttan",      1.80f, "Kerala Farm & Storm Elder",    "ml-IN"),
+            ("Oryon_Nova",     "Meera",       1.70f, "Relay & Coastal Engineer",     "en-IN"),
+        };
+
+        [MenuItem("ORYON/Upgrade Puranadu Vertical Slice (ORYON 10-Char Cast + Quest + LipSync)")]
         public static void Run()
         {
             CopyAssetsIntoUnity();
-            ConfigureCharacterImporters();
+            ConfigureImporters();
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            // Build reusable URP prefabs for ALL 10 original concept characters!
+            BuildAllCastPrefabs(shader);
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             if (!scene.IsValid())
@@ -37,25 +57,31 @@ namespace Oryon.Editor
             if (oldRoot != null) UnityEngine.Object.DestroyImmediate(oldRoot);
             var root = new GameObject("Puranadu_V2_VerticalSlice");
 
-            // Hide legacy static Ped_Male Villager_Arjun only? Keep it intact so existing PuranaduSceneTests pass!
-            // Place our 3 distinct real Blender 5.3 humans with 21 facial blendshapes + Mecanim Animator!
-            var kuttan = PlaceHuman(
-                "Puranadu_Kuttan", "puranadu_farmer", "Kuttan", "Kerala Farm & Coconut Caretaker", "ml-IN",
-                new Vector3(-5.2f, 0f, 12.6f), 145f, 1.74f, shader, root.transform);
-            var leela = PlaceHuman(
-                "Puranadu_Leela", "leela", "Leela", "Bilingual Village Host", "ml-IN",
-                new Vector3(3.6f, 0f, 11.8f), -145f, 1.65f, shader, root.transform);
-            var meera = PlaceHuman(
-                "Puranadu_Meera", "bridge_engineer", "Meera", "Relay & Barn Engineer", "en-IN",
-                new Vector3(17.8f, 0f, 17.5f), -120f, 1.66f, shader, root.transform);
+            // Keep legacy PuranaduSceneTests objects intact while placing the NEW concept-art cast!
+            var kuttan = InstantiateCastMember(
+                "Oryon_Sage", "Puranadu_Kuttan", "puranadu_farmer", "Kuttan",
+                "Kerala Farm & Coconut Caretaker", "ml-IN",
+                new Vector3(-5.2f, 0f, 12.6f), 145f, 1.80f, root.transform);
+            var leela = InstantiateCastMember(
+                "Oryon_TechLead", "Puranadu_Leela", "leela", "Leela",
+                "Bilingual Village Host", "ml-IN",
+                new Vector3(3.6f, 0f, 11.8f), -145f, 1.66f, root.transform);
+            var meera = InstantiateCastMember(
+                "Oryon_Nova", "Puranadu_Meera", "bridge_engineer", "Meera",
+                "Relay & Barn Engineer", "en-IN",
+                new Vector3(17.8f, 0f, 17.5f), -120f, 1.70f, root.transform);
+            var hero = InstantiateCastMember(
+                "Oryon_Hero", "ORYON_Hero_V2", "hero", "ORYON Hero",
+                "Lead Explorer", "en-IN",
+                new Vector3(-0.6f, 0f, 10.6f), 180f, 1.76f, root.transform);
+            var bot = InstantiateCastMember(
+                "Oryon_Bot", "ORYON_Bot_V2", "robot", "ORYON Robot",
+                "Autonomous Companion Bot", "en-IN",
+                new Vector3(0.95f, 0f, 10.3f), -165f, 0.80f, root.transform);
 
-            // Place the Puranadu Harvest Before the Storm quest props & state machine
             BuildQuestSystem(root.transform, shader);
-
-            // Upgrade Palm_0..9 visual meshes to Blender 5.3 LODGroup while preserving PalmClimber & colliders!
             UpgradePalmsWithLodGroup(shader, root.transform);
 
-            // Ensure single-brain components exist on ORYON_System
             var sys = GameObject.Find("ORYON_System");
             if (sys != null)
             {
@@ -66,37 +92,134 @@ namespace Oryon.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[UpgradePuranaduV2] Complete! Kuttan={kuttan != null} Leela={leela != null} Meera={meera != null}");
+            Debug.Log($"[UpgradePuranaduV2] Complete! Kuttan={kuttan != null} Leela={leela != null} Meera={meera != null} Hero={hero != null} Bot={bot != null}");
+        }
+
+        [MenuItem("ORYON/Capture Puranadu Cast Screenshots")]
+        public static void CaptureScreenshots()
+        {
+            Directory.CreateDirectory(ShotDir);
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid()) throw new InvalidOperationException($"Failed to open {ScenePath}");
+
+            void Snap(string fileName, Vector3 camPos, Vector3 lookAt, float fov = 38f, int w = 1024, int h = 768, string? openJawTarget = null)
+            {
+                SkinnedMeshRenderer? jawSmr = null;
+                Mesh? bakedTmp = null;
+                GameObject? bakedPreview = null;
+                int jawIdx = -1, aaIdx = -1;
+                if (!string.IsNullOrEmpty(openJawTarget))
+                {
+                    var tgt = GameObject.Find(openJawTarget);
+                    if (tgt != null)
+                    {
+                        jawSmr = tgt.GetComponentInChildren<SkinnedMeshRenderer>();
+                        if (jawSmr != null && jawSmr.sharedMesh != null)
+                        {
+                            var sm = jawSmr.sharedMesh;
+                            aaIdx = sm.GetBlendShapeIndex("viseme_aa");
+                            jawIdx = sm.GetBlendShapeIndex("jawOpen");
+                            float maxAA = 0f;
+                            if (aaIdx >= 0)
+                            {
+                                var dv = new Vector3[sm.vertexCount];
+                                sm.GetBlendShapeFrameVertices(aaIdx, 0, dv, null, null);
+                                for (int i = 0; i < dv.Length; i++) maxAA = Mathf.Max(maxAA, dv[i].magnitude);
+                                jawSmr.SetBlendShapeWeight(aaIdx, 100f);
+                            }
+                            if (jawIdx >= 0) jawSmr.SetBlendShapeWeight(jawIdx, 0f);
+                            // BakeMesh evaluates the exact runtime blendshape deformation for static EditMode batchmode capture
+                            bakedTmp = new Mesh();
+                            jawSmr.BakeMesh(bakedTmp);
+                            bakedPreview = new GameObject("_BakedMouthPreview");
+                            bakedPreview.transform.SetPositionAndRotation(jawSmr.transform.position, jawSmr.transform.rotation);
+                            bakedPreview.transform.localScale = Vector3.one;
+                            bakedPreview.AddComponent<MeshFilter>().sharedMesh = bakedTmp;
+                            bakedPreview.AddComponent<MeshRenderer>().sharedMaterials = jawSmr.sharedMaterials;
+                            jawSmr.enabled = false;
+                            Debug.Log($"[SHOT_CHECK] {openJawTarget} bs={sm.blendShapeCount} jawIdx={jawIdx} aaIdx={aaIdx} aaMaxDelta={maxAA:F4} weight={jawSmr.GetBlendShapeWeight(aaIdx):F1}");
+                        }
+                    }
+                }
+
+                var camGo = new GameObject("_TempShotCam");
+                var cam = camGo.AddComponent<Camera>();
+                cam.transform.position = camPos;
+                cam.transform.LookAt(lookAt);
+                cam.fieldOfView = fov;
+                cam.nearClipPlane = 0.05f;
+                cam.farClipPlane = 200f;
+                cam.clearFlags = CameraClearFlags.Skybox;
+
+                var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                File.WriteAllBytes(Path.Combine(ShotDir, fileName), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                UnityEngine.Object.DestroyImmediate(rt);
+                UnityEngine.Object.DestroyImmediate(camGo);
+
+                if (jawSmr != null)
+                {
+                    jawSmr.enabled = true;
+                    if (jawIdx >= 0) jawSmr.SetBlendShapeWeight(jawIdx, 0f);
+                    if (aaIdx >= 0) jawSmr.SetBlendShapeWeight(aaIdx, 0f);
+                }
+                if (bakedPreview != null) UnityEngine.Object.DestroyImmediate(bakedPreview);
+                if (bakedTmp != null) UnityEngine.Object.DestroyImmediate(bakedTmp);
+            }
+
+            // Overview of courtyard with Hero, Bot, Kuttan (Sage), Leela (TechLead)
+            Snap("unity_cast_overview.png", new Vector3(-1.2f, 2.8f, 3.2f), new Vector3(-0.2f, 1.15f, 11.2f), 46f, 1280, 720);
+            // Close-up of Hero speaking (viseme_aa=100%)
+            Snap("unity_hero_speaking.png", new Vector3(-0.6f, 1.56f, 9.72f), new Vector3(-0.6f, 1.51f, 10.6f), 32f, 640, 640, "ORYON_Hero_V2");
+            // Close-up of Oryon_Bot
+            Snap("unity_bot_closeup.png", new Vector3(0.85f, 0.72f, 9.35f), new Vector3(0.95f, 0.56f, 10.3f), 34f, 640, 640);
+            // Close-up of Kuttan (Sage) speaking
+            var kuttan = GameObject.Find("Puranadu_Kuttan");
+            if (kuttan != null)
+            {
+                Vector3 fwd = kuttan.transform.forward;
+                Vector3 face = kuttan.transform.position + Vector3.up * 1.48f;
+                Snap("unity_sage_speaking.png", face + fwd * 1.05f, face, 34f, 640, 640, "Puranadu_Kuttan");
+            }
+            Debug.Log($"[UpgradePuranaduV2] Captured Unity screenshots to {ShotDir}");
         }
 
         private static void CopyAssetsIntoUnity()
         {
             Directory.CreateDirectory(DstDir);
+            Directory.CreateDirectory(CastDir);
+            Directory.CreateDirectory(PrefabDir);
             Directory.CreateDirectory(AnimDir);
-            foreach (var name in new[] { "Puranadu_Kuttan.fbx", "Puranadu_Leela.fbx", "Puranadu_Meera.fbx" })
+            foreach (var c in CastSpec)
             {
-                var src = Path.Combine(SrcChars, name);
+                var src = Path.Combine(SrcCast, $"{c.fbxStem}.fbx");
                 if (File.Exists(src))
-                    File.Copy(src, Path.Combine(DstDir, name), true);
+                    File.Copy(src, Path.Combine(CastDir, $"{c.fbxStem}.fbx"), true);
                 else
-                    Debug.LogWarning($"[UpgradePuranaduV2] Missing source FBX: {src}");
+                    Debug.LogWarning($"[UpgradePuranaduV2] Missing cast FBX: {src}");
             }
             foreach (var name in new[] { "CoconutPalm_LOD0.fbx", "CoconutPalm_LOD1.fbx", "CoconutPalm_LOD2.fbx" })
             {
                 var src = Path.Combine(SrcPalms, name);
                 if (File.Exists(src))
                     File.Copy(src, Path.Combine(DstDir, name), true);
-                else
-                    Debug.LogWarning($"[UpgradePuranaduV2] Missing palm LOD: {src}");
             }
             AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
         }
 
-        private static void ConfigureCharacterImporters()
+        private static void ConfigureImporters()
         {
-            foreach (var name in new[] { "Puranadu_Kuttan.fbx", "Puranadu_Leela.fbx", "Puranadu_Meera.fbx" })
+            foreach (var c in CastSpec)
             {
-                string path = $"{DstDir}/{name}";
+                string path = $"{CastDir}/{c.fbxStem}.fbx";
                 var imp = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (imp == null) continue;
                 imp.importBlendShapes = true;
@@ -108,19 +231,21 @@ namespace Oryon.Editor
                 imp.isReadable = true;
                 imp.SaveAndReimport();
 
-                // Set looping flags cleanly on Idle, Walk, Run, Talk, Sitting, Standing
+                string texOut = $"{CastDir}/Textures/{c.fbxStem}";
+                Directory.CreateDirectory(texOut);
+                try { imp.ExtractTextures(texOut); }
+                catch (Exception ex) { Debug.Log($"[UpgradePuranaduV2] No embedded textures extracted for {c.fbxStem}: {ex.Message}"); }
+
                 var clips = imp.defaultClipAnimations;
                 if (clips != null && clips.Length > 0)
                 {
-                    foreach (var c in clips)
+                    foreach (var clip in clips)
                     {
-                        string low = c.name.ToLowerInvariant();
-                        bool isLoop = (low.Contains("idle") || low.Contains("walk") || low.Contains("run") ||
-                                       low.Contains("talk") || low.Contains("standing") || low.Contains("sitting")) &&
-                                      !low.Contains("jump") && !low.Contains("death");
-                        c.loopTime = isLoop;
-                        c.lockRootRotation = true;
-                        c.lockRootHeightY = true;
+                        string low = clip.name.ToLowerInvariant();
+                        clip.loopTime = (low.Contains("idle") || low.Contains("walk") || low.Contains("run") ||
+                                         low.Contains("talk") || low.Contains("work")) && !low.Contains("wave");
+                        clip.lockRootRotation = true;
+                        clip.lockRootHeightY = true;
                     }
                     imp.clipAnimations = clips;
                     imp.SaveAndReimport();
@@ -128,18 +253,18 @@ namespace Oryon.Editor
             }
             foreach (var name in new[] { "CoconutPalm_LOD0.fbx", "CoconutPalm_LOD1.fbx", "CoconutPalm_LOD2.fbx" })
             {
-                string path = $"{DstDir}/{name}";
-                var imp = AssetImporter.GetAtPath(path) as ModelImporter;
+                var imp = AssetImporter.GetAtPath($"{DstDir}/{name}") as ModelImporter;
                 if (imp == null) continue;
                 imp.importAnimation = false;
                 imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
                 imp.SaveAndReimport();
             }
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
         }
 
-        private static AnimatorController BuildAnimatorController(string charName, string fbxPath)
+        private static AnimatorController BuildAnimatorController(string charStem, string fbxPath)
         {
-            string ctrlPath = $"{AnimDir}/{charName}.controller";
+            string ctrlPath = $"{AnimDir}/{charStem}.controller";
             if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath) != null)
                 AssetDatabase.DeleteAsset(ctrlPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
@@ -160,87 +285,59 @@ namespace Oryon.Editor
                     var exact = allClips.FirstOrDefault(c =>
                     {
                         string ln = c.name.ToLowerInvariant();
-                        return (ln == kw || ln.EndsWith("_" + kw) || ln.EndsWith("|" + kw)) && !ln.Contains("jump");
+                        return ln == kw || ln.EndsWith("_" + kw) || ln.EndsWith("|" + kw);
                     });
                     if (exact != null) return exact;
                 }
                 foreach (var kw in kws)
                 {
-                    var hit = allClips.FirstOrDefault(c => c.name.ToLowerInvariant().Contains(kw) && !c.name.ToLowerInvariant().Contains("jump"));
+                    var hit = allClips.FirstOrDefault(c => c.name.ToLowerInvariant().Contains(kw));
                     if (hit != null) return hit;
                 }
                 return allClips.FirstOrDefault();
             }
 
             var sm = ctrl.layers[0].stateMachine;
-            var sIdle = sm.AddState("Idle", new Vector3(240, 0));
-            sIdle.motion = Pick("idle", "standing");
+            var sIdle = sm.AddState("Idle", new Vector3(240, 0)); sIdle.motion = Pick("idle");
             sm.defaultState = sIdle;
+            var sWalk = sm.AddState("Walk", new Vector3(500, -60)); sWalk.motion = Pick("walk");
+            var sRun = sm.AddState("Run", new Vector3(740, -60));   sRun.motion = Pick("run");
+            var sTalk = sm.AddState("Talk", new Vector3(240, 120)); sTalk.motion = Pick("talk", "idle");
+            var sWave = sm.AddState("Wave", new Vector3(500, 120)); sWave.motion = Pick("wave", "talk", "idle");
+            var sWork = sm.AddState("Work", new Vector3(500, 220)); sWork.motion = Pick("work", "talk", "idle");
 
-            var sWalk = sm.AddState("Walk", new Vector3(500, -60));
-            sWalk.motion = Pick("walk");
-
-            var sRun = sm.AddState("Run", new Vector3(740, -60));
-            sRun.motion = Pick("run");
-
-            var sTalk = sm.AddState("Talk", new Vector3(240, 120));
-            sTalk.motion = Pick("talk", "idle");
-
-            var sWave = sm.AddState("Wave", new Vector3(500, 120));
-            sWave.motion = Pick("hello", "wave", "clapping", "yes", "talk");
-
-            var sWork = sm.AddState("Work", new Vector3(500, 220));
-            sWork.motion = Pick("clapping", "pickup", "talk", "idle");
-
-            void Link(AnimatorState from, AnimatorState to, float dur, bool exitTime = false)
-            {
-                var tr = from.AddTransition(to);
-                tr.hasExitTime = exitTime;
-                tr.exitTime = exitTime ? 0.90f : 0f;
-                tr.duration = dur;
-                tr.canTransitionToSelf = false;
-            }
-
-            // Smooth crossfaded locomotion
             var t = sIdle.AddTransition(sWalk); t.hasExitTime = false; t.duration = 0.22f; t.AddCondition(AnimatorConditionMode.Greater, 0.12f, "Speed");
             t = sWalk.AddTransition(sIdle);     t.hasExitTime = false; t.duration = 0.22f; t.AddCondition(AnimatorConditionMode.Less, 0.10f, "Speed");
             t = sWalk.AddTransition(sRun);      t.hasExitTime = false; t.duration = 0.18f; t.AddCondition(AnimatorConditionMode.Greater, 2.3f, "Speed");
             t = sRun.AddTransition(sWalk);      t.hasExitTime = false; t.duration = 0.20f; t.AddCondition(AnimatorConditionMode.Less, 2.1f, "Speed");
-
-            // Smooth talk transition
             t = sIdle.AddTransition(sTalk);     t.hasExitTime = false; t.duration = 0.20f; t.AddCondition(AnimatorConditionMode.If, 0, "IsTalking");
             t = sTalk.AddTransition(sIdle);     t.hasExitTime = false; t.duration = 0.25f; t.AddCondition(AnimatorConditionMode.IfNot, 0, "IsTalking");
 
-            // Gesture triggers returning smoothly to Idle
             t = sm.AddAnyStateTransition(sWave); t.hasExitTime = false; t.duration = 0.18f; t.AddCondition(AnimatorConditionMode.If, 0, "Wave");
-            Link(sWave, sIdle, 0.24f, exitTime: true);
-
+            t = sWave.AddTransition(sIdle);      t.hasExitTime = true; t.exitTime = 0.90f; t.duration = 0.24f;
             t = sm.AddAnyStateTransition(sWork); t.hasExitTime = false; t.duration = 0.20f; t.AddCondition(AnimatorConditionMode.If, 0, "Work");
-            Link(sWork, sIdle, 0.24f, exitTime: true);
+            t = sWork.AddTransition(sIdle);      t.hasExitTime = true; t.exitTime = 0.90f; t.duration = 0.24f;
 
             EditorUtility.SetDirty(ctrl);
             return ctrl;
         }
 
-        private static GameObject? PlaceHuman(
-            string objName, string agentId, string displayName, string role, string lang,
-            Vector3 pos, float yaw, float targetHeight, Shader shader, Transform parent)
+        private static void ConvertMaterialsToUrp(GameObject go, string fbxStem, Shader shader)
         {
-            string fbxPath = $"{DstDir}/{objName}.fbx";
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-            if (prefab == null)
-            {
-                Debug.LogError($"[UpgradePuranaduV2] Could not load {fbxPath}");
-                return null;
-            }
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            go.name = objName;
-            go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-
-            // Convert every material cleanly to URP Lit preserving exact albedo colors (zero pink shaders!)
-            var matDir = $"{DstDir}/Materials/{objName}";
+            var matDir = $"{CastDir}/Materials/{fbxStem}";
             Directory.CreateDirectory(matDir);
+
+            // Discover extracted anime iris texture if present
+            Texture2D? irisTex = null;
+            string texDir = $"{CastDir}/Textures/{fbxStem}";
+            if (Directory.Exists(texDir))
+            {
+                var pngs = Directory.GetFiles(texDir, "*.png", SearchOption.AllDirectories);
+                var hit = pngs.FirstOrDefault(p => p.ToLowerInvariant().Contains("eye")) ?? pngs.FirstOrDefault();
+                if (hit != null)
+                    irisTex = AssetDatabase.LoadAssetAtPath<Texture2D>(hit.Replace('\\', '/'));
+            }
+
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = r.sharedMaterials;
@@ -248,8 +345,10 @@ namespace Oryon.Editor
                 {
                     var src = mats[i];
                     if (src == null) continue;
-                    Color col = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : (src.HasProperty("_Color") ? src.color : Color.gray);
+                    Color matCol = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : (src.HasProperty("_Color") ? src.color : Color.gray);
+                    Texture? srcTex = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : (src.HasProperty("_MainTex") ? src.GetTexture("_MainTex") : null);
                     string safeName = string.Join("_", src.name.Split(Path.GetInvalidFileNameChars()));
+                    string low = safeName.ToLowerInvariant();
                     string mp = $"{matDir}/{safeName}.mat";
                     var urpMat = AssetDatabase.LoadAssetAtPath<Material>(mp);
                     if (urpMat == null)
@@ -258,61 +357,155 @@ namespace Oryon.Editor
                         AssetDatabase.CreateAsset(urpMat, mp);
                     }
                     urpMat.shader = shader;
-                    if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", col);
-                    if (urpMat.HasProperty("_Color")) urpMat.color = col;
-                    if (urpMat.HasProperty("_Smoothness")) urpMat.SetFloat("_Smoothness", safeName.ToLowerInvariant().Contains("eye") ? 0.72f : 0.25f);
+                    if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", matCol);
+                    if (urpMat.HasProperty("_Color")) urpMat.color = matCol;
+
+                    // Always load directly exported 512x512 procedural anime iris texture (guaranteed crisp eyes in URP!)
+                    bool isEye = low.Contains("_eyes") || low.EndsWith("eyes");
+                    if (isEye)
+                    {
+                        var directIris = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CastDir}/Textures/{fbxStem}_Eyes.png");
+                        var tex = directIris ?? srcTex ?? irisTex;
+                        if (tex != null)
+                        {
+                            if (urpMat.HasProperty("_BaseMap")) urpMat.SetTexture("_BaseMap", tex);
+                            if (urpMat.HasProperty("_MainTex")) urpMat.SetTexture("_MainTex", tex);
+                            if (urpMat.HasProperty("_BaseColor")) urpMat.SetColor("_BaseColor", Color.white);
+                            if (urpMat.HasProperty("_EmissionMap")) urpMat.SetTexture("_EmissionMap", tex);
+                            if (urpMat.HasProperty("_EmissionColor")) urpMat.SetColor("_EmissionColor", Color.white * 0.28f);
+                            urpMat.EnableKeyword("_EMISSION");
+                            urpMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                        }
+                    }
+                    else if (srcTex != null && urpMat.HasProperty("_BaseMap"))
+                    {
+                        urpMat.SetTexture("_BaseMap", srcTex);
+                    }
+
+                    float smooth = isEye ? 0.88f :
+                        low.Contains("visor") ? 0.94f :
+                        low.Contains("bot_white") ? 0.80f :
+                        low.Contains("staffgold") || low.Contains("buckle") ? 0.78f :
+                        low.Contains("hair") ? 0.45f :
+                        low.Contains("skin") ? 0.28f : 0.24f;
+                    if (urpMat.HasProperty("_Smoothness")) urpMat.SetFloat("_Smoothness", smooth);
+                    if (urpMat.HasProperty("_Metallic"))
+                        urpMat.SetFloat("_Metallic", (low.Contains("staffgold") || low.Contains("buckle")) ? 0.90f : (low.Contains("bot_dark") ? 0.42f : 0.0f));
+
+                    // Vivid URP emissive glow for neon techwear accents, visor eyes, violet runes & staff orb!
+                    bool isEmissive = low.Contains("accent") || low.Contains("bot_cyan") || low.Contains("shadow_rune") ||
+                                      low.Contains("shadow_eye") || low.Contains("stafforb") || low.Contains("earring");
+                    if (isEmissive && urpMat.HasProperty("_EmissionColor"))
+                    {
+                        float boost = low.Contains("stafforb") || low.Contains("shadow_eye") ? 2.8f : (low.Contains("bot_cyan") ? 2.4f : 1.75f);
+                        urpMat.SetColor("_EmissionColor", matCol * boost);
+                        urpMat.EnableKeyword("_EMISSION");
+                        urpMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    }
                     mats[i] = urpMat;
+                    EditorUtility.SetDirty(urpMat);
                 }
                 r.sharedMaterials = mats;
             }
+        }
 
-            // Ground cleanly to Y=0 and confirm realistic height
+        private static void BuildAllCastPrefabs(Shader shader)
+        {
+            foreach (var c in CastSpec)
+            {
+                string fbxPath = $"{CastDir}/{c.fbxStem}.fbx";
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+                if (model == null)
+                {
+                    Debug.LogError($"[UpgradePuranaduV2] Could not load {fbxPath}");
+                    continue;
+                }
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                go.name = c.fbxStem;
+                ConvertMaterialsToUrp(go, c.fbxStem, shader);
+
+                // Normalize height & ground cleanly at Y=0 inside prefab!
+                var renderers = go.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length > 0)
+                {
+                    var b = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                    if (b.size.y > 0.1f && Mathf.Abs(b.size.y - c.height) > 0.04f)
+                    {
+                        go.transform.localScale *= c.height / b.size.y;
+                        b = renderers[0].bounds;
+                        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                    }
+                    go.transform.position = new Vector3(0f, -b.min.y, 0f);
+                }
+
+                var ctrl = BuildAnimatorController(c.fbxStem, fbxPath);
+                var anim = go.GetComponentInChildren<Animator>();
+                if (anim == null) anim = go.AddComponent<Animator>();
+                anim.runtimeAnimatorController = ctrl;
+                anim.applyRootMotion = false;
+
+                var srcAudio = go.GetComponent<AudioSource>();
+                if (srcAudio == null) srcAudio = go.AddComponent<AudioSource>();
+                srcAudio.spatialBlend = 0.7f;
+                srcAudio.minDistance = 4f;
+                srcAudio.maxDistance = 36f;
+                srcAudio.playOnAwake = false;
+
+                var lip = go.GetComponent<OryonFacialLipSync>();
+                if (lip == null) lip = go.AddComponent<OryonFacialLipSync>();
+                lip.VoiceSource = srcAudio;
+                lip.ResolveBindings();
+
+                if (go.GetComponent<OryonCharacterAnimator>() == null)
+                    go.AddComponent<OryonCharacterAnimator>();
+
+                var capsule = go.GetComponent<CapsuleCollider>();
+                if (capsule == null) capsule = go.AddComponent<CapsuleCollider>();
+                capsule.radius = c.fbxStem == "Oryon_Bot" ? 0.22f : 0.28f;
+                capsule.height = c.height;
+                capsule.center = new Vector3(0f, c.height * 0.5f, 0f);
+
+                PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/{c.fbxStem}.prefab");
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        private static GameObject? InstantiateCastMember(
+            string fbxStem, string sceneObjName, string agentId, string displayName, string role, string lang,
+            Vector3 pos, float yaw, float targetHeight, Transform parent)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabDir}/{fbxStem}.prefab");
+            if (prefab == null)
+            {
+                Debug.LogError($"[UpgradePuranaduV2] Missing prefab for {fbxStem}");
+                return null;
+            }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = sceneObjName;
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
             var renderers = go.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > 0)
             {
                 var b = renderers[0].bounds;
                 for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-                if (b.size.y > 0.1f && Mathf.Abs(b.size.y - targetHeight) > 0.08f)
+                if (b.size.y > 0.1f && Mathf.Abs(b.size.y - targetHeight) > 0.04f)
                 {
-                    float s = targetHeight / b.size.y;
-                    go.transform.localScale *= s;
+                    go.transform.localScale *= targetHeight / b.size.y;
                     b = renderers[0].bounds;
                     for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
                 }
                 go.transform.position = new Vector3(pos.x, pos.y - b.min.y, pos.z);
             }
 
-            // Smooth Mecanim AnimatorController
-            var ctrl = BuildAnimatorController(objName, fbxPath);
-            var anim = go.GetComponentInChildren<Animator>() ?? go.AddComponent<Animator>();
-            anim.runtimeAnimatorController = ctrl;
-            anim.applyRootMotion = false;
-
-            // Spatial AudioSource + Real BlendShape Lip Sync + Smooth Character Animator + Agent Visual
-            var srcAudio = go.GetComponent<AudioSource>() ?? go.AddComponent<AudioSource>();
-            srcAudio.spatialBlend = 0.7f;
-            srcAudio.minDistance = 4f;
-            srcAudio.maxDistance = 36f;
-            srcAudio.playOnAwake = false;
-
-            var lip = go.GetComponent<OryonFacialLipSync>() ?? go.AddComponent<OryonFacialLipSync>();
-            lip.VoiceSource = srcAudio;
-            lip.ResolveBindings();
-
-            if (go.GetComponent<OryonCharacterAnimator>() == null)
-                go.AddComponent<OryonCharacterAnimator>();
-
-            var vis = go.GetComponent<JepaAgentVisual>() ?? go.AddComponent<JepaAgentVisual>();
+            var vis = go.GetComponent<JepaAgentVisual>();
+            if (vis == null) vis = go.AddComponent<JepaAgentVisual>();
             vis.AgentId = agentId;
             vis.DisplayName = displayName;
             vis.Role = role;
             vis.DefaultLang = lang;
-
-            // Gentle solid capsule collider so player doesn't clip through NPC
-            var col = go.AddComponent<CapsuleCollider>();
-            col.radius = 0.28f;
-            col.height = targetHeight;
-            col.center = new Vector3(0f, targetHeight * 0.5f, 0f);
             return go;
         }
 
@@ -347,7 +540,6 @@ namespace Oryon.Editor
             var tarpMat = MakeMat($"{matDir}/Mat_RelayTarp.mat", new Color(0.08f, 0.48f, 0.62f), shader, 0.35f);
             var beaconMat = MakeMat($"{matDir}/Mat_RelayBeacon.mat", new Color(0.95f, 0.55f, 0.12f), shader, 0.70f);
 
-            // 3 collectible ripe coconuts near Kuttan's palm grove
             Vector3[] cPos = { new(-7.2f, 0.22f, 10.6f), new(-8.8f, 0.22f, 13.8f), new(-6.4f, 0.22f, 15.6f) };
             var pickups = new List<GameObject>();
             for (int i = 0; i < cPos.Length; i++)
@@ -362,7 +554,6 @@ namespace Oryon.Editor
             }
             qc.CoconutPickups = pickups.ToArray();
 
-            // East Barn Relay box (Meera's objective)
             var relay = GameObject.CreatePrimitive(PrimitiveType.Cube);
             relay.name = "Quest_EastBarn_RelayBox";
             relay.transform.SetParent(qRoot.transform, false);
@@ -371,7 +562,6 @@ namespace Oryon.Editor
             relay.GetComponent<Renderer>().sharedMaterial = beaconMat;
             qc.EastBarnRelayBeacon = relay;
 
-            // Ending visual prop A: Harvest crate stack beside Big Barn
             var crates = GameObject.CreatePrimitive(PrimitiveType.Cube);
             crates.name = "Quest_HarvestCrates";
             crates.transform.SetParent(qRoot.transform, false);
@@ -381,7 +571,6 @@ namespace Oryon.Editor
             crates.SetActive(false);
             qc.HarvestCrateStack = crates;
 
-            // Ending visual prop B: Protective blue tarp canopy over east barn relay
             var tarp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             tarp.name = "Quest_RelayTarpCanopy";
             tarp.transform.SetParent(qRoot.transform, false);
@@ -391,7 +580,6 @@ namespace Oryon.Editor
             tarp.SetActive(false);
             qc.RelayTarpCanopy = tarp;
 
-            // Storm lanterns toggled on during storm/endings
             var lanterns = new List<Light>();
             foreach (var lp in new[] { new Vector3(2.4f, 2.8f, 10.6f), new Vector3(19.2f, 2.6f, 17.5f) })
             {
@@ -428,7 +616,6 @@ namespace Oryon.Editor
             var g2 = (GameObject)PrefabUtility.InstantiatePrefab(lod2, lodGroupHolder.transform);
             g0.name = "Palm_LOD0"; g1.name = "Palm_LOD1"; g2.name = "Palm_LOD2";
 
-            // Ensure URP Lit on all LOD meshes (no pink shaders!)
             foreach (var g in new[] { g0, g1, g2 })
             {
                 foreach (var r in g.GetComponentsInChildren<Renderer>(true))

@@ -54,6 +54,8 @@ namespace Oryon.AI
             StepOfflineRules();
         }
 
+        public void StepAllLocalAgents() => StepOfflineRules();
+
         /// <summary>
         /// Plain deterministic fallback rules when Python core is unreachable.
         /// Keeps NPCs responsive without claiming learned model inference.
