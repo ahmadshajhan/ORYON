@@ -590,9 +590,9 @@ def _add_accessories(arm_obj: bpy.types.Object, spec: dict) -> None:
         mb = _make_prop_mat(f"{spec['name']}_Beard", col, 0.52)
         bm = bmesh.new()
         if kind == "long":
-            # Graceful silver-white tapered beard starting BELOW mouth/chin so lips speak clearly!
-            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.012, radius2=0.056, depth=0.22,
-                                  matrix=mathutils.Matrix.Translation(head_p + mathutils.Vector((0, 0.056, -0.118))) @ mathutils.Matrix.Diagonal((1.0, 0.45, 1.0, 1.0)))
+            # Graceful silver-white tapered beard starting strictly BELOW chin/open jaw so mouth opens 100% clear!
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.012, radius2=0.052, depth=0.20,
+                                  matrix=mathutils.Matrix.Translation(head_p + mathutils.Vector((0, 0.052, -0.148))) @ mathutils.Matrix.Diagonal((1.0, 0.36, 1.0, 1.0)))
         else:
             # Trim jawline stubble hugging chin below mouth!
             bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0,

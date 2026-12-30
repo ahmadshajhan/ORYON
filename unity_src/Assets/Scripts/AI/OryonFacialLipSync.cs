@@ -34,9 +34,11 @@ namespace Oryon.AI
         public int MappedBlendShapeCount { get; private set; }
 
         private int _idxJaw = -1, _idxAA = -1, _idxE = -1, _idxI = -1, _idxO = -1, _idxU = -1, _idxPP = -1;
+        private int _idxFF = -1, _idxTH = -1, _idxDD = -1, _idxKK = -1, _idxCH = -1, _idxSS = -1, _idxNN = -1, _idxRR = -1;
         private int _idxBlinkL = -1, _idxBlinkR = -1, _idxSmileL = -1, _idxSmileR = -1, _idxBrowUp = -1;
 
         private float _wJaw, _wAA, _wE, _wI, _wO, _wU, _wPP;
+        private float _wFF, _wTH, _wDD, _wKK, _wCH, _wSS, _wNN, _wRR;
         private float _blinkTimer = 2.6f;
         private float _blinkWeight;
         private float _smileWeight = 12f;
@@ -103,6 +105,14 @@ namespace Oryon.AI
             _idxO = Lookup("viseme_O", "O", "oh");
             _idxU = Lookup("viseme_U", "U", "ou");
             _idxPP = Lookup("viseme_PP", "PP");
+            _idxFF = Lookup("viseme_FF", "FF");
+            _idxTH = Lookup("viseme_TH", "TH");
+            _idxDD = Lookup("viseme_DD", "DD");
+            _idxKK = Lookup("viseme_kk", "kk");
+            _idxCH = Lookup("viseme_CH", "CH");
+            _idxSS = Lookup("viseme_SS", "SS");
+            _idxNN = Lookup("viseme_nn", "nn");
+            _idxRR = Lookup("viseme_RR", "RR");
             _idxBlinkL = Lookup("eyeBlinkLeft", "blink_L", "Blink");
             _idxBlinkR = Lookup("eyeBlinkRight", "blink_R");
             _idxSmileL = Lookup("mouthSmileLeft", "smile_L", "Smile");
@@ -134,18 +144,20 @@ namespace Oryon.AI
         {
             _forcedSilenceTimer = 0.08f;
             _wJaw = _wAA = _wE = _wI = _wO = _wU = _wPP = 0f;
+            _wFF = _wTH = _wDD = _wKK = _wCH = _wSS = _wNN = _wRR = 0f;
             CurrentJawOpen = 0f;
             CurrentRms = 0f;
             ApplyWeights();
         }
 
         /// <summary>
-        /// Direct test/external vowel override (also lets uLipSync callbacks feed weights cleanly).
+        /// Direct test/external vowel+consonant override (also lets uLipSync callbacks feed weights cleanly).
         /// </summary>
         public void ApplyVowelSample(float rms, float fLow, float fMid, float fHigh, float dt)
         {
             CurrentRms = rms;
             float tJaw = 0f, tAA = 0f, tE = 0f, tI = 0f, tO = 0f, tU = 0f, tPP = 0f;
+            float tFF = 0f, tTH = 0f, tDD = 0f, tKK = 0f, tCH = 0f, tSS = 0f, tNN = 0f, tRR = 0f;
 
             if (rms > SilenceThreshold && _forcedSilenceTimer <= 0f)
             {
@@ -155,26 +167,38 @@ namespace Oryon.AI
                 float rMid = fMid / total;
                 float rHigh = fHigh / total;
 
-                tJaw = env * 92f;
-                // Formant-band vowel mapping (works for both English & Malayalam voiced speech)
-                if (rLow > 0.52f && rHigh < 0.22f)
+                tJaw = env * 90f;
+                // Formant-band vowel + consonant mapping (supports English & Malayalam voiced + sibilant speech)
+                if (rHigh > 0.54f && rms < SilenceThreshold * 6f)
+                {
+                    tSS = env * 68f;
+                    tFF = env * 44f;
+                    tCH = env * 36f;
+                    tJaw = env * 28f;
+                }
+                else if (rLow > 0.52f && rHigh < 0.22f)
                 {
                     tO = env * 72f;
                     tU = env * 45f;
+                    tRR = env * 28f;
                 }
                 else if (rMid > 0.40f && rLow > 0.25f)
                 {
                     tAA = env * 85f;
+                    tKK = env * 30f;
                 }
                 else if (rHigh > 0.34f)
                 {
-                    tI = env * 65f;
-                    tE = env * 52f;
+                    tI = env * 62f;
+                    tE = env * 48f;
+                    tTH = env * 26f;
+                    tDD = env * 24f;
                 }
                 else
                 {
-                    tE = env * 60f;
-                    tAA = env * 42f;
+                    tE = env * 58f;
+                    tAA = env * 40f;
+                    tNN = env * 28f;
                 }
             }
 
@@ -186,6 +210,14 @@ namespace Oryon.AI
             _wO = Mathf.Lerp(_wO, tO, k);
             _wU = Mathf.Lerp(_wU, tU, k);
             _wPP = Mathf.Lerp(_wPP, tPP, k);
+            _wFF = Mathf.Lerp(_wFF, tFF, k);
+            _wTH = Mathf.Lerp(_wTH, tTH, k);
+            _wDD = Mathf.Lerp(_wDD, tDD, k);
+            _wKK = Mathf.Lerp(_wKK, tKK, k);
+            _wCH = Mathf.Lerp(_wCH, tCH, k);
+            _wSS = Mathf.Lerp(_wSS, tSS, k);
+            _wNN = Mathf.Lerp(_wNN, tNN, k);
+            _wRR = Mathf.Lerp(_wRR, tRR, k);
 
             if (_wJaw < 0.25f && tJaw == 0f) _wJaw = 0f;
             CurrentJawOpen = _wJaw;
@@ -209,9 +241,13 @@ namespace Oryon.AI
                 rms = Mathf.Sqrt((float)(sumSq / _samples.Length));
 
                 VoiceSource.GetSpectrumData(_spectrum, 0, FFTWindow.BlackmanHarris);
-                for (int i = 1; i < 8; i++) fLow += _spectrum[i];        // ~80-680 Hz (O/U F1)
+                // Spectral-tilt compensation calibrated against real Sarvam EN + ML WAV clips (22.05/24 kHz)
+                for (int i = 1; i < 8; i++) fLow += _spectrum[i];        // ~90-680 Hz (O/U F1)
                 for (int i = 8; i < 24; i++) fMid += _spectrum[i];       // ~680-2000 Hz (AA/E)
-                for (int i = 24; i < 64; i++) fHigh += _spectrum[i];     // ~2000-5500 Hz (I/E/SS)
+                for (int i = 24; i < 64; i++) fHigh += _spectrum[i];     // ~2000-5600 Hz (I/E/SS)
+                fLow *= 0.65f;
+                fMid *= 1.15f;
+                fHigh *= 1.55f;
             }
             ApplyVowelSample(rms, fLow, fMid, fHigh, dt);
 
@@ -258,6 +294,14 @@ namespace Oryon.AI
             SetW(_idxO, _wO);
             SetW(_idxU, _wU);
             SetW(_idxPP, _wPP);
+            SetW(_idxFF, _wFF);
+            SetW(_idxTH, _wTH);
+            SetW(_idxDD, _wDD);
+            SetW(_idxKK, _wKK);
+            SetW(_idxCH, _wCH);
+            SetW(_idxSS, _wSS);
+            SetW(_idxNN, _wNN);
+            SetW(_idxRR, _wRR);
             SetW(_idxBlinkL, _blinkWeight);
             SetW(_idxBlinkR, _blinkWeight);
             SetW(_idxSmileL, _smileWeight);

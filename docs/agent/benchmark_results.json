@@ -1,0 +1,423 @@
+{
+  "timestamp": "2026-12-30 22:40 UTC",
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104
+  ],
+  "summary": {
+    "rules_only": {
+      "wellbeing_mean": 0.6510878819042802,
+      "wellbeing_std": 0.003132334570759611,
+      "jepa_err_mean": 0.21980439733333332,
+      "base_err_mean": 0.014116327122534859,
+      "rep_top_pct_mean": 0.19400000000000003,
+      "distinct_actions_mean": 9.0,
+      "mem_recall_mean": 0.0,
+      "plan_success_mean": 0.0,
+      "replans_mean": 0.0
+    },
+    "memory": {
+      "wellbeing_mean": 0.6510878819042802,
+      "wellbeing_std": 0.003132334570759611,
+      "jepa_err_mean": 0.21980439733333332,
+      "base_err_mean": 0.014116327122534859,
+      "rep_top_pct_mean": 0.19400000000000003,
+      "distinct_actions_mean": 9.0,
+      "mem_recall_mean": 1.0,
+      "plan_success_mean": 0.0,
+      "replans_mean": 0.0
+    },
+    "memory_plus_planning": {
+      "wellbeing_mean": 0.6510878819042802,
+      "wellbeing_std": 0.003132334570759611,
+      "jepa_err_mean": 0.21980439733333332,
+      "base_err_mean": 0.014116327122534859,
+      "rep_top_pct_mean": 0.19400000000000003,
+      "distinct_actions_mean": 9.0,
+      "mem_recall_mean": 1.0,
+      "plan_success_mean": 1.0,
+      "replans_mean": 1.0
+    },
+    "memory_plus_planning_plus_jepa": {
+      "wellbeing_mean": 0.8392243397492297,
+      "wellbeing_std": 0.009005246492610563,
+      "jepa_err_mean": 0.004096130666666666,
+      "base_err_mean": 0.005554979471787252,
+      "rep_top_pct_mean": 0.27199999999999996,
+      "distinct_actions_mean": 8.8,
+      "mem_recall_mean": 1.0,
+      "plan_success_mean": 1.0,
+      "replans_mean": 1.0
+    }
+  },
+  "rows": [
+    {
+      "policy": "rules_only",
+      "seed": 100,
+      "wellbeing": 0.6500860035180696,
+      "jepa_tail_err": 0.2323305333333333,
+      "baseline_tail_err": 0.012800116011906842,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 0.0,
+      "mem_failures": [
+        "no_memory:puranadu_farmer",
+        "no_memory:leela",
+        "no_memory:bridge_engineer",
+        "no_memory:camp_ranger",
+        "no_memory:leela",
+        "no_memory:puranadu_farmer"
+      ],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "rules_only",
+      "seed": 101,
+      "wellbeing": 0.6500606874944405,
+      "jepa_tail_err": 0.21010245333333333,
+      "baseline_tail_err": 0.014460235798852712,
+      "rep_top_pct": 0.19,
+      "distinct_actions": 9,
+      "mem_recall_acc": 0.0,
+      "mem_failures": [
+        "no_memory:puranadu_farmer",
+        "no_memory:leela",
+        "no_memory:bridge_engineer",
+        "no_memory:camp_ranger",
+        "no_memory:leela",
+        "no_memory:puranadu_farmer"
+      ],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "rules_only",
+      "seed": 102,
+      "wellbeing": 0.6502577021468714,
+      "jepa_tail_err": 0.21858488,
+      "baseline_tail_err": 0.013803911975352093,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 0.0,
+      "mem_failures": [
+        "no_memory:puranadu_farmer",
+        "no_memory:leela",
+        "no_memory:bridge_engineer",
+        "no_memory:camp_ranger",
+        "no_memory:leela",
+        "no_memory:puranadu_farmer"
+      ],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "rules_only",
+      "seed": 103,
+      "wellbeing": 0.6571121708262795,
+      "jepa_tail_err": 0.21914672000000004,
+      "baseline_tail_err": 0.015515841096047856,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 0.0,
+      "mem_failures": [
+        "no_memory:puranadu_farmer",
+        "no_memory:leela",
+        "no_memory:bridge_engineer",
+        "no_memory:camp_ranger",
+        "no_memory:leela",
+        "no_memory:puranadu_farmer"
+      ],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "rules_only",
+      "seed": 104,
+      "wellbeing": 0.64792284553574,
+      "jepa_tail_err": 0.21885740000000004,
+      "baseline_tail_err": 0.014001530730514787,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 0.0,
+      "mem_failures": [
+        "no_memory:puranadu_farmer",
+        "no_memory:leela",
+        "no_memory:bridge_engineer",
+        "no_memory:camp_ranger",
+        "no_memory:leela",
+        "no_memory:puranadu_farmer"
+      ],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "memory",
+      "seed": 100,
+      "wellbeing": 0.6500860035180696,
+      "jepa_tail_err": 0.2323305333333333,
+      "baseline_tail_err": 0.012800116011906842,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "memory",
+      "seed": 101,
+      "wellbeing": 0.6500606874944405,
+      "jepa_tail_err": 0.21010245333333333,
+      "baseline_tail_err": 0.014460235798852712,
+      "rep_top_pct": 0.19,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "memory",
+      "seed": 102,
+      "wellbeing": 0.6502577021468714,
+      "jepa_tail_err": 0.21858488,
+      "baseline_tail_err": 0.013803911975352093,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "memory",
+      "seed": 103,
+      "wellbeing": 0.6571121708262795,
+      "jepa_tail_err": 0.21914672000000004,
+      "baseline_tail_err": 0.015515841096047856,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "memory",
+      "seed": 104,
+      "wellbeing": 0.64792284553574,
+      "jepa_tail_err": 0.21885740000000004,
+      "baseline_tail_err": 0.014001530730514787,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 0.0,
+      "mean_replans": 0.0,
+      "plan_failures": [
+        "no_planner:puranadu_farmer:harvest ripe coconut",
+        "no_planner:bridge_engineer:repair the relay coi",
+        "no_planner:camp_ranger:track footprints nea",
+        "no_planner:leela:deliver porch lanter"
+      ]
+    },
+    {
+      "policy": "memory_plus_planning",
+      "seed": 100,
+      "wellbeing": 0.6500860035180696,
+      "jepa_tail_err": 0.2323305333333333,
+      "baseline_tail_err": 0.012800116011906842,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning",
+      "seed": 101,
+      "wellbeing": 0.6500606874944405,
+      "jepa_tail_err": 0.21010245333333333,
+      "baseline_tail_err": 0.014460235798852712,
+      "rep_top_pct": 0.19,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning",
+      "seed": 102,
+      "wellbeing": 0.6502577021468714,
+      "jepa_tail_err": 0.21858488,
+      "baseline_tail_err": 0.013803911975352093,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning",
+      "seed": 103,
+      "wellbeing": 0.6571121708262795,
+      "jepa_tail_err": 0.21914672000000004,
+      "baseline_tail_err": 0.015515841096047856,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning",
+      "seed": 104,
+      "wellbeing": 0.64792284553574,
+      "jepa_tail_err": 0.21885740000000004,
+      "baseline_tail_err": 0.014001530730514787,
+      "rep_top_pct": 0.195,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning_plus_jepa",
+      "seed": 100,
+      "wellbeing": 0.8487688543186783,
+      "jepa_tail_err": 0.0028989333333333334,
+      "baseline_tail_err": 0.004675405833930805,
+      "rep_top_pct": 0.24,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning_plus_jepa",
+      "seed": 101,
+      "wellbeing": 0.8490978288851397,
+      "jepa_tail_err": 0.00398456,
+      "baseline_tail_err": 0.005248317406294518,
+      "rep_top_pct": 0.215,
+      "distinct_actions": 8,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning_plus_jepa",
+      "seed": 102,
+      "wellbeing": 0.8273303001561947,
+      "jepa_tail_err": 0.0036400133333333333,
+      "baseline_tail_err": 0.005266944563689928,
+      "rep_top_pct": 0.285,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning_plus_jepa",
+      "seed": 103,
+      "wellbeing": 0.8403159944768399,
+      "jepa_tail_err": 0.004806093333333333,
+      "baseline_tail_err": 0.007224414066609825,
+      "rep_top_pct": 0.225,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    },
+    {
+      "policy": "memory_plus_planning_plus_jepa",
+      "seed": 104,
+      "wellbeing": 0.8306087209092957,
+      "jepa_tail_err": 0.005151053333333333,
+      "baseline_tail_err": 0.005359815488411186,
+      "rep_top_pct": 0.395,
+      "distinct_actions": 9,
+      "mem_recall_acc": 1.0,
+      "mem_failures": [],
+      "plan_success_rate": 1.0,
+      "mean_replans": 1.0,
+      "plan_failures": []
+    }
+  ]
+}

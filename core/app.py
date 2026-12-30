@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import sys
 import time
 import uuid
+
+logger = logging.getLogger(__name__)
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -1076,6 +1079,9 @@ async def lifespan(_: FastAPI):
     runtime.audio.stop()
     for t in runtime._bg_tasks:
         t.cancel()
+    if runtime._bg_tasks:
+        await asyncio.gather(*runtime._bg_tasks, return_exceptions=True)
+    runtime._bg_tasks.clear()
 
 
 app = FastAPI(title="ORYON Core Orchestrator", version="1.0.0", lifespan=lifespan)
@@ -1519,21 +1525,23 @@ def health_doctor_summary() -> dict[str, Any]:
     services: list[dict[str, Any]] = []
     errors: list[str] = []
 
-    for svc_name, port, path, desc in (
-        ("stt", int(net.get("stt_port", 8773)), "/health", "Speech-to-text worker (microphone understanding)"),
-        ("tts_indic", int(net.get("tts_indic_port", 8771)), "/health", "Malayalam voice clone worker (IndicF5 CUDA)"),
-        ("ollama", 11434, "/api/tags", "Local AI model server (Ollama)"),
-    ):
-        try:
-            r = httpx.get(f"http://{host}:{port}{path}", timeout=0.6)
-            ok = r.status_code == 200
-            detail = r.json() if ok else {}
-            services.append({"name": svc_name, "port": port, "ok": ok, "detail": detail})
-            if not ok:
-                errors.append(f"{desc} returned HTTP {r.status_code}.")
-        except Exception:
-            services.append({"name": svc_name, "port": port, "ok": False, "detail": {}})
-            errors.append(f"{desc} is not running yet on port {port}.")
+    with httpx.Client(timeout=httpx.Timeout(0.45, connect=0.25)) as hclient:
+        for svc_name, port, path, desc in (
+            ("stt", int(net.get("stt_port", 8773)), "/health", "Speech-to-text worker (microphone understanding)"),
+            ("tts_indic", int(net.get("tts_indic_port", 8771)), "/health", "Malayalam voice clone worker (IndicF5 CUDA)"),
+            ("ollama", 11434, "/api/tags", "Local AI model server (Ollama)"),
+        ):
+            try:
+                r = hclient.get(f"http://{host}:{port}{path}")
+                ok = r.status_code == 200
+                detail = r.json() if ok else {}
+                services.append({"name": svc_name, "port": port, "ok": ok, "detail": detail})
+                if not ok:
+                    errors.append(f"{desc} returned HTTP {r.status_code}.")
+            except Exception as exc:
+                logger.debug("Health check probe failed for %s:%s (%s)", svc_name, port, exc)
+                services.append({"name": svc_name, "port": port, "ok": False, "detail": {}})
+                errors.append(f"{desc} is not running yet on port {port}.")
 
     gpu_pref_pinned = False
     if os.name == "nt":
@@ -1799,17 +1807,81 @@ async def api_agent_voice_command(payload: dict[str, Any]) -> dict[str, Any]:
         parse_system_automation_command,
         parse_unity_voice_command,
     )
+    from core.character_policy import check_tool_permission
     text = str(payload.get("text", "")).strip()
     world = str(payload.get("world", "Earth_Home")).strip()
     weather = str(payload.get("weather", "clear")).strip()
-    speaker_id = str(payload.get("agent_id", "robot")).strip() or "robot"
+    raw_agent_id = payload.get("agent_id")
+    # Default to assistant persona when caller omits agent_id; NPC callers pass their id explicitly.
+    speaker_id = (str(raw_agent_id).strip() if raw_agent_id is not None else "oryon") or "oryon"
     do_synth = bool(payload.get("synthesize", True))
+    confirmation_id = str(payload.get("confirmation_id", "")).strip()
 
-    # 1) Real Windows / Browser / Download / Wallpaper / System Automation executed by ANY character!
+    # 1) Windows / Browser / Download / Wallpaper / System Automation guarded by per-character allow-list.
     sys_cmd = parse_system_automation_command(text)
     if sys_cmd is not None:
         tool_name = sys_cmd["tool"]
         tool_args = sys_cmd.get("args", {})
+        decision = check_tool_permission(speaker_id, tool_name)
+        if not decision.allowed:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "ok": False,
+                    "kind": "tool_denied",
+                    "tool": tool_name,
+                    "agent_id": speaker_id,
+                    "reason": decision.reason,
+                },
+            )
+        if decision.requires_confirmation:
+            from core.auth import CONFIRM_TTL_SECONDS
+            from core.state import PendingConfirmation
+            runtime.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
+            if not confirmation_id:
+                action_id = uuid.uuid4().hex[:12]
+                pending = PendingConfirmation(
+                    action_id=action_id,
+                    tool_name=tool_name,
+                    tier=2,
+                    summary=f"Sensitive tool '{tool_name}' requested by '{speaker_id}'.",
+                    args=dict(tool_args),
+                )
+                runtime.state.pending_confirmations[action_id] = pending
+                await runtime.state.broadcast(
+                    "confirmation_needed",
+                    {
+                        "action_id": action_id,
+                        "tool_name": tool_name,
+                        "tier": 2,
+                        "summary": pending.summary,
+                        "args": pending.args,
+                    },
+                )
+                return JSONResponse(
+                    status_code=409,
+                    content={
+                        "ok": False,
+                        "kind": "confirmation_required",
+                        "tool": tool_name,
+                        "agent_id": speaker_id,
+                        "confirmation_id": action_id,
+                        "reason": decision.reason,
+                    },
+                )
+            pending = runtime.state.pending_confirmations.get(confirmation_id)
+            if pending is None or pending.tool_name != tool_name or pending.approved is not True:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "ok": False,
+                        "kind": "invalid_confirmation",
+                        "tool": tool_name,
+                        "agent_id": speaker_id,
+                        "reason": "Confirmation ID not found, mismatched, not approved, or expired.",
+                    },
+                )
+            runtime.state.pending_confirmations.pop(confirmation_id, None)
         try:
             exec_res = await runtime.registry.execute(tool_name, tool_args)
             ok = True

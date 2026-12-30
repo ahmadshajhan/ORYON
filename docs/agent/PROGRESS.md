@@ -1,7 +1,7 @@
 # Progress (the agent keeps this current)
 
-Current phase: Smooth 10-character CC0 VRoid anime cast built in Blender 5.3 & verified in Unity 6000.7.1f1 (`58/58` EditMode, `20/21` PlayMode)
-Current task: Ready for owner visual review; note `Sage` beard tuck & legacy palm-sway re-check below
+Current phase: Phase 0/2/4/5/7 gates green + Smooth 10-character CC0 VRoid cast verified in Unity 6000.7.1f1 (`58/58` EditMode, `21/21` PlayMode)
+Current task: Checkpoint commit on `oryon-v2`; follow-up visual polish noted on `Sage` beard silhouette
 Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
@@ -64,18 +64,33 @@ Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/ory
   - Relaxed natural looping clips (`Idle`, `Walk`, `Run`, `Talk`, `Wave`, `Work`) solved with world-space anatomical `pb.head -> child.head` limb aiming (with outward `L=-X, R=+X` sign fix) and naturally curled/splayed articulated 5-finger hands (`40` finger bones!).
   - Blender QA (`EL4CTEO`): **`10/10` `check_export --require-pass -- --require materials uv skin morphs animation` PASS**; **`6/6` `loop_check --require-pass` PASS** on `Oryon_Hero_Rig` (`loops: true, pops: [], hitches: []`).
   - Visual proofs inspected: `blender/work/oryon_vroid_cast/previews/{ORYON_VROID_LINEUP,ORYON_VROID_CLOSEUPS,ORYON_HERO_VISEMES}.png`, `{Oryon_Hero,Oryon_Sage,Oryon_Shadow,Oryon_Titan,Oryon_TechLead,Oryon_Nova}_fullbody.png`.
-  - Unity 6000.7.1f1 integration (`UpgradePuranaduVerticalSlice.cs`, `OryonFacialLipSync.cs` updated for `J_Bip_C_Head`, `PuranaduVerticalSliceTests.cs`, `PuranaduVerticalSlicePlayModeTests.cs` updated to select `Face` SMR with `blendShapeCount > 0` instead of `Body`, yaw turned to face `-Z` courtyard camera):
-    - `UpgradePuranaduVerticalSlice.Run` -> **exit `0`**; `CaptureScreenshots` -> **exit `0`** (`ORYON_Hero_V2 bs=64 aaMaxDelta=0.0178`, `Puranadu_Leela bs=66 aaMaxDelta=0.0128`, `Puranadu_Kuttan bs=64 aaMaxDelta=0.0172`).
-    - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid2.xml`) -> **exit `0`, `58/58` passed, `0` failed**.
-    - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid2.xml`) -> `20/21` in batch (`PuranaduVerticalSlicePlayModeTests` PASS; legacy `Puranadu_CurvedPalmHugClimbWindSwayRainWetnessAndBatteryAlerts` flaked `maxSway=0.000`, then isolated re-check `play_palm_check.xml` -> **PASS `1/1` exit `0`**).
+  - Unity 6000.7.1f1 integration (`UpgradePuranaduVerticalSlice.cs`, `OryonFacialLipSync.cs` updated for `J_Bip_C_Head` + all 15 visemes + real Sarvam EN/ML spectral-tilt calibration, `PuranaduVerticalSliceTests.cs`, `PuranaduVerticalSlicePlayModeTests.cs` updated to select `Face` SMR with `blendShapeCount > 0` instead of `Body` and assert `viseme_aa`/`viseme_O`/`viseme_SS`/`viseme_FF` + reset-to-zero + no body bounce):
+    - `UpgradePuranaduVerticalSlice.Run` -> **exit `0`**; `CaptureScreenshots` -> **exit `0`** (`Puranadu_Leela bs=66 aaMaxDelta=0.0128`, `Puranadu_Kuttan bs=64 aaMaxDelta=0.0172`).
+    - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid3.xml`) -> **exit `0`, `58/58` passed, `0` failed, `0` skipped**.
+    - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid3.xml`) -> **exit `0`, `21/21` passed, `0` failed, `0` skipped** (including 15-viseme lip-sync test and legacy palm sway test in batch).
     - Unity 6 URP screenshots inspected: `C:\OryonScratch\oryon_qa\unity_{cast_overview,hero_relaxed,hero_speaking,leela_speaking,sage_speaking,bot_closeup}.png`.
+- **Phase 0 teardown fix (`tests/test_api.py`), Phase 5 tool allow-list enforcement, Phase 4 world sheets & relays, Phase 7 ablation benchmark**
+  - `core/app.py`: added `import logging`/`logger`, awaited `asyncio.gather(*runtime._bg_tasks, return_exceptions=True)` on shutdown, switched `GET /api/health/doctor` to a bounded `httpx.Client(timeout=httpx.Timeout(0.45, connect=0.25))`.
+  - `core/character_policy.py` + `core/app.py` (`/api/agents/voice_command`): aligned `ASSISTANT_EXTRA_TOOLS` with all 16 real automation tools (`youtube_in_tab`, `download_wallpaper`, `screen_record`, `system_setting`, etc.) + `mail_send_confirmed`; NPCs (`leela`, `robot`, `puranadu_farmer`, `sage`, `titan`, etc.) are denied with HTTP `403`; privileged callers (`oryon`, `assistant`, `hero`) still require a valid `PendingConfirmation` (`409 confirmation_required` / `403 invalid_confirmation`) on `mail_send`, `mail_send_confirmed`, `run_shell`, and `screen_record`. Default `agent_id` when omitted is `"oryon"`.
+  - `OryonFacialLipSync.cs` (mirrored to `unity_src`): added all 15 visemes (`FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR`) + spectral-tilt compensation (`0.65f, 1.15f, 1.55f`) calibrated against real Sarvam EN + ML WAV clips in `C:\OryonScratch\oryon_qa\LIVE_AGENT_SARVAM_*.wav`.
+  - `worlds/home.md`, `worlds/camping.md` (all 6 `oryon-world-story` sections), `worlds/world_relays.json`, `core/world_relays.py`, `tests/test_world_relays.py`: persistent highway gate relay graph (`Home -> Puranadu -> Camping -> Meadow -> MotelRoad -> SnowPeak -> CobaltCity -> LastTide -> BridgeBay`).
+  - `tools/agent/benchmark_ablation.py` -> `docs/agent/BENCHMARK_RESULTS.md` & `docs/agent/benchmark_results.json` (4 policies × 5 held-out seeds `100..104`):
+    - `rules_only`: `well=0.6511 ± 0.0031`, `err=0.2198/0.0141`, `rep=19.4% (9.0 acts)`, `mem=0.0%`, `plan=0.0%`
+    - `memory`: `well=0.6511 ± 0.0031`, `err=0.2198/0.0141`, `rep=19.4% (9.0 acts)`, `mem=100.0%`, `plan=0.0%`
+    - `memory_plus_planning`: `well=0.6511 ± 0.0031`, `err=0.2198/0.0141`, `rep=19.4% (9.0 acts)`, `mem=100.0%`, `plan=100.0%`
+    - `memory_plus_planning_plus_jepa`: `well=0.8392 ± 0.0090` (`+0.1881`), `err=0.0041 vs 0.0056`, `rep=27.2% (8.8 acts)`, `mem=100.0%`, `plan=100.0%`
+  - Checks verified:
+    - `pytest tests/test_character_tool_policy.py tests/test_api.py tests/test_security_auth.py tests/test_power_actions.py -k "not wikimedia" -v` -> **`18 passed in 7.38s` (exit `0`)**.
+    - `pytest tests/test_world_relays.py tests/test_jepa_agents.py -v` -> **`6 passed in 0.55s` (exit `0`)**.
+    - `python tools/agent/ws_gate.py` -> **PASS (exit `0`)**.
+    - `python tools/agent/brain_gate.py` -> **PASS (exit `0`)** (`82.0%`, `+0.2068`, `0.0029 vs 0.0061`).
+    - `python tools/agent/run_character_scenarios.py` -> **`13/13 PASS` (exit `0`)**.
 
 ## Honest limitations & remaining owner items
-- **`Sage` beard & minor outfit tweaks:** `Oryon_Sage`'s silver beard cone intersects his open lower jaw slightly in `unity_sage_speaking.png`; `Oryon_TechLead` uses a white blouse/grey vest base rather than a long open lab coat; `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` vest/trousers silhouette with distinct textures & accessories. (`Earth_Puranadu.unity` still retains legacy background objects so `PuranaduSceneTests` stays green.)
-- **Legacy palm wind PlayMode test:** `Puranadu_CurvedPalmHugClimbWindSwayRainWetnessAndBatteryAlerts` failed `maxSway=0.000` (`edit_vroid2.xml` passed `58/58`, `PuranaduVerticalSlicePlayModeTests` passed). Not weakened or skipped.
-- **`tests/test_api.py::test_api_health_and_state` exit stall** — All 8 HTTP endpoints return `200` and `/health` alone exits cleanly; hang occurs on teardown after remaining endpoints.
+- **`Sage` beard silhouette & minor outfit tweaks:** Lowering `Oryon_Sage`'s beard (`-0.148`, `Y scale 0.36`) completely cleared his open mouth in `unity_sage_speaking.png`, **but** visually the single flattened cone now looks like a small white trapezoid/bib resting over his collar/tie; needs a sculpted multi-strand wizard beard in a follow-up Blender pass. `Oryon_TechLead` uses a white blouse/grey vest base rather than a long open lab coat; `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories. (`Earth_Puranadu.unity` still retains legacy background objects so `PuranaduSceneTests` stays green.)
+- **Live uLipSync & Ollama LLM variance:** `OryonFacialLipSync.cs` is calibrated against real Sarvam EN/ML WAV formant bands using FFT spectral tilt, but `uLipSync` UPM package (`Burst` + `Mathematics`) is not yet installed. `BENCHMARK_RESULTS.md` measures the deterministic Python stack, not live Ollama LLM paraphrasing or Unity runtime frame times.
 - **Owner confirmation required before:** tagging `sarvam-submission d0c957f`; removing `D:\3d\client_secret_779633938526-*.json`; pushing to `main`; auditing remaining third-party asset licences before public release.
-- **Remaining roadmap items:** live uLipSync calibration against English/Malayalam Sarvam audio clips; remaining silent `except` handlers (38 baseline, reduced in 5 files).
+- **Remaining roadmap items:** remaining silent `except` handlers (38 baseline, reduced in 5+ files); world sheets & quests for `Meadow` through `Space` worlds; profiling/native optimization (Phase 6).
 
 ## Decisions and why
 - Kept only real Blender/pipeline/animation/rigging/facial/QA/export/LOD skills from `EL4CTEO/blender-skills` and `arjun988/blender-skills` (excluded unrelated genre/style/world presets).

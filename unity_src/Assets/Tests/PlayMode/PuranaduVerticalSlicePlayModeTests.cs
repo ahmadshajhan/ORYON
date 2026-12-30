@@ -32,8 +32,25 @@ namespace Oryon.Tests.PlayMode
 
             // Simulate loud vowel speech samples (English / Malayalam formant energy)
             for (int i = 0; i < 12; i++)
-                lip.ApplyVowelSample(0.28f, 0.25f, 0.65f, 0.10f, 0.03f);
+                lip.ApplyVowelSample(0.28f, 0.28f, 0.62f, 0.10f, 0.03f);
             Assert.Greater(smr.GetBlendShapeWeight(jawIdx), 20f, "Mouth blendshape did not open during speech!");
+
+            int aaIdx = smr.sharedMesh.GetBlendShapeIndex("viseme_aa");
+            int oIdx = smr.sharedMesh.GetBlendShapeIndex("viseme_O");
+            int ssIdx = smr.sharedMesh.GetBlendShapeIndex("viseme_SS");
+            int ffIdx = smr.sharedMesh.GetBlendShapeIndex("viseme_FF");
+            if (aaIdx >= 0) Assert.Greater(smr.GetBlendShapeWeight(aaIdx), 20f, "viseme_aa did not fire on mid-band vowel!");
+
+            // Low-band rounded vowel (O/U)
+            for (int i = 0; i < 12; i++)
+                lip.ApplyVowelSample(0.24f, 0.72f, 0.20f, 0.08f, 0.03f);
+            if (oIdx >= 0) Assert.Greater(smr.GetBlendShapeWeight(oIdx), 15f, "viseme_O did not fire on low-band rounded vowel!");
+
+            // High-band sibilant / fricative consonant (SS/FF)
+            for (int i = 0; i < 14; i++)
+                lip.ApplyVowelSample(0.03f, 0.08f, 0.18f, 0.74f, 0.03f);
+            if (ssIdx >= 0) Assert.Greater(smr.GetBlendShapeWeight(ssIdx), 15f, "viseme_SS did not fire on sibilant band!");
+            if (ffIdx >= 0) Assert.Greater(smr.GetBlendShapeWeight(ffIdx), 10f, "viseme_FF did not fire on fricative band!");
 
             // Confirm whole-body Y position did NOT bounce during speech!
             Assert.Less(Mathf.Abs(kuttan.transform.position.y - yStart), 0.01f, "Character body must NOT bounce when speaking!");
@@ -41,6 +58,10 @@ namespace Oryon.Tests.PlayMode
             // Simulate silence / interruption -> mouth must return cleanly near zero
             lip.StopAndCloseImmediately();
             Assert.Less(smr.GetBlendShapeWeight(jawIdx), 0.5f, "Mouth did not close immediately on stop/silence!");
+            if (aaIdx >= 0) Assert.Less(smr.GetBlendShapeWeight(aaIdx), 0.5f, "viseme_aa did not reset on stop!");
+            if (oIdx >= 0) Assert.Less(smr.GetBlendShapeWeight(oIdx), 0.5f, "viseme_O did not reset on stop!");
+            if (ssIdx >= 0) Assert.Less(smr.GetBlendShapeWeight(ssIdx), 0.5f, "viseme_SS did not reset on stop!");
+            if (ffIdx >= 0) Assert.Less(smr.GetBlendShapeWeight(ffIdx), 0.5f, "viseme_FF did not reset on stop!");
         }
 
         [UnityTest]
