@@ -34,9 +34,9 @@
 
 ## System Architecture & JEPA World Model
 
-![ORYON Full System Architecture](docs/images/ORYON_Architecture_Diagram.png)
+![ORYON Reference System Architecture Blueprint (Vector SVG — editable in Figma)](docs/images/ORYON_Architecture_Diagram.svg)
 
-> **Full interactive Mermaid sequence diagram, JEPA equations table & complete 16-world atlas:** [docs/ARCHITECTURE_DEEP_DIVE.md](docs/ARCHITECTURE_DEEP_DIVE.md)
+> **High-res PNG export:** [ORYON_Architecture_Diagram.png](docs/images/ORYON_Architecture_Diagram.png) · **Full Mermaid sequence diagram, JEPA equations & 16-world atlas:** [docs/ARCHITECTURE_DEEP_DIVE.md](docs/ARCHITECTURE_DEEP_DIVE.md)
 
 ```mermaid
 flowchart LR

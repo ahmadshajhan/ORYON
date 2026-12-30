@@ -2,7 +2,9 @@
 
 This document expands on the top-level diagram in [README.md](../README.md) with exact module boundaries, data flows, JEPA mathematics, Unity world topology, and safety planes.
 
-![ORYON Full System Architecture](images/ORYON_Architecture_Diagram.png)
+![ORYON Reference System Architecture Blueprint](images/ORYON_Architecture_Diagram.svg)
+
+*(Native vector `.svg` — open/import directly into Figma for editing, or view the 3300×2220 raster export at [ORYON_Architecture_Diagram.png](images/ORYON_Architecture_Diagram.png).)*
 
 ---
 

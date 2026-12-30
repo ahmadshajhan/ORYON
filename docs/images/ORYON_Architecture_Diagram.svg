@@ -1,0 +1,459 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2200 1480" width="2200" height="1480">
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.1" fill="#CBD5E1"/>
+    </pattern>
+    <filter id="shadow" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <filter id="shadowSm" x="-6%" y="-10%" width="112%" height="126%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.05"/>
+    </filter>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrIndigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrEmerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <!-- Crisp Light Alabaster Canvas + Dot Grid -->
+  <rect width="2200" height="1480" fill="#F8FAFC"/>
+  <rect width="2200" height="1480" fill="url(#dotGrid)"/>
+
+  <!-- Executive Header Band -->
+  <rect x="0" y="0" width="2200" height="96" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="44" y="24" width="48" height="48" rx="12" fill="#0F172A"/>
+  <circle cx="68" cy="48" r="11" fill="none" stroke="#F59E0B" stroke-width="3"/>
+  <circle cx="68" cy="48" r="4" fill="#38BDF8"/>
+  <text x="110" y="46" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="26" font-weight="800" fill="#0F172A" text-anchor="start">ORYON — Reference System Architecture Blueprint</text>
+  <text x="110" y="70" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" fill="#64748B" text-anchor="start">Embodied 16-World AI Civilization  ·  Dual-Layer JEPA World Model  ·  Local Gemma 4  ·  6 Live Sarvam AI APIs  ·  Safe Desktop Automation</text>
+  <rect x="1712" y="26" width="194" height="42" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/>
+  <text x="1809" y="44" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#D97706" text-anchor="middle" letter-spacing="0.5px">SARVAM HACKATHON 2026</text>
+  <text x="1809" y="60" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="middle">Solo Build · Ahmad Shajahan</text>
+  <rect x="1920" y="26" width="236" height="42" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="2038" y="44" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#64748B" text-anchor="middle" letter-spacing="0.6px">ARCHITECTURE SPEC</text>
+  <text x="2038" y="60" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#0F172A" text-anchor="middle">v14.0 · Windows 11 · RTX 5050</text>
+
+<rect x="40" y="130" width="380" height="760" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="54" y="119" width="258.0" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="66" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#334155" text-anchor="start" letter-spacing="0.7px">1 · CLIENT &amp; INTERACTION LAYER</text>
+<rect x="354.0" y="119" width="52.0" height="22" rx="11" fill="#334155"/>
+<text x="380.0" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">LOCAL</text>
+<rect x="40" y="920" width="380" height="365" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="54" y="909" width="258.0" height="22" rx="6" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+<text x="66" y="924" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#059669" text-anchor="start" letter-spacing="0.7px">SECURITY, PRIVACY &amp; AUTH PLANE</text>
+<rect x="326.8" y="909" width="79.19999999999999" height="22" rx="11" fill="#059669"/>
+<text x="366.4" y="924" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">ZERO-LEAK</text>
+<rect x="475" y="130" width="525" height="440" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="489" y="119" width="258.0" height="22" rx="6" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="501" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB" text-anchor="start" letter-spacing="0.7px">2 · BACKEND ORCHESTRATION CORE</text>
+<rect x="934.0" y="119" width="52.0" height="22" rx="11" fill="#2563EB"/>
+<text x="960.0" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">:8765</text>
+<rect x="475" y="610" width="1140" height="345" rx="12" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="489" y="599" width="460.8" height="22" rx="6" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.2"/>
+<text x="501" y="614" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#4F46E5" text-anchor="start" letter-spacing="0.7px">3 · JEPA-INSPIRED LATENT WORLD MODEL (INTERNAL DATAFLOW)</text>
+<rect x="1521.8" y="599" width="79.19999999999999" height="22" rx="11" fill="#4F46E5"/>
+<text x="1561.4" y="614" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">NO PIXELS</text>
+<rect x="475" y="990" width="525" height="295" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="489" y="979" width="312.59999999999997" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="501" y="994" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#334155" text-anchor="start" letter-spacing="0.7px">6 · PERSISTENCE, TELEMETRY &amp; FALLBACK</text>
+<rect x="886.4" y="979" width="99.6" height="22" rx="11" fill="#334155"/>
+<text x="936.2" y="994" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">OFFLINE-SAFE</text>
+<rect x="1055" y="130" width="560" height="440" rx="12" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1069" y="119" width="351.59999999999997" height="22" rx="6" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.2"/>
+<text x="1081" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#D97706" text-anchor="start" letter-spacing="0.7px">4 · SARVAM AI CLOUD VOICE &amp; LANGUAGE PLANE</text>
+<rect x="1508.2" y="119" width="92.8" height="22" rx="11" fill="#D97706"/>
+<text x="1554.6" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">6 LIVE APIS</text>
+<rect x="1055" y="990" width="560" height="295" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1069" y="979" width="281.4" height="22" rx="6" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+<text x="1081" y="994" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#059669" text-anchor="start" letter-spacing="0.7px">5 · SAFE WINDOWS AUTOMATION PLANE</text>
+<rect x="1515.0" y="979" width="86.0" height="22" rx="11" fill="#059669"/>
+<text x="1558.0" y="994" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">TIER-GATED</text>
+<rect x="1670" y="130" width="490" height="1155" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1684" y="119" width="304.8" height="22" rx="6" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="1696" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#2563EB" text-anchor="start" letter-spacing="0.7px">7 · UNITY 6 URP 3D SIMULATION ENGINE</text>
+<rect x="2046.4" y="119" width="99.6" height="22" rx="11" fill="#2563EB"/>
+<text x="2096.2" y="134" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">D3D12 FL12.2</text>
+<rect x="62" y="165" width="336" height="138" rx="10" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 62 175 Q 62 165 72 165 L 388 165 Q 398 165 398 175 L 398 169 L 62 169 Z" fill="#334155"/>
+<text x="76" y="190" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">User &amp; Multimodal Input</text>
+<rect x="347.2" y="176" width="38.8" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="366.6" y="189" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">USER</text>
+<text x="76" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#334155" text-anchor="start">EN · ML · Manglish</text>
+<text x="76" y="227" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Laptop Mic (16 kHz Realtek Array)</text>
+<text x="76" y="244" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Adaptive NumPy Energy VAD (32 ms)</text>
+<text x="76" y="261" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Keyboard / HUD / In-World Chat Bar</text>
+<text x="76" y="278" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Auto-pauses when no window open</text>
+<rect x="62" y="326" width="336" height="148" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 62 336 Q 62 326 72 326 L 388 326 Q 398 326 398 336 L 398 330 L 62 330 Z" fill="#2563EB"/>
+<text x="76" y="351" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Browser Control HUD</text>
+<rect x="353.4" y="337" width="32.6" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="369.7" y="350" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">WEB</text>
+<text x="76" y="369" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#2563EB" text-anchor="start">http://127.0.0.1:8765</text>
+<text x="76" y="388" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Built React / Vite dist served by FastAPI</text>
+<text x="76" y="405" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Live transcript, themes &amp; privacy blur</text>
+<text x="76" y="422" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Connected WebSocket telemetry stream</text>
+<text x="76" y="439" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Gmail triage, Math Lab &amp; command bar</text>
+<rect x="62" y="498" width="336" height="168" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 62 508 Q 62 498 72 498 L 388 498 Q 398 498 398 508 L 398 502 L 62 502 Z" fill="#4F46E5"/>
+<text x="76" y="523" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Standalone 3D Client</text>
+<rect x="341.0" y="509" width="45.0" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="363.5" y="522" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">UNITY</text>
+<text x="76" y="541" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#4F46E5" text-anchor="start">ORYON.exe (2.43 GB · 959 MB RAM)</text>
+<text x="76" y="560" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Borderless Fullscreen 1920×1200 D3D12</text>
+<text x="76" y="577" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• OryonBackendBridge.cs (WS + REST)</text>
+<text x="76" y="594" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Press G to talk to nearest AI citizen</text>
+<text x="76" y="611" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• HUD quick-jump: Auto / Space / Map (M)</text>
+<text x="76" y="628" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Manual launch via START_ORYON_WORLD.bat</text>
+<rect x="62" y="690" width="336" height="166" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 62 700 Q 62 690 72 690 L 388 690 Q 398 690 398 700 L 398 694 L 62 694 Z" fill="#2563EB"/>
+<text x="76" y="715" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Local GPU Reasoning Host</text>
+<rect x="353.4" y="701" width="32.6" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="369.7" y="714" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">LLM</text>
+<text x="76" y="733" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#2563EB" text-anchor="start">Ollama · http://127.0.0.1:11434</text>
+<text x="76" y="752" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Primary: gemma4:e2b (0.43 s warm)</text>
+<text x="76" y="769" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Reasoning flag: think=false (low latency)</text>
+<text x="76" y="786" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Fallback: gemma4:e4b + contextual line</text>
+<text x="76" y="803" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• RTX 5050 Laptop GPU (7,910 MB VRAM)</text>
+<text x="76" y="820" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Started on-demand (no boot bloat!)</text>
+<rect x="62" y="956" width="336" height="146" rx="10" fill="#FFFFFF" stroke="#059669" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 62 966 Q 62 956 72 956 L 388 956 Q 398 956 398 966 L 398 960 L 62 960 Z" fill="#059669"/>
+<text x="76" y="981" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Identity &amp; Voice Gating</text>
+<rect x="347.2" y="967" width="38.8" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="366.6" y="980" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">GATE</text>
+<text x="76" y="999" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#059669" text-anchor="start">audio/speaker_verify.py</text>
+<text x="76" y="1018" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• 64-D MFCC acoustic + neural voiceprint</text>
+<text x="76" y="1035" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Blocks non-owner spoken commands</text>
+<text x="76" y="1052" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Auto-mute/pause when HUD/EXE closed</text>
+<text x="76" y="1069" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Global Emergency Abort: Ctrl+Shift+X</text>
+<rect x="62" y="1122" width="336" height="138" rx="10" fill="#FFFFFF" stroke="#DC2626" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 62 1132 Q 62 1122 72 1122 L 388 1122 Q 398 1122 398 1132 L 398 1126 L 62 1126 Z" fill="#DC2626"/>
+<text x="76" y="1147" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Credentials &amp; Policies</text>
+<rect x="347.2" y="1133" width="38.8" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="366.6" y="1146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">AUTH</text>
+<text x="76" y="1165" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#DC2626" text-anchor="start">OS Keyring · Tiered Safety</text>
+<text x="76" y="1184" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• PKCE Google OAuth -&gt; Credential Mgr</text>
+<text x="76" y="1201" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Tier-2 confirm: Gmail send &amp; file delete</text>
+<text x="76" y="1218" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• ORYON_AUTOMATION_DRY_RUN=1 test mode</text>
+<text x="76" y="1235" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• 0 secrets in git (verified via git grep)</text>
+<rect x="498" y="165" width="480" height="186" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 498 175 Q 498 165 508 165 L 968 165 Q 978 165 978 175 L 978 169 L 498 169 Z" fill="#2563EB"/>
+<text x="512" y="190" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">FastAPI + WebSocket Orchestrator</text>
+<rect x="921.0" y="176" width="45.0" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="943.5" y="189" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">ASYNC</text>
+<text x="512" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#2563EB" text-anchor="start">core/app.py · http://127.0.0.1:8765</text>
+<text x="512" y="227" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Async event bus broadcasting state, audio &amp; world commands</text>
+<text x="512" y="244" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• GET  /api/state, /api/mail/setup-guide, /api/agents/audio/{wav}</text>
+<text x="512" y="261" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• POST /api/chat, /api/agents/voice_command, /api/agents/speak</text>
+<text x="512" y="278" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• POST /api/jepa/step, /api/sarvam/eval, /api/sarvam/mode</text>
+<text x="512" y="295" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Path-traversal protection on WAV serving (safe basename check)</text>
+<text x="512" y="312" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Strict CORS, payload bounds &amp; error redaction</text>
+<rect x="498" y="372" width="232" height="174" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 498 382 Q 498 372 508 372 L 720 372 Q 730 372 730 382 L 730 376 L 498 376 Z" fill="#2563EB"/>
+<text x="512" y="397" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Intent Router</text>
+<rect x="666.8" y="383" width="51.2" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="692.4" y="396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">ROUTER</text>
+<text x="512" y="415" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#2563EB" text-anchor="start">core/agent_hub.py</text>
+<text x="512" y="434" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• EN / ML / Manglish regex</text>
+<text x="512" y="451" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• System fast-path first</text>
+<text x="512" y="468" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Unity world/flight second</text>
+<text x="512" y="485" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Talk-to-NPC fallback</text>
+<text x="512" y="502" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• LLM JSON planner backup</text>
+<text x="512" y="519" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Unicode NFC Malayalam</text>
+<rect x="746" y="372" width="232" height="174" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 746 382 Q 746 372 756 372 L 968 372 Q 978 372 978 382 L 978 376 L 746 376 Z" fill="#4F46E5"/>
+<text x="760" y="397" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Agent Session &amp; Prompts</text>
+<rect x="933.4" y="383" width="32.6" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="949.7" y="396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">HUB</text>
+<text x="760" y="415" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#4F46E5" text-anchor="start">core/agent_hub.py</text>
+<text x="760" y="434" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• 14 persistent AI profiles</text>
+<text x="760" y="451" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Injects JEPA mood, role,</text>
+<text x="760" y="468" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">  credits, world &amp; weather</text>
+<text x="760" y="485" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Last-12 memory window</text>
+<text x="760" y="502" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Maps citizen → Sarvam</text>
+<text x="760" y="519" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">  Clone or Bulbul speaker</text>
+<text x="500" y="646" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8" font-weight="500" fill="#4F46E5" text-anchor="start">Inspired by Yann LeCun&#x27;s Joint-Embedding Predictive Architecture  ·  core/jepa_world.py  (12-D -&gt; 16-D · 2.06 ms/tick · Online SGD · 14 Persistent Agents)</text>
+<rect x="498" y="672" width="146" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="571.0" y="697.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A" text-anchor="middle">State s_t</text>
+<text x="571.0" y="713.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">12-D physical/social</text>
+<rect x="684" y="668" width="186" height="66" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="777.0" y="697.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#4F46E5" text-anchor="middle">Context Encoder</text>
+<text x="777.0" y="713.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">tanh(Wₑ·s_t + bₑ)</text>
+<rect x="910" y="672" width="134" height="58" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="977.0" y="697.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#4F46E5" text-anchor="middle">Latent z_t</text>
+<text x="977.0" y="713.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">16-D normalized</text>
+<rect x="1084" y="672" width="152" height="58" rx="8" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="1160.0" y="697.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A" text-anchor="middle">Concat [z; e(a)]</text>
+<text x="1160.0" y="713.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">16 + 10 = 26-D</text>
+<rect x="1276" y="668" width="206" height="66" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="1379.0" y="697.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#4F46E5" text-anchor="middle">Action Predictor</text>
+<text x="1379.0" y="713.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">tanh(Wₚ·[z;e(a)] + bₚ)</text>
+<rect x="1504" y="672" width="92" height="58" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="1550.0" y="697.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#4F46E5" text-anchor="middle">ẑ_{t+1}</text>
+<text x="1550.0" y="713.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">predicted</text>
+<rect x="498" y="768" width="210" height="58" rx="8" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="603.0" y="793.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#D97706" text-anchor="middle">Candidate Action a_t</text>
+<text x="603.0" y="809.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">10 actions (patrol..rest)</text>
+<rect x="748" y="768" width="178" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="837.0" y="793.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A" text-anchor="middle">Next State s_{t+1}</text>
+<text x="837.0" y="809.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">EMA world encoder</text>
+<rect x="966" y="768" width="152" height="58" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="1042.0" y="793.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#4F46E5" text-anchor="middle">Target z_{t+1}</text>
+<text x="1042.0" y="809.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">16-D actual</text>
+<rect x="1164" y="764" width="210" height="66" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="1269.0" y="793.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#DC2626" text-anchor="middle">Energy Loss E</text>
+<text x="1269.0" y="809.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">‖z_{t+1} − ẑ_{t+1}‖²</text>
+<rect x="1414" y="768" width="182" height="58" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.4" filter="url(#shadowSm)"/>
+<text x="1505.0" y="793.0" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#059669" text-anchor="middle">Agent Decision</text>
+<text x="1505.0" y="809.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#475569" text-anchor="middle">argmin_a  E(z, ẑ)</text>
+<path d="M 644 701 L 684 701" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<path d="M 870 701 L 910 701" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<path d="M 1044 701 L 1084 701" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<path d="M 1236 701 L 1276 701" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<path d="M 1482 701 L 1504 701" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<path d="M 708 797 L 728 797 L 728 748 L 1160 748 L 1160 730" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrAmber)"/>
+<rect x="887.0" y="738.5" width="106.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+<text x="940" y="751.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#D97706" text-anchor="middle">action emb e(a)</text>
+<path d="M 926 797 L 966 797" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrSlate)"/>
+<path d="M 1118 797 L 1164 797" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrRose)"/>
+<path d="M 1550 730 L 1550 748 L 1269 748 L 1269 764" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrRose)"/>
+<path d="M 1374 797 L 1414 797" fill="none" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrEmerald)"/>
+<path d="M 1269 830 L 1269 856 L 1380 856 L 1380 734" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arrRose)"/>
+<rect x="1109.0" y="846.5" width="142.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.2"/>
+<text x="1180" y="859.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#DC2626" text-anchor="middle">Online SGD: Δ(Wₚ, bₚ)</text>
+<rect x="498" y="876" width="1096" height="62" rx="8" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.2"/>
+<text x="518" y="902" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#4F46E5" text-anchor="start" letter-spacing="0.5px">MEASURED 200-TICK CONVERGENCE  (core/jepa_world.py)</text>
+<text x="518" y="924" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#DC2626" text-anchor="start">Tick 0:  E = 0.1224</text>
+<text x="700" y="924" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#059669" text-anchor="start">→   Tick 200:  E = 0.0054  (−95.6%)</text>
+<text x="1010" y="924" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.6" font-weight="500" fill="#475569" text-anchor="start">HTTP /api/jepa/step:  p50 = 23.4 ms   ·   14 persistent agents</text>
+<polyline points="1450,892 1474,904 1498,914 1522,921 1546,926 1570,928" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="1450" cy="892" r="3.5" fill="#DC2626"/>
+<circle cx="1570" cy="928" r="3.5" fill="#059669"/>
+<text x="1078" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.2" font-weight="500" fill="#D97706" text-anchor="start">Base: https://api.sarvam.ai  ·  Switchable live via /api/sarvam/mode</text>
+<rect x="1076" y="178" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1076 188 Q 1076 178 1086 178 L 1316 178 Q 1326 178 1326 188 L 1326 182 L 1076 182 Z" fill="#D97706"/>
+<text x="1090" y="203" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">1. Instant Voice Clone</text>
+<text x="1090" y="221" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">POST /voices/clone</text>
+<text x="1090" y="240" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">Owner EN/ML · 841 ms · 93.1% sim</text>
+<rect x="1342" y="178" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1342 188 Q 1342 178 1352 178 L 1582 178 Q 1592 178 1592 188 L 1592 182 L 1342 182 Z" fill="#D97706"/>
+<text x="1356" y="203" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">2. Bulbul v3 / v4-flash</text>
+<text x="1356" y="221" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">POST /text-to-speech</text>
+<text x="1356" y="240" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">387 ms flash (~7× RT) · 95.4% v3</text>
+<rect x="1076" y="272" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1076 282 Q 1076 272 1086 272 L 1316 272 Q 1326 272 1326 282 L 1326 276 L 1076 276 Z" fill="#D97706"/>
+<text x="1090" y="297" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">3. Saaras v4 STT</text>
+<text x="1090" y="315" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">POST /speech-to-text</text>
+<text x="1090" y="334" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">codemix EN/ML/Manglish · 163 ms</text>
+<rect x="1342" y="272" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1342 282 Q 1342 272 1352 272 L 1582 272 Q 1592 272 1592 282 L 1592 276 L 1342 276 Z" fill="#D97706"/>
+<text x="1356" y="297" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">4. Sarvam Translate</text>
+<text x="1356" y="315" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">POST /translate</text>
+<text x="1356" y="334" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">10 Indic languages (sarvam-translate:v1)</text>
+<rect x="1076" y="366" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1076 376 Q 1076 366 1086 366 L 1316 366 Q 1326 366 1326 376 L 1326 370 L 1076 370 Z" fill="#D97706"/>
+<text x="1090" y="391" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">5. Text-LID</text>
+<text x="1090" y="409" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">POST /text-lid</text>
+<text x="1090" y="428" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">Auto script &amp; BCP-47 language ID</text>
+<rect x="1342" y="366" width="250" height="82" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1342 376 Q 1342 366 1352 366 L 1582 366 Q 1592 366 1592 376 L 1592 370 L 1342 370 Z" fill="#D97706"/>
+<text x="1356" y="391" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">6. Sarvam 105B</text>
+<text x="1356" y="409" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">POST /v1/chat/completions</text>
+<text x="1356" y="428" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">Optional cloud reasoning helper</text>
+<rect x="1076" y="464" width="516" height="86" rx="8" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.2"/>
+<text x="1092" y="485" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#D97706" text-anchor="start" letter-spacing="0.5px">CHARACTER → SARVAM VOICE PERSONA MAPPING</text>
+<text x="1092" y="508" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8" font-weight="600" fill="#0F172A" text-anchor="start">Raccoon → Ahmad Clone (EN/ML)     Robot → shubh     George → rahul</text>
+<text x="1092" y="530" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.2" font-weight="500" fill="#475569" text-anchor="start">Leela → priya (ML)     Stan → dev     Kuttan → gokul     Kabir → amit     Ananya → kavya</text>
+<rect x="1076" y="1024" width="252" height="118" rx="10" fill="#FFFFFF" stroke="#059669" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1076 1034 Q 1076 1024 1086 1024 L 1318 1024 Q 1328 1024 1328 1034 L 1328 1028 L 1076 1028 Z" fill="#059669"/>
+<text x="1090" y="1049" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Native C++ Win32 / UIA</text>
+<rect x="1283.4" y="1035" width="32.6" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1299.7" y="1048" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">DLL</text>
+<text x="1090" y="1067" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#059669" text-anchor="start">native/oryon_automate.dll</text>
+<text x="1090" y="1086" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Focus / cursor / SendInput</text>
+<text x="1090" y="1103" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Atomic abort flag (oa_abort)</text>
+<text x="1090" y="1120" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Active tab YouTube shortcuts</text>
+<rect x="1342" y="1024" width="250" height="118" rx="10" fill="#FFFFFF" stroke="#059669" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1342 1034 Q 1342 1024 1352 1024 L 1582 1024 Q 1592 1024 1592 1034 L 1592 1028 L 1342 1028 Z" fill="#059669"/>
+<text x="1356" y="1049" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Media &amp; Web Actions</text>
+<rect x="1541.2" y="1035" width="38.8" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1560.6" y="1048" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">LIVE</text>
+<text x="1356" y="1067" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#059669" text-anchor="start">tools/power_actions.py</text>
+<text x="1356" y="1086" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• FFmpeg gdigrab 1080p MP4</text>
+<text x="1356" y="1103" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Openverse HD wallpaper + yt-dlp</text>
+<text x="1356" y="1120" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Wiki + DDG + YouTube search</text>
+<rect x="1076" y="1156" width="252" height="110" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1076 1166 Q 1076 1156 1086 1156 L 1318 1156 Q 1328 1156 1328 1166 L 1328 1160 L 1076 1160 Z" fill="#D97706"/>
+<text x="1090" y="1181" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Gmail OAuth 2.0 (PKCE)</text>
+<rect x="1271.0" y="1167" width="45.0" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1293.5" y="1180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">OAUTH</text>
+<text x="1090" y="1199" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">mail/oauth.py + pipeline</text>
+<text x="1090" y="1218" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• gmail.modify + gmail.send</text>
+<text x="1090" y="1235" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Windows Credential Manager</text>
+<text x="1090" y="1252" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Voice alerts for new mail</text>
+<rect x="1342" y="1156" width="250" height="110" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1342 1166 Q 1342 1156 1352 1156 L 1582 1156 Q 1592 1156 1592 1166 L 1592 1160 L 1342 1160 Z" fill="#2563EB"/>
+<text x="1356" y="1181" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Browser DOM &amp; Games</text>
+<rect x="1547.4" y="1167" width="32.6" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1563.7" y="1180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">CDP</text>
+<text x="1356" y="1199" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#2563EB" text-anchor="start">tools/screen_browser.py</text>
+<text x="1356" y="1218" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Playwright CDP (:9222) Nth YT</text>
+<text x="1356" y="1235" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• ChatGPT &amp; Google Search</text>
+<text x="1356" y="1252" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Safe focus + key play control</text>
+<rect x="498" y="1024" width="232" height="118" rx="10" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 498 1034 Q 498 1024 508 1024 L 720 1024 Q 730 1024 730 1034 L 730 1028 L 498 1028 Z" fill="#334155"/>
+<text x="512" y="1049" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">SQLite &amp; State Stores</text>
+<rect x="691.6" y="1035" width="26.4" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="704.8" y="1048" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">DB</text>
+<text x="512" y="1067" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#334155" text-anchor="start">data/oryon.db + JSON</text>
+<text x="512" y="1086" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Turns, reminders, prefs</text>
+<text x="512" y="1103" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• jepa_world_state.json</text>
+<text x="512" y="1120" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• automation_audit.jsonl</text>
+<rect x="746" y="1024" width="232" height="118" rx="10" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 746 1034 Q 746 1024 756 1024 L 968 1024 Q 978 1024 978 1034 L 978 1028 L 746 1028 Z" fill="#334155"/>
+<text x="760" y="1049" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">TTS Disk Cache</text>
+<rect x="921.0" y="1035" width="45.0" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="943.5" y="1048" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">CACHE</text>
+<text x="760" y="1067" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#334155" text-anchor="start">data/tts_cache/</text>
+<text x="760" y="1086" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• SHA-256 keyed WAV clips</text>
+<text x="760" y="1103" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Instant repeat playback</text>
+<text x="760" y="1120" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• sarvam_eval_report.json</text>
+<rect x="498" y="1156" width="480" height="110" rx="10" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 498 1166 Q 498 1156 508 1156 L 968 1156 Q 978 1156 978 1166 L 978 1160 L 498 1160 Z" fill="#334155"/>
+<text x="512" y="1181" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Local Offline Voice Stack (Automatic Fallback)</text>
+<rect x="921.0" y="1167" width="45.0" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="943.5" y="1180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">LOCAL</text>
+<text x="512" y="1199" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#334155" text-anchor="start">ORYON_TTS_PROVIDER=local  ·  ORYON_STT_PROVIDER=local</text>
+<text x="512" y="1218" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• TTS: IndicF5 (Malayalam) + Kokoro-82M / Windows SAPI (English)</text>
+<text x="512" y="1235" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• STT: IndicConformer-600M (ML) + faster-whisper small.en (CUDA)</text>
+<rect x="1692" y="165" width="446" height="268" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1692 175 Q 1692 165 1702 165 L 2128 165 Q 2138 165 2138 175 L 2138 169 L 1692 169 Z" fill="#2563EB"/>
+<text x="1706" y="190" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">12 Connected Earth Worlds</text>
+<rect x="2056.2" y="176" width="69.80000000000001" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="2091.1" y="189" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">12 SCENES</text>
+<text x="1706" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#2563EB" text-anchor="start">HighwayPortalGate Loop + Fog Blending</text>
+<text x="1706" y="227" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_Home          — Cabin, TV, wildlife, dusk/night lights</text>
+<text x="1706" y="244" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_Puranadu      — 10 curved palms, lake, Kerala hut</text>
+<text x="1706" y="261" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_Camping       — 4-layer volumetric campfire + forest</text>
+<text x="1706" y="278" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_Meadow        — Pond, grazing patches, cottage</text>
+<text x="1706" y="295" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_MotelRoad     — Retro highway, diner, rooms</text>
+<text x="1706" y="312" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_SnowPeak      — Snow pass, frozen pond, snowfall</text>
+<text x="1706" y="329" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_CobaltCity    — Sky-Bridge + Citadel Command Deck</text>
+<text x="1706" y="346" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_LastTide      — Shipwreck cove, ocean shoreline</text>
+<text x="1706" y="363" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Earth_BridgeBay     — Sci-fi transit bay hub</text>
+<text x="1706" y="380" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• FantasticCity · AbandonedCity · FantasyVillage</text>
+<text x="1706" y="397" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• 24 Portal Gates · 55 drivable vehicles (incl. Herbie Beetle)</text>
+<rect x="1692" y="456" width="446" height="198" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1692 466 Q 1692 456 1702 456 L 2128 456 Q 2138 456 2138 466 L 2138 460 L 1692 460 Z" fill="#4F46E5"/>
+<text x="1706" y="481" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">4 Playable Space Worlds</text>
+<rect x="2062.4" y="467" width="63.6" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="2094.2" y="480" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">4 SCENES</text>
+<text x="1706" y="499" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#4F46E5" text-anchor="start">D:\3d Assets · 2K Optimized · pink=0</text>
+<text x="1706" y="518" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Space_SolarSystem  — Unlit Sun + 8 NASA planets + Saturn</text>
+<text x="1706" y="535" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Space_OrbitStation — BabbageStation (11 OBJ) + UpBase + Earth</text>
+<text x="1706" y="552" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Space_Moon         — MOON05 craters + EarthRise + −5.8g</text>
+<text x="1706" y="569" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Space_Taris        — Alien metropolis w/ night city lights</text>
+<text x="1706" y="586" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• RocketShip.glb + FleetCar_Coupe.glb + 2K Starfield Skybox</text>
+<text x="1706" y="603" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Smooth voice-triggered ascent (&gt;80 m verified PlayMode!)</text>
+<rect x="1692" y="678" width="446" height="232" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1692 688 Q 1692 678 1702 678 L 2128 678 Q 2138 678 2138 688 L 2138 682 L 1692 682 Z" fill="#D97706"/>
+<text x="1706" y="703" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">On-Device Unity AI &amp; Physics</text>
+<rect x="2074.8" y="689" width="51.2" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="2100.4" y="702" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">C# URP</text>
+<text x="1706" y="721" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#D97706" text-anchor="start">Assets/Scripts/ (73 C# mirrored in unity_src/)</text>
+<text x="1706" y="740" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• OryonLocalJepaBrain.cs   — 8-D offline latent world model</text>
+<text x="1706" y="757" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• OryonAutopilotController — Highway steer + turbo + rocket</text>
+<text x="1706" y="774" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• OryonAStarGrid.cs        — 2D obstacle-aware pathfinding</text>
+<text x="1706" y="791" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• OryonWorldBounds.cs      — Water &amp; tree-canopy guard</text>
+<text x="1706" y="808" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• ThunderVehicleController — Slope pitch, wheel spin, lights</text>
+<text x="1706" y="825" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• JepaAgentVisual.cs       — 3D spatial AudioSource WAV play</text>
+<text x="1706" y="842" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• DecemberAtmosphere.cs    — Rain/snow/wind + wet smoothness</text>
+<text x="1706" y="859" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• CampfireFlicker.cs       — 4-layer fire + burn recoil</text>
+<text x="1706" y="876" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• 120 / 120 grounded chars · 0 pink · 0 missing scripts</text>
+<rect x="1692" y="934" width="446" height="152" rx="10" fill="#FFFFFF" stroke="#059669" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1692 944 Q 1692 934 1702 934 L 2128 934 Q 2138 934 2138 944 L 2138 938 L 1692 938 Z" fill="#059669"/>
+<text x="1706" y="959" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Verified Performance (RTX 5050)</text>
+<rect x="2081.0" y="945" width="45.0" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="2103.5" y="958" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">BENCH</text>
+<text x="1706" y="977" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#059669" text-anchor="start">Direct3D 12 Feature Level 12.2</text>
+<text x="1706" y="996" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Geometry: 22,317,931 triangles across 16 worlds</text>
+<text x="1706" y="1013" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Standalone Player: ORYON.exe (2,435.3 MB)</text>
+<text x="1706" y="1030" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Live RAM: 958.7 MB  ·  VRAM: 4,315 / 8,151 MiB</text>
+<text x="1706" y="1047" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• GPU Temp: 56°C active / 52°C idle  ·  0 Player.log errors</text>
+<rect x="1692" y="1108" width="446" height="158" rx="10" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.45" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M 1692 1118 Q 1692 1108 1702 1108 L 2128 1108 Q 2138 1108 2138 1118 L 2138 1112 L 1692 1112 Z" fill="#334155"/>
+<text x="1706" y="1133" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A" text-anchor="start">Automated Test &amp; QA Gates</text>
+<rect x="2099.6" y="1119" width="26.4" height="19" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="2112.8" y="1132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">QA</text>
+<text x="1706" y="1151" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#334155" text-anchor="start">199 / 200 Automated  ·  25 / 26 Live</text>
+<text x="1706" y="1170" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Python pytest: 126 / 126 PASS (security, E2E, Phase 14)</text>
+<text x="1706" y="1187" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Unity EditMode: 55 / 55 PASS (16-world invariants)</text>
+<text x="1706" y="1204" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Unity PlayMode: 18 / 19 PASS (Space + Autopilot 2/2)</text>
+<text x="1706" y="1221" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">  (1 headless Puranadu palm-sway flake flagged honestly)</text>
+<text x="1706" y="1238" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="400" fill="#475569" text-anchor="start">• Live FFmpeg recording QA: 1920×1200 @ 30fps H.264 PASS</text>
+<path d="M 398 234 L 446 234 L 446 240 L 498 240" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrSlate)"/>
+<rect x="414.0" y="202.5" width="64.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
+<text x="446" y="215.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#334155" text-anchor="middle">PCM/Text</text>
+<path d="M 398 400 L 446 400 L 446 286 L 498 286" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrBlue)"/>
+<rect x="432.0" y="334.5" width="28.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="446" y="347.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#2563EB" text-anchor="middle">WS</text>
+<path d="M 398 582 L 446 582 L 446 330 L 498 330" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<rect x="417.0" y="478.5" width="58.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.2"/>
+<text x="446" y="491.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#4F46E5" text-anchor="middle">REST+WS</text>
+<path d="M 398 773 L 452 773 L 452 558 L 862 558 L 862 546" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrBlue)"/>
+<rect x="603.0" y="548.5" width="94.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="650" y="561.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#2563EB" text-anchor="middle">Ollama :11434</text>
+<path d="M 398 1028 L 458 1028 L 458 314 L 498 314" fill="none" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrEmerald)"/>
+<rect x="417.0" y="890.5" width="82.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
+<text x="458" y="903.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#059669" text-anchor="middle">allow/abort</text>
+<path d="M 862 546 L 862 610" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<rect x="836.0" y="572.5" width="52.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.2"/>
+<text x="862" y="585.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#4F46E5" text-anchor="middle">step()</text>
+<path d="M 978 258 L 1055 258" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrAmber)"/>
+<rect x="993.0" y="228.5" width="46.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+<text x="1016" y="241.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#D97706" text-anchor="middle">HTTPS</text>
+<path d="M 1615 360 L 1670 360" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrAmber)"/>
+<rect x="1625.0" y="330.5" width="34.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+<text x="1642" y="343.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#D97706" text-anchor="middle">WAV</text>
+<path d="M 978 500 L 1026 500 L 1026 590 L 1634 590 L 1634 1082 L 1615 1082" fill="none" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrEmerald)"/>
+<rect x="1295.0" y="580.5" width="70.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
+<text x="1330" y="593.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#059669" text-anchor="middle">execute()</text>
+<path d="M 614 546 L 614 588 L 464 588 L 464 1082 L 498 1082" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrSlate)"/>
+<rect x="447.0" y="955.5" width="34.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
+<text x="464" y="968.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#334155" text-anchor="middle">SQL</text>
+<path d="M 1515 955 L 1515 972 L 1652 972 L 1652 794 L 1670 794" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrIndigo)"/>
+<rect x="1336.0" y="962.5" width="148.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.2"/>
+<text x="1410" y="975.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#4F46E5" text-anchor="middle">JEPA sync (p50=23.4ms)</text>
+<path d="M 978 1272 L 1055 1272" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#arrSlate)"/>
+<rect x="984.0" y="1242.5" width="64.0" height="19" rx="9.5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
+<text x="1016" y="1255.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.4" font-weight="700" fill="#334155" text-anchor="middle">fallback</text>
+<rect x="40" y="1328" width="2120" height="86" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="68" y="1360" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#64748B" text-anchor="start" letter-spacing="0.7px">LEGEND &amp; PROTOCOLS</text>
+<line x1="68" y1="1388" x2="98" y2="1388" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/>
+<text x="106" y="1392" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="start">REST / WebSocket / Control</text>
+<line x1="400" y1="1388" x2="430" y2="1388" stroke="#4F46E5" stroke-width="3" stroke-linecap="round"/>
+<text x="438" y="1392" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="start">JEPA Latent Embeddings &amp; Sync</text>
+<line x1="732" y1="1388" x2="762" y2="1388" stroke="#D97706" stroke-width="3" stroke-linecap="round"/>
+<text x="770" y="1392" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="start">Sarvam AI Voice / TTS / WAV</text>
+<line x1="1064" y1="1388" x2="1094" y2="1388" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+<text x="1102" y="1392" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="start">Security Gates &amp; Win32 Tools</text>
+<line x1="1396" y1="1388" x2="1426" y2="1388" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+<text x="1434" y="1392" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="start">Energy Loss / Online SGD / Auth</text>
+<line x1="1728" y1="1388" x2="1758" y2="1388" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+<text x="1766" y="1392" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="start">Local IPC / SQLite / Fallback</text>
+<text x="40" y="1448" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="500" fill="#64748B" text-anchor="start">Public Repository: https://github.com/ahmadshajhan/ORYON   ·   Final Demo Video (5m 32s, 1080p): https://youtu.be/HgmUINbo6Ww   ·   Note: Native vector SVG (editable directly in Figma)</text>
+<text x="2160" y="1448" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#475569" text-anchor="end">Copyright © 2026 Ahmad Shajahan · All Rights Reserved</text>
+</svg>
