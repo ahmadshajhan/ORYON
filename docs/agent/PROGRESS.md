@@ -1,7 +1,7 @@
 # Progress (the agent keeps this current)
 
-Current phase: Sculpted `Sage` beard + `TechLead` coat pass, Home/Camping quest JSONs, `/api/worlds/relays` API (`58/58` EditMode, `21/21` PlayMode)
-Current task: Checkpoint commit on `oryon-v2`; next art pass noted for continuous lofted `TechLead` collar/mantle
+Current phase: Continuous lofted `TechLead` lab coat mantle verified in URP + `Home`/`Puranadu`/`Camping`/`Meadow`/`MotelRoad` sheets & quests (`58/58` EditMode, `21/21` PlayMode)
+Current task: Checkpoint commit on `oryon-v2`
 Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
@@ -98,11 +98,21 @@ Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/ory
     - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid4.xml`) -> **`58/58 passed, 0 failed`**.
     - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid4.xml`) -> **`21/21 passed, 0 failed`**.
     - Inspected Blender proofs (`Oryon_Sage_{fullbody,viseme_aa}.png`, `Oryon_TechLead_fullbody.png`) and Unity URP shots (`unity_{sage_speaking,leela_speaking,cast_overview}.png`).
+- **Continuous lofted `Oryon_TechLead` lab coat mantle + `Meadow` & `MotelRoad` world sheets/quests**
+  - Replaced `Oryon_TechLead`'s 11-cube collar array and detached front lapel bars with a single continuous lofted open-coat mantle (`build_continuous_mantle`, midpoint-subdivided + smoothed U-curve over neck, shoulders, and lapels with continuous green inner piping) in `tools/blender/build_oryon_vroid_cast.py`.
+  - Rebuilt `--only tech_lead`: `EL4CTEO check_export --file Oryon_TechLead.fbx --require materials uv skin morphs animation` -> **`ok: true, pass: true, errors: []`** (`32,259` tris, `148` bones, `66` morphs).
+  - Added `worlds/meadow.md` & `worlds/motelroad.md` (all 6 `oryon-world-story` sections), updated `worlds/world_relays.json` (`meadow_pond`, `motel_highway`), and added Unity quest JSONs `Assets/Resources/Quests/meadow_poisoned_pond.json` & `motel_stranded_travelers.json` (mirrored to `unity_src/`).
+  - Checks verified:
+    - `pytest tests/test_world_relays.py -v` -> **`4 passed in 3.74s`** (DFS-verified terminal branches for all 4 quest JSONs).
+    - Unity 6 pipeline (`UpgradePuranaduVerticalSlice.Run` -> `CaptureScreenshots` -> EditMode -> PlayMode): **all 4 stages exited `0`**.
+    - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid5.xml`) -> **`58/58 passed, 0 failed`**.
+    - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid5.xml`) -> **`21/21 passed, 0 failed`**.
+    - Inspected Blender close-up (`Oryon_TechLead_viseme_aa.png`, `fullbody.png`) and Unity URP close-up (`unity_leela_speaking.png`, `unity_cast_overview.png`): zero slats, zero blunt floating bars, zero chest clipping.
 
 ## Honest limitations & remaining owner items
-- **Close-up accessory polish (inspected in URP):**
+- **Close-up & scene notes (inspected in URP):**
   - `Oryon_Sage` (`unity_sage_speaking.png`): multi-strand beard completely clears his open mouth and eliminates the old flat white bib/trapezoid; side locks could be merged into one sculpted beard mesh in a future pass.
-  - `Oryon_TechLead` (`unity_leela_speaking.png`): mid-shot silhouette and back coat tail look clean with zero chest clipping, **but** in close-up the back collar reads as separate slats (cube array) and the front lapel strips end bluntly without wrapping over the shoulders — replace with a single continuous lofted open-coat mantle in the next art pass.
+  - `Oryon_TechLead` (`unity_leela_speaking.png`): **FIXED** — continuous lofted mantle + green inner piping looks clean in close-up and mid-shot with zero slats, zero blunt tops, and zero chest clipping.
   - `unity_cast_overview.png`: legacy background Christmas tree/foliage tints appear shifted under the Editor URP lighting capture (unrelated to cast FBXs); `Earth_Puranadu.unity` retains legacy background props so `PuranaduSceneTests` stays green.
   - `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories.
 - **Live uLipSync & Ollama LLM variance:** `OryonFacialLipSync.cs` is calibrated against real Sarvam EN/ML WAV formant bands using FFT spectral tilt, but `uLipSync` UPM package (`Burst` + `Mathematics`) is not yet installed. `BENCHMARK_RESULTS.md` measures the deterministic Python stack, not live Ollama LLM paraphrasing or Unity runtime frame times.

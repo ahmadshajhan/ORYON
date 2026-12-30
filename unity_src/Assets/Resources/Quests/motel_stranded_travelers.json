@@ -1,0 +1,62 @@
+{
+  "quest_id": "motel_stranded_travelers",
+  "title": "Stranded at Mile Forty",
+  "world": "Earth_MotelRoad",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Meet Arjun & Nyx at the motel radio porch, or Titan by the stalled supply rig.",
+      "weather_mood": "cold_fog",
+      "allowed_transitions": ["generator_shelter_first", "tow_relay_first"]
+    },
+    {
+      "id": "generator_shelter_first",
+      "choice": "generator_shelter_first",
+      "objective": "Restart the warm shelter generator and radio desk with Arjun and Nyx.",
+      "weather_mood": "cold_fog",
+      "allowed_transitions": ["shelter_done_check_rig"]
+    },
+    {
+      "id": "shelter_done_check_rig",
+      "choice": "generator_shelter_first",
+      "objective": "Travelers warm and blizzard signal decoded! Help Titan secure the road relay housing.",
+      "weather_mood": "dusk_clear",
+      "allowed_transitions": ["ending_generator_shelter_first"]
+    },
+    {
+      "id": "tow_relay_first",
+      "choice": "tow_relay_first",
+      "objective": "Winch the stalled supply rig off the bend and bolt the highway relay with Titan.",
+      "weather_mood": "cold_fog",
+      "allowed_transitions": ["rig_done_check_shelter"]
+    },
+    {
+      "id": "rig_done_check_shelter",
+      "choice": "tow_relay_first",
+      "objective": "Highway clear and gate glowing! Check Arjun's motel shelter before heading to Snow Peak.",
+      "weather_mood": "dusk_clear",
+      "allowed_transitions": ["ending_tow_relay_first"]
+    },
+    {
+      "id": "ending_generator_shelter_first",
+      "choice": "generator_shelter_first",
+      "is_terminal": true,
+      "objective": "Complete: Shelter powered and early Snow Peak blizzard signal decoded. Gate unlocked.",
+      "weather_mood": "dusk_clear",
+      "reward_credits": 150,
+      "reward_summary": "Warm amber-teal neon shines over the lobby; Nyx forwards early blizzard warnings to Snow Peak.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_tow_relay_first",
+      "choice": "tow_relay_first",
+      "is_terminal": true,
+      "objective": "Complete: Supply rig towed clear and road beacons online. Gate to Snow Peak unlocked.",
+      "weather_mood": "dusk_clear",
+      "reward_credits": 150,
+      "reward_summary": "Reflective curve beacons light the clean asphalt; Titan secures the mountain corridor to Snow Peak.",
+      "allowed_transitions": []
+    }
+  ]
+}

@@ -666,33 +666,85 @@ def _add_accessories(arm_obj: bpy.types.Object, spec: dict) -> None:
         add_world_accessory(f"{spec['name']}_Beard", "J_Bip_C_Head", bm, mb)
 
     if spec.get("lab_coat"):
-        # Tailored open white lab coat collar + lapels + green tech trim + flowing back tail (clear of legs!).
-        mc_w = _make_prop_mat(f"{spec['name']}_CoatWhite", (0.93, 0.95, 0.96, 1.0), 0.50)
-        mc_g = _make_prop_mat(f"{spec['name']}_CoatTrim", (0.06, 0.88, 0.36, 1.0), 0.25, 0.0, (0.06, 0.88, 0.36, 1.0), 1.4)
+        # Smooth continuous lofted open lab coat mantle (collar -> shoulders -> draped lapels) + split back tail.
+        # Replaces cube slats & blunt bars so close-up URP shots look seamless with zero chest clipping!
+        mc_w = _make_prop_mat(f"{spec['name']}_CoatWhite", (0.94, 0.96, 0.97, 1.0), 0.48)
+        mc_g = _make_prop_mat(f"{spec['name']}_CoatTrim", (0.06, 0.88, 0.36, 1.0), 0.24, 0.0, (0.06, 0.88, 0.36, 1.0), 1.4)
         hips_p = bhead("J_Bip_C_Hips")
         sh_w = abs(bhead("J_Bip_L_UpperArm").x - bhead("J_Bip_R_UpperArm").x)
         half_w = max(0.145, sh_w * 0.56)
 
-        # Popped coat collar + shoulder lapels weighted to UpperChest
+        def build_continuous_mantle(bm_coat: bmesh.types.BMesh, bm_trim: bmesh.types.BMesh) -> None:
+            # Smooth continuous spine from LEFT lower lapel -> up left chest -> over left shoulder ->
+            # around back neck collar -> over right shoulder -> down right chest -> RIGHT lower lapel.
+            spine = [
+                # (inner_pt, outer_pt) relative to chest_p
+                (mathutils.Vector((-half_w * 0.46,  0.118, -0.140)), mathutils.Vector((-half_w * 0.72,  0.106, -0.140))),
+                (mathutils.Vector((-half_w * 0.45,  0.122, -0.045)), mathutils.Vector((-half_w * 0.78,  0.106, -0.045))),
+                (mathutils.Vector((-half_w * 0.43,  0.118,  0.048)), mathutils.Vector((-half_w * 0.86,  0.088,  0.052))),
+                (mathutils.Vector((-half_w * 0.39,  0.072,  0.126)), mathutils.Vector((-half_w * 0.92,  0.036,  0.102))),
+                (mathutils.Vector((-half_w * 0.36, -0.008,  0.158)), mathutils.Vector((-half_w * 0.84, -0.046,  0.118))),
+                (mathutils.Vector((-half_w * 0.24, -0.068,  0.172)), mathutils.Vector((-half_w * 0.52, -0.098,  0.132))),
+                (mathutils.Vector(( 0.000,         -0.084,  0.178)), mathutils.Vector(( 0.000,         -0.116,  0.136))),
+                (mathutils.Vector(( half_w * 0.24, -0.068,  0.172)), mathutils.Vector(( half_w * 0.52, -0.098,  0.132))),
+                (mathutils.Vector(( half_w * 0.36, -0.008,  0.158)), mathutils.Vector(( half_w * 0.84, -0.046,  0.118))),
+                (mathutils.Vector(( half_w * 0.39,  0.072,  0.126)), mathutils.Vector(( half_w * 0.92,  0.036,  0.102))),
+                (mathutils.Vector(( half_w * 0.43,  0.118,  0.048)), mathutils.Vector(( half_w * 0.86,  0.088,  0.052))),
+                (mathutils.Vector(( half_w * 0.45,  0.122, -0.045)), mathutils.Vector(( half_w * 0.78,  0.106, -0.045))),
+                (mathutils.Vector(( half_w * 0.46,  0.118, -0.140)), mathutils.Vector(( half_w * 0.72,  0.106, -0.140))),
+            ]
+            # Catmull-like midpoint subdivision pass x2 for silky-smooth curvature
+            def subdiv(pts: list[tuple[mathutils.Vector, mathutils.Vector]]) -> list[tuple[mathutils.Vector, mathutils.Vector]]:
+                out = [pts[0]]
+                for i in range(len(pts) - 1):
+                    p0, o0 = pts[i]
+                    p1, o1 = pts[i + 1]
+                    out.append((p0.lerp(p1, 0.25), o0.lerp(o1, 0.25)))
+                    out.append((p0.lerp(p1, 0.75), o0.lerp(o1, 0.75)))
+                out.append(pts[-1])
+                return out
+
+            def smooth_pts(pts: list[tuple[mathutils.Vector, mathutils.Vector]], iters: int = 2) -> list[tuple[mathutils.Vector, mathutils.Vector]]:
+                cur = list(pts)
+                for _ in range(iters):
+                    nxt = [cur[0]]
+                    for i in range(1, len(cur) - 1):
+                        nxt.append((
+                            cur[i - 1][0] * 0.25 + cur[i][0] * 0.5 + cur[i + 1][0] * 0.25,
+                            cur[i - 1][1] * 0.25 + cur[i][1] * 0.5 + cur[i + 1][1] * 0.25,
+                        ))
+                    nxt.append(cur[-1])
+                    cur = nxt
+                return cur
+
+            curve = smooth_pts(subdiv(spine), iters=2)
+            rows_c = []
+            rows_t = []
+            for inn, out_p in curve:
+                v_in = bm_coat.verts.new(chest_p + inn)
+                v_mid = bm_coat.verts.new(chest_p + inn.lerp(out_p, 0.5))
+                v_out = bm_coat.verts.new(chest_p + out_p)
+                rows_c.append((v_in, v_mid, v_out))
+                # Continuous thin green inner-edge piping slightly proud of inner lapel curve
+                t_a = chest_p + inn + (inn - out_p).normalized() * 0.004 + mathutils.Vector((0.0, 0.003, 0.0))
+                t_b = chest_p + inn.lerp(out_p, 0.14) + mathutils.Vector((0.0, 0.004, 0.0))
+                rows_t.append((bm_trim.verts.new(t_a), bm_trim.verts.new(t_b)))
+
+            for i in range(len(rows_c) - 1):
+                a0, a1, a2 = rows_c[i]
+                b0, b1, b2 = rows_c[i + 1]
+                bm_coat.faces.new((a0, a1, b1, b0))
+                bm_coat.faces.new((a1, a2, b2, b1))
+                ta0, ta1 = rows_t[i]
+                tb0, tb1 = rows_t[i + 1]
+                bm_trim.faces.new((ta0, ta1, tb1, tb0))
+
+            bmesh.ops.solidify(bm_coat, geom=bm_coat.faces[:], thickness=0.012)
+            bmesh.ops.solidify(bm_trim, geom=bm_trim.faces[:], thickness=0.007)
+
         bm_c = bmesh.new()
         bm_t = bmesh.new()
-        # High collar arch behind neck
-        for i in range(11):
-            t = i / 10.0
-            a = math.pi * (0.08 + 0.84 * t)
-            cp = chest_p + mathutils.Vector((math.cos(a) * 0.088, -math.sin(a) * 0.072 - 0.015, 0.140))
-            m = mathutils.Matrix.Translation(cp) @ mathutils.Euler((0.18, 0.0, a - math.pi * 0.5), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.026, 0.010, 0.056, 1.0))
-            bmesh.ops.create_cube(bm_c, size=1.0, matrix=m)
-        # Dual draped open front lapels positioned CLEAR in front of the vest (zero chest clipping!)
-        for sgn in (-1.0, 1.0):
-            lp = chest_p + mathutils.Vector((sgn * (half_w * 0.66), 0.120, 0.018))
-            lm = mathutils.Matrix.Translation(lp) @ mathutils.Euler((0.02, sgn * 0.10, -sgn * 0.36), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.044, 0.012, 0.25, 1.0))
-            bmesh.ops.create_cube(bm_c, size=1.0, matrix=lm)
-            # Neon green inner edge stripe riding proud on lapel
-            tp = chest_p + mathutils.Vector((sgn * (half_w * 0.54), 0.128, 0.016))
-            tm = mathutils.Matrix.Translation(tp) @ mathutils.Euler((0.02, sgn * 0.09, -sgn * 0.36), "XYZ").to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((0.009, 0.010, 0.252, 1.0))
-            bmesh.ops.create_cube(bm_t, size=1.0, matrix=tm)
-        bmesh.ops.bevel(bm_c, geom=bm_c.edges[:], offset=0.004, segments=2, affect="EDGES", clamp_overlap=True)
+        build_continuous_mantle(bm_c, bm_t)
         add_world_accessory(f"{spec['name']}_CoatCollar", "J_Bip_C_UpperChest", bm_c, mc_w)
         add_world_accessory(f"{spec['name']}_CoatTrim", "J_Bip_C_UpperChest", bm_t, mc_g)
 

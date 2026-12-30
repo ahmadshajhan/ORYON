@@ -1,0 +1,62 @@
+{
+  "quest_id": "meadow_poisoned_pond",
+  "title": "The Poisoned Pond",
+  "world": "Earth_Meadow",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Speak with Ananya & Maya at the upper pond inlet, or George at the culvert sluice gate.",
+      "weather_mood": "misty_day",
+      "allowed_transitions": ["filter_reeds_first", "flush_sluice_first"]
+    },
+    {
+      "id": "filter_reeds_first",
+      "choice": "filter_reeds_first",
+      "objective": "Install charcoal and reed-bed baffles along the upper inlet with Ananya and Maya.",
+      "weather_mood": "misty_day",
+      "allowed_transitions": ["reeds_done_check_sluice"]
+    },
+    {
+      "id": "reeds_done_check_sluice",
+      "choice": "filter_reeds_first",
+      "objective": "Pond clearing up! Inspect George's culvert relay box to open Motel Road.",
+      "weather_mood": "clear_day",
+      "allowed_transitions": ["ending_filter_reeds_first"]
+    },
+    {
+      "id": "flush_sluice_first",
+      "choice": "flush_sluice_first",
+      "objective": "Divert the steel culvert valve away from the Meadow relay box with George.",
+      "weather_mood": "misty_day",
+      "allowed_transitions": ["sluice_done_check_reeds"]
+    },
+    {
+      "id": "sluice_done_check_reeds",
+      "choice": "flush_sluice_first",
+      "objective": "Relay dry and powered! Place a quick reed filter mat at the pond inlet for Ananya.",
+      "weather_mood": "clear_day",
+      "allowed_transitions": ["ending_flush_sluice_first"]
+    },
+    {
+      "id": "ending_filter_reeds_first",
+      "choice": "filter_reeds_first",
+      "is_terminal": true,
+      "objective": "Complete: Meadow pond crystal clear and rabbits returned. Gate to Motel Road unlocked.",
+      "weather_mood": "clear_day",
+      "reward_credits": 140,
+      "reward_summary": "Reed-bed planters line the turquoise pond; Ananya remembers you protected the meadow ecosystem first.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_flush_sluice_first",
+      "choice": "flush_sluice_first",
+      "is_terminal": true,
+      "objective": "Complete: Culvert relay fortified at full voltage. Gate to Motel Road unlocked.",
+      "weather_mood": "clear_day",
+      "reward_credits": 140,
+      "reward_summary": "Culvert floodlights and cyan relay cabinet glow bright; George logs boosted power readiness for Motel Road.",
+      "allowed_transitions": []
+    }
+  ]
+}

@@ -43,8 +43,8 @@
       "requires": ["camping_ridge"],
       "unlocks_gates": ["Earth_MotelRoad"],
       "initial_state": "dark",
-      "world_sheet": null,
-      "choice_branches": []
+      "world_sheet": "worlds/meadow.md",
+      "choice_branches": ["filter_reeds_first", "flush_sluice_first"]
     },
     {
       "relay_id": "motel_highway",
@@ -54,8 +54,8 @@
       "requires": ["meadow_pond"],
       "unlocks_gates": ["Earth_SnowPeak"],
       "initial_state": "dark",
-      "world_sheet": null,
-      "choice_branches": []
+      "world_sheet": "worlds/motelroad.md",
+      "choice_branches": ["generator_shelter_first", "tow_relay_first"]
     },
     {
       "relay_id": "snowpeak_beacon",

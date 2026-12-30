@@ -54,7 +54,7 @@ def test_relay_progression_and_persistence(tmp_path: pathlib.Path) -> None:
 
 
 def test_world_sheets_exist_for_first_three_connected_worlds() -> None:
-    for name in ("home.md", "puranadu.md", "camping.md"):
+    for name in ("home.md", "puranadu.md", "camping.md", "meadow.md", "motelroad.md"):
         p = REPO_ROOT / "worlds" / name
         assert p.exists(), f"Missing world sheet {p}"
         txt = p.read_text(encoding="utf-8")
@@ -66,7 +66,7 @@ def test_world_sheets_exist_for_first_three_connected_worlds() -> None:
 def test_unity_quest_json_graphs_valid() -> None:
     import json
     quest_dir = REPO_ROOT / "unity_src" / "Assets" / "Resources" / "Quests"
-    for fname in ("home_first_flicker.json", "camping_cedar_echoes.json"):
+    for fname in ("home_first_flicker.json", "camping_cedar_echoes.json", "meadow_poisoned_pond.json", "motel_stranded_travelers.json"):
         qp = quest_dir / fname
         assert qp.exists(), f"Missing quest JSON {qp}"
         data = json.loads(qp.read_text(encoding="utf-8"))
