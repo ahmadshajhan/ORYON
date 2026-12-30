@@ -34,6 +34,10 @@
 
 ## System Architecture & JEPA World Model
 
+![ORYON Full System Architecture](docs/images/ORYON_Architecture_Diagram.png)
+
+> **Full interactive Mermaid sequence diagram, JEPA equations table & complete 16-world atlas:** [docs/ARCHITECTURE_DEEP_DIVE.md](docs/ARCHITECTURE_DEEP_DIVE.md)
+
 ```mermaid
 flowchart LR
     U["User (Voice EN/ML/Manglish or Keyboard)"] --> M["Live Mic + Owner Voice Lock\n(Saaras v4 STT)"]
