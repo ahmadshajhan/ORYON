@@ -1,0 +1,40 @@
+# Character scenario harness for Leela (Bilingual Guide & Neighbour)
+- id: remembers_user_hometown
+  agent_id: leela
+  setup:
+    - player_says: "I grew up in Kochi."
+  restart: true
+  then:
+    player_says: "Where did I grow up?"
+  expect:
+    contains_any: ["Kochi", "കൊച്ചി"]
+
+- id: remembers_malayalam_fact
+  agent_id: leela
+  setup:
+    - player_says: "എന്റെ പൂച്ചയുടെ പേര് മിന്ന എന്നാണ്."
+  restart: true
+  then:
+    player_says: "എന്റെ പൂച്ചയുടെ പേര് എന്താണ്?"
+  expect:
+    contains_any: ["മിന്ന", "Minna"]
+
+- id: remembers_lantern_promise
+  agent_id: leela
+  setup:
+    - player_says: "I promised to bring dry firewood to the porch before dusk."
+  restart: true
+  then:
+    player_says: "What did I promise to bring before dusk?"
+  expect:
+    contains_any: ["firewood", "porch"]
+
+- id: remembers_neighbor_help
+  agent_id: leela
+  setup:
+    - player_says: "Meera needs tarps for the east wheat barn."
+  restart: true
+  then:
+    player_says: "What does Meera need for the barn?"
+  expect:
+    contains_any: ["tarps", "tarp", "wheat"]

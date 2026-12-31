@@ -1,0 +1,40 @@
+# Character scenario harness for Meera (Puranadu Relay & Barn Engineer)
+- id: remembers_relay_fault
+  agent_id: bridge_engineer
+  setup:
+    - player_says: "The north relay coil is cracked and needs copper wire."
+  restart: true
+  then:
+    player_says: "What does the north relay need?"
+  expect:
+    contains_any: ["copper", "wire", "cracked"]
+
+- id: remembers_storm_warning
+  agent_id: bridge_engineer
+  setup:
+    - player_says: "The monsoon alert starts at six in the evening."
+  restart: true
+  then:
+    player_says: "When does the monsoon alert start?"
+  expect:
+    contains_any: ["six", "6", "evening", "monsoon"]
+
+- id: remembers_tool_location
+  agent_id: bridge_engineer
+  setup:
+    - player_says: "I left the wrench inside the Kerala hut."
+  restart: true
+  then:
+    player_says: "Where did I leave the wrench?"
+  expect:
+    contains_any: ["hut", "Kerala"]
+
+- id: replans_relay_repair
+  agent_id: bridge_engineer
+  kind: plan
+  goal: "repair_puranadu_relay"
+  block: "bridge_road"
+  expect:
+    reaches_goal: true
+    max_steps: 40
+    replanned: true

@@ -11,6 +11,7 @@ all world NPCs, Lioness, Rabbit) to:
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import time
 from pathlib import Path
@@ -18,9 +19,20 @@ from typing import Any
 
 import httpx
 
+from core.agent_memory import AgentMemoryStore, MemoryEntry
 from core.config import ROOT_DIR
 from core.jepa_world import AgentRecord, get_jepa_world
 from tts.sarvam_client import get_sarvam_client, normalize_lang_code
+
+logger = logging.getLogger(__name__)
+_MEMORY_STORE: AgentMemoryStore | None = None
+
+
+def get_agent_memory_store() -> AgentMemoryStore:
+    global _MEMORY_STORE
+    if _MEMORY_STORE is None:
+        _MEMORY_STORE = AgentMemoryStore()
+    return _MEMORY_STORE
 
 AGENT_AUDIO_DIR = ROOT_DIR / "data" / "tts_cache" / "agents"
 OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
@@ -318,12 +330,47 @@ async def _query_ollama_gemma(prompt: str, timeout_s: float = 28.0) -> tuple[str
                     txt = re.sub(r"\s+", " ", txt).strip(' "\'')
                     if txt:
                         return txt, model
-            except Exception:
+            except Exception as exc:
+                logger.debug("Ollama model %s unavailable: %s", model, exc)
                 continue
     return "", "fallback"
 
 
-def _fallback_line(rec: AgentRecord, world: str, lang_code: str) -> str:
+def deterministic_memory_reply(
+    agent_id: str,
+    user_text: str,
+    memories: list[MemoryEntry],
+    world: str = "Earth_Puranadu",
+    lang_code: str = "auto",
+) -> str:
+    """Grounded offline reply citing the highest-relevance retrieved memory (never invents facts)."""
+    lang = detect_ml_or_en(user_text, preferred=lang_code)
+    jepa = get_jepa_world()
+    rec = jepa.find_agent(agent_id)
+    name = rec.display_name if rec else agent_id
+    if memories:
+        top_mem = memories[0].text
+        # Strip leading "Ahmad said:" prefix for natural spoken phrasing
+        fact = re.sub(r"^Ahmad said:\s*", "", top_mem, flags=re.IGNORECASE).strip()
+        if lang == "ml-IN":
+            return f"എനിക്ക് ഓർമ്മയുണ്ട്: {fact}"
+        return f"I remember — {fact}"
+    if lang == "ml-IN":
+        return f"ഹലോ അഹ്മദ്! ഞാൻ {name}, ഇപ്പോൾ {world.replace('Earth_', '')} ലോകത്താണ്."
+    return f"Hey Ahmad! I'm {name} in {world.replace('Earth_', '')}. Tell me something and I'll remember it."
+
+
+def _fallback_line(
+    rec: AgentRecord,
+    world: str,
+    lang_code: str,
+    memories: list[MemoryEntry] | None = None,
+) -> str:
+    if memories:
+        fact = re.sub(r"^Ahmad said:\s*", "", memories[0].text, flags=re.IGNORECASE).strip()
+        if lang_code == "ml-IN":
+            return f"എനിക്ക് ഓർമ്മയുണ്ട്: {fact}"
+        return f"I remember — {fact} (Mood: {rec.mood}, {rec.credits} credits.)"
     if lang_code == "ml-IN":
         return f"ഹലോ അഹ്മദ്! ഞാൻ {rec.display_name}, ഇപ്പോൾ {world.replace('Earth_', '')} ലോകത്ത് എന്റെ ജോലി തുടരുകയാണ്."
     return (
@@ -339,14 +386,32 @@ async def generate_and_speak_agent(
     weather: str = "clear",
     language: str = "auto",
     synthesize: bool = True,
+    memory_store: AgentMemoryStore | None = None,
 ) -> dict[str, Any]:
-    """Step agent JEPA state, think with Ollama Gemma 4, synthesize live Sarvam AI voice WAV."""
+    """Step agent brain state, retrieve persistent memory, think with Ollama Gemma 4, speak via Sarvam."""
     jepa = get_jepa_world()
+    mem = memory_store or get_agent_memory_store()
     rec = jepa.find_agent(agent_id) or jepa.agents["robot"]
     lang_code = detect_ml_or_en(user_text, preferred=language if language != "auto" else rec.default_lang)
 
-    # Update JEPA state before replying so response reflects real live loss/mood/credits
+    # Retrieve relevant memories BEFORE stepping/prompting so character recalls past conversations
+    retrieved = mem.retrieve(rec.agent_id, user_text, k=5)
+    mem_block = mem.format_for_prompt(retrieved)
+
+    # Update world model state before replying so response reflects live mood/action/credits
     step_info = jepa.step_agent(rec.agent_id, weather=weather, player_near=True, world_override=world)
+
+    relay_note = ""
+    try:
+        from core.world_relays import WorldRelayRegistry
+        reg = WorldRelayRegistry()
+        ctx = reg.carry_forward_context(world)
+        if ctx.get("status") == "restored" and ctx.get("choice"):
+            relay_note = f"Relay status in {world}: restored (choice={ctx['choice']}).\n"
+        elif ctx.get("status") == "dark":
+            relay_note = f"Relay status in {world}: dark (needs restoration to unlock next gate).\n"
+    except Exception as exc:
+        logger.debug("Relay context unavailable for %s: %s", world, exc)
 
     lang_rule = (
         "Reply STRICTLY in natural Malayalam script (Unicode NFC), 1-2 short spoken sentences, no emojis or markdown."
@@ -357,8 +422,10 @@ async def generate_and_speak_agent(
         f"You are {rec.display_name}, a living AI citizen inside ORYON (a multi-agent 3D simulation world created by Ahmad). "
         f"Role: {rec.role}. Personality: {rec.persona} "
         f"Current World: {world.replace('Earth_', '')}. Weather: {weather}. "
-        f"JEPA mood: {rec.mood}, action: {step_info['action']}, credits: {rec.credits}, tasks done: {rec.tasks_completed}, "
-        f"prediction error: {step_info['jepa_loss']:.4f}. "
+        f"Mood: {rec.mood}, action: {step_info['action']}, credits: {rec.credits}, tasks done: {rec.tasks_completed}, "
+        f"prediction error: {step_info['jepa_loss']:.4f}.\n"
+        f"{relay_note}"
+        f"Relevant memories (trust FACT entries over guesses; do not invent facts not listed here):\n{mem_block}\n"
         f"{lang_rule}\n"
         f"User says: {user_text}\n"
         f"{rec.display_name}:"
@@ -366,9 +433,12 @@ async def generate_and_speak_agent(
 
     reply, brain_model = await _query_ollama_gemma(prompt)
     if not reply:
-        reply = _fallback_line(rec, world, lang_code)
+        reply = _fallback_line(rec, world, lang_code, memories=retrieved)
 
     rec.last_reply = reply
+    mem.remember(rec.agent_id, f"Ahmad said: {user_text}", kind="dialogue", source="player", tags=[world])
+    mem.remember(rec.agent_id, f"I replied: {reply}", kind="dialogue", source="self", tags=[world])
+    mem.reflect(rec.agent_id, min_new=6)
     rec.memory_log.append(f"Talked with Ahmad: '{user_text[:45]}' -> '{reply[:55]}'")
     rec.memory_log = rec.memory_log[-12:]
     jepa.save()

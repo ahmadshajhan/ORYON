@@ -4,14 +4,22 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import re
 import time
 from typing import Any
 
+logger = logging.getLogger(__name__)
+
 import httpx
 import numpy as np
-import sounddevice as sd
 import soundfile as sf
+
+try:
+    import sounddevice as sd
+except Exception as _sd_exc:
+    logger.debug("sounddevice unavailable (headless audio): %s", _sd_exc)
+    sd = None  # type: ignore[assignment]
 
 from core.config import ROOT_DIR, load_config
 from core.state import AssistantState, OryonStateMachine
@@ -114,6 +122,9 @@ class TTSRouter:
 
     async def play_wav_bytes(self, wav_bytes: bytes, cancel_gen: int) -> None:
         if not wav_bytes or self.state.cancel_generation != cancel_gen:
+            return
+        if sd is None:
+            logger.debug("Skipping audio playback: sounddevice unavailable")
             return
         data, sr = sf.read(io.BytesIO(wav_bytes), dtype="float32")
         if data.ndim > 1:
@@ -242,8 +253,8 @@ class TTSRouter:
                     prod_task.cancel()
                     try:
                         await prod_task
-                    except (asyncio.CancelledError, Exception):
-                        pass
+                    except (asyncio.CancelledError, Exception) as exc:
+                        logger.debug("TTS producer task cancelled/stopped: %s", exc)
                 if self.state.cancel_generation == cancel_gen:
                     await self.state.set_state(done_state, reason="tts_done")
         return first_chunk_ms

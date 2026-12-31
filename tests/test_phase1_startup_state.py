@@ -7,7 +7,12 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from core.app import app, runtime
+from core.auth import get_session_token
 from core.state import AssistantState, OryonStateMachine
+
+
+def _client() -> TestClient:
+    return TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
 
 
 def test_state_machine_has_all_required_phase1_states() -> None:
@@ -35,7 +40,7 @@ def test_state_machine_has_all_required_phase1_states() -> None:
 
 
 def test_api_state_and_health_doctor_plain_english() -> None:
-    c = TestClient(app)
+    c = _client()
     st = c.get("/api/state")
     assert st.status_code == 200
     assert "status_detail" in st.json()
@@ -50,7 +55,7 @@ def test_api_state_and_health_doctor_plain_english() -> None:
 
 
 def test_llm_crash_sets_error_then_recovers_never_stuck_thinking() -> None:
-    c = TestClient(app)
+    c = _client()
     seen_states: list[str] = []
     orig_bc = runtime.state.broadcast
     orig_stream = runtime.llm.stream_turn
@@ -84,7 +89,7 @@ def test_edge_dgpu_registry_pin_and_bugs_md() -> None:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\DirectX\UserGpuPreferences") as k:
             val, _ = winreg.QueryValueEx(k, r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
             assert "GpuPreference=2" in str(val)
-    bugs = Path(r"C:\Assistant\BUGS.md")
+    bugs = Path(__file__).resolve().parents[1] / "BUGS.md"
     assert bugs.exists()
     txt = bugs.read_text(encoding="utf-8")
     assert "B-01" in txt and "B-22" in txt

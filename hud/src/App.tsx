@@ -823,8 +823,10 @@ export function App() {
           });
           return;
         }
-        sendWs({ type: "confirm_latest", approved: true });
-        setTier2(null);
+        if (tier2Ref.current) {
+          sendWs({ type: "confirm_action", action_id: tier2Ref.current.action_id, approved: true });
+          setTier2(null);
+        }
       },
       onDismissOverlay: () => {
         setDebugOn(false);

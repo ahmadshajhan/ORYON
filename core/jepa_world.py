@@ -14,6 +14,7 @@ Inspired by Yann LeCun's Joint-Embedding Predictive Architecture (JEPA):
 from __future__ import annotations
 
 import json
+import logging
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -22,6 +23,8 @@ from typing import Any
 import numpy as np
 
 from core.config import ROOT_DIR
+
+logger = logging.getLogger(__name__)
 
 STATE_DIM = 12
 LATENT_DIM = 16
@@ -249,17 +252,31 @@ def default_civilization() -> list[AgentRecord]:
 class JepaWorldModel:
     """Compact online-learning JEPA latent predictor powering all autonomous ORYON agents."""
 
-    def __init__(self, state_path: Path = STATE_PATH, seed: int = 42, lr: float = 0.04) -> None:
+    def __init__(self, state_path: Path = STATE_PATH, seed: int = 42, lr: float = 0.055) -> None:
         self.state_path = Path(state_path)
         self.lr = lr
         rng = np.random.default_rng(seed)
-        # Fixed random-projection context encoder (stabilizes online target embeddings)
-        self.W_enc = rng.normal(0.0, 0.35, size=(LATENT_DIM, STATE_DIM)).astype(np.float32)
+        self._rng = np.random.default_rng(seed + 1009)
+        # Structured learnable context encoder: preserves interpretable wellbeing axes + mixing dims
+        # (trained slowly with anti-collapse variance regularization, bounded by tanh in [-1, 1]).
+        w_init = np.zeros((LATENT_DIM, STATE_DIM), dtype=np.float32)
+        for i in range(STATE_DIM):
+            w_init[i, i] = 0.90
+        # 4 extra coupled wellbeing/environment features
+        w_init[12, 0], w_init[12, 1] = 0.55, -0.55   # energy - hunger
+        w_init[13, 2], w_init[13, 3] = 0.55, -0.65   # social - threat
+        w_init[14, 4], w_init[14, 7] = 0.50, -0.35   # work - weather severity
+        w_init[15, 0], w_init[15, 3] = 0.50, -0.60   # energy - threat
+        w_init += rng.normal(0.0, 0.04, size=(LATENT_DIM, STATE_DIM)).astype(np.float32)
+        self.W_enc = w_init
         self.b_enc = np.zeros(LATENT_DIM, dtype=np.float32)
+        self._z_history: list[np.ndarray] = []
         # Trainable action-conditioned predictor: [z_t (16), action_onehot (10)] -> z_hat_{t+1} (16)
         in_dim = LATENT_DIM + len(ACTIONS)
-        self.W_pred = rng.normal(0.0, 0.18, size=(LATENT_DIM, in_dim)).astype(np.float32)
+        self.W_pred = rng.normal(0.0, 0.08, size=(LATENT_DIM, in_dim)).astype(np.float32)
         self.b_pred = np.zeros(LATENT_DIM, dtype=np.float32)
+        self._recent_actions: dict[str, list[str]] = {}
+        self._action_visits: dict[str, dict[str, int]] = {}
 
         self.step_count: int = 0
         self.loss_history: list[float] = []
@@ -296,8 +313,8 @@ class JepaWorldModel:
                                 setattr(cur, k, adict[k])
                         if isinstance(adict.get("memory_log"), list):
                             cur.memory_log = [str(m) for m in adict["memory_log"]][-12:]
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to load JEPA state from %s (reinitializing defaults): %s", self.state_path, exc)
 
     def save(self) -> None:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -342,37 +359,63 @@ class JepaWorldModel:
         x = np.concatenate([z, a])
         return np.tanh(self.W_pred @ x + self.b_pred)
 
-    @staticmethod
-    def _transition_dynamics(rec: AgentRecord, action: str, weather: str) -> None:
-        """Grounded environment dynamics updating agent needs, jobs, and civilization economy."""
-        rec.hunger = float(np.clip(rec.hunger + (0.04 if rec.species != "robot" else 0.0), 0.0, 1.0))
-        rec.energy = float(np.clip(rec.energy - 0.03, 0.05, 1.0))
-        is_storm = weather.lower() in ("rain", "storm")
+    def _transition_dynamics(
+        self,
+        rec: AgentRecord,
+        action: str,
+        weather: str,
+        repeat_count: int = 0,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        """Uncertain, weather-coupled environment dynamics updating agent needs and economy."""
+        wx = weather.lower()
+        is_storm = wx in ("storm", "snow")
+        is_rain = wx == "rain"
+        is_bad_wx = is_storm or is_rain
+        # Base metabolic drain amplified by harsh weather outdoors
+        noise_e = float(rng.normal(0.0, 0.015)) if rng is not None else 0.0
+        noise_h = float(rng.normal(0.0, 0.01)) if rng is not None else 0.0
+        wx_drain = 0.08 if is_storm else (0.04 if is_rain else 0.0)
+        sheltered = action in ("enter_building", "rest_recharge")
+        rec.hunger = float(np.clip(rec.hunger + (0.055 if rec.species != "robot" else 0.015) + noise_h, 0.0, 1.0))
+        rec.energy = float(np.clip(rec.energy - 0.035 - (0.0 if sheltered else wx_drain) + noise_e, 0.05, 1.0))
+        rec.social = float(np.clip(rec.social - 0.025, 0.0, 1.0))
+        if is_storm and not sheltered:
+            rec.threat = float(np.clip(rec.threat + 0.06, 0.0, 1.0))
+
+        # Small seeded failure chance for outdoor actions in storms
+        failed = bool(rng is not None and is_storm and not sheltered and rng.random() < 0.12)
 
         if action == "flee_threat":
-            rec.threat = max(0.0, rec.threat - 0.45)
-            rec.energy = max(0.05, rec.energy - 0.08)
+            rec.threat = float(np.clip(rec.threat - (0.28 if failed else 0.52), 0.0, 1.0))
+            rec.energy = float(np.clip(rec.energy - 0.04, 0.05, 1.0))
             rec.mood = "alert"
         elif action == "rest_recharge":
-            rec.energy = min(1.0, rec.energy + 0.32)
+            gain = 0.36 if not is_storm else 0.28
+            rec.energy = float(np.clip(rec.energy + gain, 0.05, 1.0))
             rec.mood = "calm"
         elif action == "graze_forage":
-            rec.hunger = max(0.0, rec.hunger - 0.38)
+            rec.hunger = float(np.clip(rec.hunger - (0.22 if failed else 0.42), 0.0, 1.0))
+            rec.energy = float(np.clip(rec.energy + 0.05, 0.05, 1.0))
             rec.mood = "content"
         elif action == "work_task":
-            rec.work_progress += 0.34
-            if rec.work_progress >= 1.0:
-                rec.work_progress = 0.1
-                rec.tasks_completed += 1
-                rec.credits += 45 if rec.species == "robot" else 30
-                rec.memory_log.append(f"Completed job #{rec.tasks_completed} in {rec.world}")
-                rec.memory_log = rec.memory_log[-12:]
-            rec.mood = "focused"
+            if not failed:
+                rec.work_progress += 0.34
+                if rec.work_progress >= 1.0:
+                    rec.work_progress = 0.1
+                    rec.tasks_completed += 1
+                    rec.credits += 45 if rec.species == "robot" else 30
+                    rec.memory_log.append(f"Completed job #{rec.tasks_completed} in {rec.world}")
+                    rec.memory_log = rec.memory_log[-12:]
+            rec.mood = "focused" if not failed else "frustrated"
         elif action == "greet_player":
-            rec.social = min(1.0, rec.social + 0.25)
+            # Diminishing social gain stops agents spamming greet_player forever
+            soc_gain = 0.28 / (1.0 + 0.75 * repeat_count)
+            rec.social = float(np.clip(rec.social + soc_gain, 0.0, 1.0))
             rec.mood = "happy"
         elif action == "enter_building":
-            rec.energy = min(1.0, rec.energy + (0.18 if is_storm else 0.08))
+            rec.energy = float(np.clip(rec.energy + (0.24 if is_bad_wx else 0.10), 0.05, 1.0))
+            rec.threat = float(np.clip(rec.threat - (0.18 if is_bad_wx else 0.04), 0.0, 1.0))
             rec.mood = "cozy"
         elif action == "board_cobalt":
             rec.world = "Earth_CobaltCity"
@@ -383,31 +426,46 @@ class JepaWorldModel:
             rec.world = WORLD_LIST[idx]
             rec.mood = "adventurous"
         else:
-            rec.social = float(np.clip(rec.social + 0.03, 0.0, 1.0))
+            rec.social = float(np.clip(rec.social + 0.04, 0.0, 1.0))
             rec.mood = "curious"
 
     def _intrinsic_value(self, rec: AgentRecord, action: str, weather: str, player_near: bool) -> float:
-        """Role-aware utility prior combined with JEPA predicted-state surprise energy."""
-        v = 0.10
-        if rec.threat > 0.45 and action == "flee_threat":
-            v += 2.2
-        if rec.energy < 0.32 and action == "rest_recharge":
-            v += 1.4
-        if rec.species == "animal" and rec.hunger > 0.48 and action == "graze_forage":
-            v += 1.5
-        if player_near and rec.species != "animal" and action == "greet_player":
-            v += 1.15
-        if weather.lower() in ("rain", "storm") and rec.species != "animal" and action == "enter_building":
+        """Minimal role/emergency prior so the learned forward model genuinely steers decisions."""
+        v = 0.0
+        # Reserve strong priors strictly for immediate acute survival emergencies
+        if rec.threat > 0.75 and action == "flee_threat":
+            v += 1.2
+        if rec.hunger > 0.80 and rec.species != "robot" and action == "graze_forage":
+            v += 1.0
+        if rec.energy < 0.20 and action == "rest_recharge":
             v += 0.9
+        # Gentle personality/role nudges (small enough that predicted latent outcomes dominate!)
+        recent = self._recent_actions.get(rec.agent_id, [])
+        rep = sum(1 for a in recent[-4:] if a == action)
+        if rep > 0:
+            v -= 0.09 * rep
         if rec.species in ("robot", "human") and action == "work_task":
-            v += 0.72 + (0.25 if rec.energy > 0.5 else 0.0)
+            v += 0.04
+        if player_near and rec.species != "animal" and action == "greet_player" and rep == 0:
+            v += 0.05
         if rec.agent_id == "officer_stan" and action == "board_cobalt":
-            v += 0.65
-        if rec.agent_id in ("george", "raccoon") and action == "drive_world" and rec.energy > 0.6:
-            v += 0.55
+            v += 0.03
         if action == "walk_patrol":
-            v += 0.35
+            v += 0.01
         return v
+
+    def _regularize_encoder(self, z_next: np.ndarray) -> None:
+        """Gentle SIGReg-inspired anti-collapse nudge keeping latent dimensions active and decorrelated."""
+        self._z_history.append(z_next.copy())
+        if len(self._z_history) > 64:
+            self._z_history = self._z_history[-64:]
+        if len(self._z_history) == 64:
+            Z = np.stack(self._z_history, axis=0)
+            stds = np.std(Z, axis=0)
+            collapsed = stds < 0.06
+            if np.any(collapsed):
+                self.W_enc[collapsed] *= 1.015
+                np.clip(self.W_enc, -2.5, 2.5, out=self.W_enc)
 
     def step_agent(
         self,
@@ -429,11 +487,21 @@ class JepaWorldModel:
         s_t = self._state_vec(rec, weather=weather, time_of_day=time_of_day, player_near=player_near)
         z_t = self.encode(s_t)
 
-        # Ideal safe-goal target embedding for surprise minimization
-        goal_rec = AgentRecord(**{**asdict(rec), "energy": 0.9, "hunger": 0.1, "social": 0.85, "threat": 0.0, "work_progress": 0.9})
+        # Ideal high-wellbeing goal embedding in latent space
+        goal_rec = AgentRecord(**{
+            **asdict(rec),
+            "energy": 0.96,
+            "hunger": 0.04,
+            "social": 0.92,
+            "threat": 0.0,
+            "work_progress": 0.85,
+        })
         z_goal = self.encode(self._state_vec(goal_rec, weather=weather, time_of_day=time_of_day, player_near=player_near))
 
-        # Evaluate candidate actions via latent forward model
+        # Evaluate candidate actions primarily via the learned latent forward model
+        # (with decaying optimistic count bonus so the online predictor samples every action
+        # instead of locking into a single suboptimal action from random initialization)
+        visits = self._action_visits.setdefault(rec.agent_id, {})
         best_action = "walk_patrol"
         best_score = -1e9
         best_pred = z_t
@@ -444,19 +512,28 @@ class JepaWorldModel:
                 continue
             z_hat = self.predict_next(z_t, i)
             goal_energy = float(np.sum((z_hat - z_goal) ** 2))
-            val = self._intrinsic_value(rec, act, weather, player_near) - 0.18 * goal_energy
+            explore_bonus = 0.35 / (1.0 + visits.get(act, 0))
+            val = self._intrinsic_value(rec, act, weather, player_near) + explore_bonus - 1.35 * goal_energy
             if val > best_score:
                 best_score = val
                 best_action = act
                 best_pred = z_hat
 
-        # Execute real dynamics & observe z_{t+1}
+        visits[best_action] = visits.get(best_action, 0) + 1
+
+        recent = self._recent_actions.setdefault(rec.agent_id, [])
+        repeat_count = sum(1 for a in recent[-5:] if a == best_action)
+        recent.append(best_action)
+        if len(recent) > 12:
+            self._recent_actions[rec.agent_id] = recent[-12:]
+
+        # Execute uncertain weather-coupled dynamics & observe z_{t+1}
         rec.last_action = best_action
-        self._transition_dynamics(rec, best_action, weather)
+        self._transition_dynamics(rec, best_action, weather, repeat_count=repeat_count, rng=self._rng)
         s_next = self._state_vec(rec, weather=weather, time_of_day=time_of_day, player_near=player_near)
         z_next = self.encode(s_next)
 
-        # Online JEPA prediction error E(z_{t+1}, z_hat_{t+1}) + SGD update on W_pred, b_pred
+        # Online prediction error E(z_{t+1}, z_hat_{t+1}) + SGD update on W_pred, b_pred
         err = best_pred - z_next
         loss = float(np.mean(err ** 2))
         a_oh = np.zeros(len(ACTIONS), dtype=np.float32)
@@ -465,12 +542,12 @@ class JepaWorldModel:
         grad_tanh = err * (1.0 - best_pred ** 2)
         self.W_pred -= self.lr * np.outer(grad_tanh, x)
         self.b_pred -= self.lr * grad_tanh
-        # Mild weight decay keeps online updates numerically bounded
-        self.W_pred *= 0.9995
+        self.W_pred *= 0.9999
+        self._regularize_encoder(z_next)
 
         rec.last_jepa_loss = round(loss, 5)
         rec.last_thought = (
-            f"JEPA chose '{best_action}' in {rec.world} (mood={rec.mood}, loss={loss:.4f}, credits={rec.credits})."
+            f"Model chose '{best_action}' in {rec.world} (mood={rec.mood}, loss={loss:.4f}, credits={rec.credits})."
         )
         return {
             "agent_id": rec.agent_id,

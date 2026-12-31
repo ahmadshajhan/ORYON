@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import sys
 import time
 import uuid
+
+logger = logging.getLogger(__name__)
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -22,17 +25,26 @@ if hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("stdio UTF-8 reconfigure skipped: %s", exc)
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from audio.capture import AudioPipeline
 from core.alerts import ProactiveAlertEngine
+from core.auth import (
+    CONFIRM_TTL_SECONDS,
+    SESSION_COOKIE,
+    check_http_request,
+    check_ws_request,
+    get_session_token,
+    is_allowed_host,
+    is_allowed_origin,
+)
 from core.config import ROOT_DIR, load_config
 from core.harness import OryonHarness
 from core.memory import OryonMemory, nfc
@@ -72,7 +84,7 @@ class ChatRequest(BaseModel):
 
 
 class ConfirmRequest(BaseModel):
-    approved: bool
+    approved: bool = False
 
 
 class AliasRequest(BaseModel):
@@ -721,18 +733,20 @@ class OryonRuntime:
 
         # Check if user confirmed/rejected a pending Tier 2 action via voice
         if self.state.pending_confirmations:
-            low = clean_in.lower()
-            yes_words = ("yes", "confirm", "approve", "proceed", "ok", "അതെ", "ശരി", "ചെയ്യൂ")
-            no_words = ("no", "cancel", "stop", "reject", "വേണ്ട", "നിർത്തൂ", "റദ്ദാക്കൂ")
-            for conf in list(self.state.pending_confirmations.values()):
-                if any(w in low for w in yes_words):
-                    conf.approved = True
-                    conf.event.set()
-                    return {"text": "Confirmed.", "timings": timings.to_dict()}
-                if any(w in low for w in no_words):
-                    conf.approved = False
-                    conf.event.set()
-                    return {"text": "Cancelled.", "timings": timings.to_dict()}
+            self.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
+        if len(self.state.pending_confirmations) == 1:
+            low = clean_in.lower().strip()
+            yes_re = re.compile(r"\b(?:yes|confirm|approve|proceed|ok|okay)\b|(?:അതെ|ശരി|ചെയ്യൂ)")
+            no_re = re.compile(r"\b(?:no|cancel|stop|reject)\b|(?:വേണ്ട|നിർത്തൂ|റദ്ദാക്കൂ)")
+            conf = next(iter(self.state.pending_confirmations.values()))
+            if no_re.search(low):
+                conf.approved = False
+                conf.event.set()
+                return {"text": "Cancelled.", "timings": timings.to_dict()}
+            if yes_re.search(low):
+                conf.approved = True
+                conf.event.set()
+                return {"text": "Confirmed.", "timings": timings.to_dict()}
 
         owner_display = str(load_config().get("assistant", {}).get("owner_name", "Ahmad"))
         owner_ml = "അഹ്മദ്" if owner_display == "Ahmad" else owner_display
@@ -1065,9 +1079,42 @@ async def lifespan(_: FastAPI):
     runtime.audio.stop()
     for t in runtime._bg_tasks:
         t.cancel()
+    if runtime._bg_tasks:
+        await asyncio.gather(*runtime._bg_tasks, return_exceptions=True)
+    runtime._bg_tasks.clear()
 
 
 app = FastAPI(title="ORYON Core Orchestrator", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def oryon_security_middleware(request: Request, call_next):
+    host = request.headers.get("host", "")
+    if not is_allowed_host(host):
+        return JSONResponse({"detail": f"Forbidden host: {host or 'missing'}"}, status_code=403)
+    origin = request.headers.get("origin")
+    if origin and not is_allowed_origin(origin):
+        return JSONResponse({"detail": "Forbidden origin"}, status_code=403)
+
+    path = request.url.path
+    # Only minimal liveness probe and same-origin static UI shell bypass token auth.
+    if path.startswith("/api/") or path.startswith("/d3d/"):
+        ok, status, reason = check_http_request(request)
+        if not ok:
+            return JSONResponse({"detail": reason}, status_code=status)
+
+    response = await call_next(request)
+    if path == "/" and response.status_code == 200:
+        response.set_cookie(
+            key=SESSION_COOKIE,
+            value=get_session_token(),
+            httponly=True,
+            samesite="strict",
+            path="/",
+        )
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -1084,7 +1131,7 @@ app.add_middleware(
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "assistant": "ORYON", "state": runtime.state.state.value}
+    return {"ok": True, "assistant": "ORYON"}
 
 
 @app.get("/api/state")
@@ -1130,9 +1177,14 @@ async def confirm_action(action_id: str, req: ConfirmRequest) -> dict[str, Any]:
     pending = runtime.state.pending_confirmations.get(action_id)
     if not pending:
         raise HTTPException(status_code=404, detail="Pending action not found or expired")
-    pending.approved = req.approved
+    if pending.is_expired(CONFIRM_TTL_SECONDS):
+        pending.approved = False
+        pending.event.set()
+        runtime.state.pending_confirmations.pop(action_id, None)
+        raise HTTPException(status_code=410, detail="Pending action expired and was refused")
+    pending.approved = bool(req.approved)
     pending.event.set()
-    return {"action_id": action_id, "approved": req.approved}
+    return {"action_id": action_id, "approved": pending.approved}
 
 
 @app.post("/api/barge_in")
@@ -1473,21 +1525,23 @@ def health_doctor_summary() -> dict[str, Any]:
     services: list[dict[str, Any]] = []
     errors: list[str] = []
 
-    for svc_name, port, path, desc in (
-        ("stt", int(net.get("stt_port", 8773)), "/health", "Speech-to-text worker (microphone understanding)"),
-        ("tts_indic", int(net.get("tts_indic_port", 8771)), "/health", "Malayalam voice clone worker (IndicF5 CUDA)"),
-        ("ollama", 11434, "/api/tags", "Local AI model server (Ollama)"),
-    ):
-        try:
-            r = httpx.get(f"http://{host}:{port}{path}", timeout=0.6)
-            ok = r.status_code == 200
-            detail = r.json() if ok else {}
-            services.append({"name": svc_name, "port": port, "ok": ok, "detail": detail})
-            if not ok:
-                errors.append(f"{desc} returned HTTP {r.status_code}.")
-        except Exception:
-            services.append({"name": svc_name, "port": port, "ok": False, "detail": {}})
-            errors.append(f"{desc} is not running yet on port {port}.")
+    with httpx.Client(timeout=httpx.Timeout(0.45, connect=0.25)) as hclient:
+        for svc_name, port, path, desc in (
+            ("stt", int(net.get("stt_port", 8773)), "/health", "Speech-to-text worker (microphone understanding)"),
+            ("tts_indic", int(net.get("tts_indic_port", 8771)), "/health", "Malayalam voice clone worker (IndicF5 CUDA)"),
+            ("ollama", 11434, "/api/tags", "Local AI model server (Ollama)"),
+        ):
+            try:
+                r = hclient.get(f"http://{host}:{port}{path}")
+                ok = r.status_code == 200
+                detail = r.json() if ok else {}
+                services.append({"name": svc_name, "port": port, "ok": ok, "detail": detail})
+                if not ok:
+                    errors.append(f"{desc} returned HTTP {r.status_code}.")
+            except Exception as exc:
+                logger.debug("Health check probe failed for %s:%s (%s)", svc_name, port, exc)
+                services.append({"name": svc_name, "port": port, "ok": False, "detail": {}})
+                errors.append(f"{desc} is not running yet on port {port}.")
 
     gpu_pref_pinned = False
     if os.name == "nt":
@@ -1724,6 +1778,49 @@ async def step_jepa_world(payload: dict[str, Any] | None = None) -> dict[str, An
     return out
 
 
+@app.get("/api/worlds/relays")
+def api_world_relays() -> dict[str, Any]:
+    from core.world_relays import WorldRelayRegistry
+    reg = WorldRelayRegistry()
+    return {
+        "ok": True,
+        "unlocked_worlds": reg.unlocked_worlds(),
+        "relays": [
+            {
+                "relay_id": rid,
+                "world": d.world,
+                "display_name": d.display_name,
+                "quest_id": d.quest_id,
+                "requires": list(d.requires),
+                "unlocks_gates": list(d.unlocks_gates),
+                "world_sheet": d.world_sheet,
+                "choice_branches": list(d.choice_branches),
+                "status": reg.state[rid].status,
+                "choice": reg.state[rid].choice,
+                "notes": list(reg.state[rid].notes),
+            }
+            for rid, d in reg.relays.items()
+        ],
+    }
+
+
+@app.post("/api/worlds/relays/{relay_id}/restore")
+async def api_world_relay_restore(relay_id: str, payload: dict[str, Any]) -> JSONResponse:
+    from core.world_relays import WorldRelayRegistry
+    reg = WorldRelayRegistry()
+    try:
+        res = reg.restore_relay(
+            relay_id=relay_id,
+            choice=str(payload.get("choice", "")),
+            note=str(payload.get("note", "")),
+            persist=bool(payload.get("persist", True)),
+        )
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
+    await runtime.state.broadcast("relay_restored", res)
+    return JSONResponse(status_code=200, content=res)
+
+
 @app.post("/api/agents/speak")
 async def api_agent_speak(payload: dict[str, Any]) -> dict[str, Any]:
     from core.agent_hub import generate_and_speak_agent
@@ -1753,17 +1850,81 @@ async def api_agent_voice_command(payload: dict[str, Any]) -> dict[str, Any]:
         parse_system_automation_command,
         parse_unity_voice_command,
     )
+    from core.character_policy import check_tool_permission
     text = str(payload.get("text", "")).strip()
     world = str(payload.get("world", "Earth_Home")).strip()
     weather = str(payload.get("weather", "clear")).strip()
-    speaker_id = str(payload.get("agent_id", "robot")).strip() or "robot"
+    raw_agent_id = payload.get("agent_id")
+    # Default to assistant persona when caller omits agent_id; NPC callers pass their id explicitly.
+    speaker_id = (str(raw_agent_id).strip() if raw_agent_id is not None else "oryon") or "oryon"
     do_synth = bool(payload.get("synthesize", True))
+    confirmation_id = str(payload.get("confirmation_id", "")).strip()
 
-    # 1) Real Windows / Browser / Download / Wallpaper / System Automation executed by ANY character!
+    # 1) Windows / Browser / Download / Wallpaper / System Automation guarded by per-character allow-list.
     sys_cmd = parse_system_automation_command(text)
     if sys_cmd is not None:
         tool_name = sys_cmd["tool"]
         tool_args = sys_cmd.get("args", {})
+        decision = check_tool_permission(speaker_id, tool_name)
+        if not decision.allowed:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "ok": False,
+                    "kind": "tool_denied",
+                    "tool": tool_name,
+                    "agent_id": speaker_id,
+                    "reason": decision.reason,
+                },
+            )
+        if decision.requires_confirmation:
+            from core.auth import CONFIRM_TTL_SECONDS
+            from core.state import PendingConfirmation
+            runtime.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
+            if not confirmation_id:
+                action_id = uuid.uuid4().hex[:12]
+                pending = PendingConfirmation(
+                    action_id=action_id,
+                    tool_name=tool_name,
+                    tier=2,
+                    summary=f"Sensitive tool '{tool_name}' requested by '{speaker_id}'.",
+                    args=dict(tool_args),
+                )
+                runtime.state.pending_confirmations[action_id] = pending
+                await runtime.state.broadcast(
+                    "confirmation_needed",
+                    {
+                        "action_id": action_id,
+                        "tool_name": tool_name,
+                        "tier": 2,
+                        "summary": pending.summary,
+                        "args": pending.args,
+                    },
+                )
+                return JSONResponse(
+                    status_code=409,
+                    content={
+                        "ok": False,
+                        "kind": "confirmation_required",
+                        "tool": tool_name,
+                        "agent_id": speaker_id,
+                        "confirmation_id": action_id,
+                        "reason": decision.reason,
+                    },
+                )
+            pending = runtime.state.pending_confirmations.get(confirmation_id)
+            if pending is None or pending.tool_name != tool_name or pending.approved is not True:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "ok": False,
+                        "kind": "invalid_confirmation",
+                        "tool": tool_name,
+                        "agent_id": speaker_id,
+                        "reason": "Confirmation ID not found, mismatched, not approved, or expired.",
+                    },
+                )
+            runtime.state.pending_confirmations.pop(confirmation_id, None)
         try:
             exec_res = await runtime.registry.execute(tool_name, tool_args)
             ok = True
@@ -1847,6 +2008,10 @@ def mail_setup_guide() -> dict[str, Any]:
 
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket) -> None:
+    ok, reason = check_ws_request(ws)
+    if not ok:
+        await ws.close(code=1008, reason=reason[:120])
+        return
     await ws.accept()
     runtime._ws_clients.add(ws)
     await ws.send_text(json.dumps({"type": "hello", **get_state()}, ensure_ascii=False))
@@ -1898,19 +2063,18 @@ async def ws_endpoint(ws: WebSocket) -> None:
                     await runtime.state.broadcast("language", {"language": lang})
             elif mtype == "emergency_stop":
                 await runtime.state.trigger_barge_in(reason="hud_stop_gesture")
-            elif mtype == "confirm_latest":
-                approved = bool(msg.get("approved", True))
-                for conf in list(runtime.state.pending_confirmations.values()):
-                    conf.approved = approved
-                    conf.event.set()
             elif mtype == "confirm_action":
-                aid = msg.get("action_id")
-                conf = runtime.state.pending_confirmations.get(aid)
+                runtime.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
+                aid = str(msg.get("action_id") or "")
+                conf = runtime.state.pending_confirmations.get(aid) if aid else None
                 if conf:
                     conf.approved = bool(msg.get("approved", False))
                     conf.event.set()
-    except (WebSocketDisconnect, Exception):
+    except WebSocketDisconnect:
         pass
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("WebSocket loop error: %s", exc)
     finally:
         runtime._ws_clients.discard(ws)
         if not runtime._ws_clients:

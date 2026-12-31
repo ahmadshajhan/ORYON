@@ -24,10 +24,11 @@ from fastapi.testclient import TestClient
 
 from core.agent_hub import generate_and_speak_agent, parse_system_automation_command, parse_unity_voice_command
 from core.app import app
+from core.auth import get_session_token
 from core.config import ROOT_DIR
 from tools.power_actions import download_image, set_windows_wallpaper, youtube_in_tab_control, google_search_open, chatgpt_ask_open, apply_system_setting
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()})
 SANDBOX = ROOT_DIR / "data" / "qa_sandbox"
 
 

@@ -7,7 +7,7 @@ import math
 import re
 from pathlib import Path
 
-ROOT = Path(r"C:\Assistant")
+ROOT = Path(__file__).resolve().parents[1]
 LAYOUT_TS = ROOT / "hud" / "src" / "scenes" / "worldLayout.ts"
 AUDIT_JSON = ROOT / "data" / "d3d_asset_audit.json"
 HUD_PUBLIC_D3D = ROOT / "hud" / "public" / "models" / "d3d"

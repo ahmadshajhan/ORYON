@@ -11,8 +11,11 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import os
 import re
+
+logger = logging.getLogger(__name__)
 import time
 import urllib.parse
 import urllib.request
@@ -132,8 +135,8 @@ def _fetch_wikimedia_image(query: str, min_width: int = 800) -> tuple[bytes, str
                 continue
             score = (10000 if w >= h else 0) + min(w or 1200, 2560)
             candidates.append((score, dl, str(item.get("title") or clean_q)))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Primary Wikimedia image search failed for %s: %s", clean_q, exc)
 
     # Fallback: Openverse without strict aspect_ratio
     if not candidates:
@@ -146,8 +149,8 @@ def _fetch_wikimedia_image(query: str, min_width: int = 800) -> tuple[bytes, str
                 dl = str(item.get("url") or "")
                 if dl.startswith("http"):
                     candidates.append((5000, dl, str(item.get("title") or clean_q)))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Fallback image search failed for %s: %s", clean_q, exc)
 
     if not candidates:
         raise RuntimeError(f"No suitable HD image found for '{clean_q}'")
@@ -482,16 +485,16 @@ def person_deep_search(name: str, open_results: bool = False) -> dict[str, Any]:
             wiki_title = str(wd.get("title") or "")
             wiki_summary = str(wd.get("extract") or "")[:650]
             wiki_url = str((wd.get("content_urls") or {}).get("desktop", {}).get("page") or "")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Wikipedia summary lookup failed: %s", exc)
 
     # 2) DuckDuckGo HTML snippets (bio / latest locations / news / YouTube links)
     try:
         from tools.web_media import search_web_ddg
         ddg = search_web_ddg(f"{q} who is biography youtube latest", max_results=5)
         ddg_results = list(ddg.get("untrusted_results") or [])
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("DDG lookup failed for %s: %s", q, exc)
 
     if open_results:
         open_uri_or_path(wiki_url or web_url)

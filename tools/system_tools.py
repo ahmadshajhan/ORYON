@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import os
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 import psutil
 
@@ -53,8 +56,8 @@ def get_system_telemetry() -> dict[str, Any]:
             "gpu_util_percent": int(util.gpu),
             "temp_c": int(temp),
         }
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("GPU telemetry probe failed: %s", exc)
 
     hour = now.hour
     if 5 <= hour < 12:

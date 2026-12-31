@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from audio.speaker_verify import enroll_acoustic_voiceprint, score_acoustic_similarity  # noqa: E402
-from core.app import app  # noqa: E402
+from core.app import app
+from core.auth import get_session_token  # noqa: E402
 from core.memory import OryonMemory  # noqa: E402
 from llm.client import build_system_prompt  # noqa: E402
 
@@ -33,7 +34,7 @@ def test_creator_identity_en_and_ml(tmp_path: Path) -> None:
     sys_prompt = build_system_prompt(mem)
     assert "Ahmad" in sys_prompt
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()}) as client:
         r_en = client.post("/api/chat", json={"text": "Who made you?", "speak": False})
         assert r_en.status_code == 200
         assert "Ahmad" in r_en.json()["text"]
@@ -60,7 +61,7 @@ def test_acoustic_voiceprint_distinguishes_owner_from_other_voice(tmp_path: Path
 
 
 def test_owner_lock_endpoint() -> None:
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()}) as client:
         cur = client.get("/api/voice/owner-lock").json()
         assert "owner_only_voice" in cur
         orig = cur["owner_only_voice"]
@@ -75,7 +76,7 @@ def test_raw_tool_echo_is_replaced_with_spoken_reply() -> None:
         yield {"event": "token", "text": 'neural_command(action="open")'}
         yield {"event": "done", "text": 'neural_command(action="open")'}
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()}) as client:
         with patch("core.app.runtime.llm.stream_turn", side_effect=fake_stream):
             res = client.post("/api/chat", json={"text": "open the neural lab", "speak": False})
             assert res.status_code == 200

@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "description": "Connected highway gate relay graph for ORYON. Each world restores one relay to unlock outgoing travel gates.",
+  "relays": [
+    {
+      "relay_id": "home_hub",
+      "world": "Earth_Home",
+      "display_name": "Home Courtyard Relay",
+      "quest_id": "home_first_flicker",
+      "requires": [],
+      "unlocks_gates": ["Earth_Puranadu"],
+      "initial_state": "restored",
+      "world_sheet": "worlds/home.md",
+      "choice_branches": ["vehicle_link_first", "beacon_first"]
+    },
+    {
+      "relay_id": "puranadu_barn",
+      "world": "Earth_Puranadu",
+      "display_name": "Puranadu East Barn Relay",
+      "quest_id": "puranadu_harvest",
+      "requires": ["home_hub"],
+      "unlocks_gates": ["Earth_Camping", "Earth_Meadow"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/puranadu.md",
+      "choice_branches": ["kuttan_first", "meera_first"]
+    },
+    {
+      "relay_id": "camping_ridge",
+      "world": "Earth_Camping",
+      "display_name": "Cedar Bridge Forest Relay",
+      "quest_id": "camping_cedar_echoes",
+      "requires": ["puranadu_barn"],
+      "unlocks_gates": ["Earth_Meadow", "Earth_MotelRoad"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/camping.md",
+      "choice_branches": ["quiet_shield_first", "high_mast_first"]
+    },
+    {
+      "relay_id": "meadow_pond",
+      "world": "Earth_Meadow",
+      "display_name": "Meadow Pond Relay",
+      "quest_id": "meadow_poisoned_pond",
+      "requires": ["camping_ridge"],
+      "unlocks_gates": ["Earth_MotelRoad"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/meadow.md",
+      "choice_branches": ["filter_reeds_first", "flush_sluice_first"]
+    },
+    {
+      "relay_id": "motel_highway",
+      "world": "Earth_MotelRoad",
+      "display_name": "Motel Road Relay",
+      "quest_id": "motel_stranded_travelers",
+      "requires": ["meadow_pond"],
+      "unlocks_gates": ["Earth_SnowPeak"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/motelroad.md",
+      "choice_branches": ["generator_shelter_first", "tow_relay_first"]
+    },
+    {
+      "relay_id": "snowpeak_beacon",
+      "world": "Earth_SnowPeak",
+      "display_name": "Snow Peak Valley Relay",
+      "quest_id": "snowpeak_blizzard_warning",
+      "requires": ["motel_highway"],
+      "unlocks_gates": ["Earth_CobaltCity"],
+      "initial_state": "dark",
+      "world_sheet": null,
+      "choice_branches": []
+    },
+    {
+      "relay_id": "cobalt_port",
+      "world": "Earth_CobaltCity",
+      "display_name": "Cobalt Citadel Harbor Relay",
+      "quest_id": "cobalt_port_strike",
+      "requires": ["snowpeak_beacon"],
+      "unlocks_gates": ["Earth_LastTide", "Space_OrbitStation"],
+      "initial_state": "dark",
+      "world_sheet": null,
+      "choice_branches": []
+    },
+    {
+      "relay_id": "lasttide_cove",
+      "world": "Earth_LastTide",
+      "display_name": "Last Tide Shipwreck Relay",
+      "quest_id": "lasttide_shipwreck",
+      "requires": ["cobalt_port"],
+      "unlocks_gates": ["Earth_BridgeBay"],
+      "initial_state": "dark",
+      "world_sheet": null,
+      "choice_branches": []
+    },
+    {
+      "relay_id": "bridgebay_span",
+      "world": "Earth_BridgeBay",
+      "display_name": "Bridge Bay Span Relay",
+      "quest_id": "bridgebay_repair",
+      "requires": ["lasttide_cove"],
+      "unlocks_gates": ["Earth_FantasticCity", "Earth_AbandonedCity", "Earth_FantasyVillage"],
+      "initial_state": "dark",
+      "world_sheet": null,
+      "choice_branches": []
+    }
+  ]
+}

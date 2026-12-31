@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.app import app  # noqa: E402
+from core.app import app
+from core.auth import get_session_token  # noqa: E402
 from core.privacy import BANNED_UI_TERMS, find_banned_terms, sanitize_ui_payload, sanitize_ui_text  # noqa: E402
 
 
@@ -85,7 +86,7 @@ def test_sanitize_ui_text_and_payload() -> None:
 
 
 def test_api_state_hides_internals_by_default() -> None:
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8765", headers={"X-Oryon-Token": get_session_token()}) as client:
         st = client.get("/api/state").json()
         assert st.get("dev_mode") is False
         gpu = (st.get("telemetry") or {}).get("gpu") or {}

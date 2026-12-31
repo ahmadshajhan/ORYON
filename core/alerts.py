@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import logging
 import time
 import urllib.request
 from typing import Any, Awaitable, Callable
 
 from core.config import load_config
 from core.memory import OryonMemory
+
+logger = logging.getLogger(__name__)
 from core.platform import is_linux, send_desktop_notification
 from core.state import OryonStateMachine
 from tools.system_tools import get_system_telemetry
@@ -69,8 +72,8 @@ class ProactiveAlertEngine:
         while self._running:
             try:
                 await self._tick()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Alert tick failed: %s", exc)
             await asyncio.sleep(5.0)
 
     def stop(self) -> None:
@@ -84,8 +87,8 @@ class ProactiveAlertEngine:
         if speak and self.speak_fn is not None:
             try:
                 await self.speak_fn(message)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Alert speak callback failed: %s", exc)
 
     async def _tick(self) -> None:
         cfg = load_config().get("alerts", {})

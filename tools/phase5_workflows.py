@@ -5,11 +5,14 @@ YouTube full original video filter, best-link search, Copilot, Lenovo Vantage, w
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import shutil
 import subprocess
 import urllib.parse
+
+logger = logging.getLogger(__name__)
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -80,7 +83,8 @@ def _find_direct_exe(app_query: str) -> str | None:
                             continue
                         if cn == q or q in cn:
                             return str(cand)
-        except Exception:
+        except Exception as exc:
+            logger.debug("StartApp scan skipped: %s", exc)
             continue
     return None
 
@@ -105,8 +109,8 @@ def open_installed_app_runtime(app_name: str, dry_run: bool | None = None) -> di
             if _bring_win32_foreground(partial["name"] if partial else app_name):
                 log_automation_action("open_app_runtime", {"app": app_name}, "focused", "Brought running window to front")
                 return {"ok": True, "status": "focused", "name": partial["name"] if partial else app_name, "target": direct_exe or "", "dry_run": False}
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Foreground focus failed for %s: %s", app_name, exc)
 
     if not partial and not direct_exe:
         log_automation_action("open_app_runtime", {"app": app_name}, "not_installed", "Not found in StartApps/PATH/Programs", dry_run=dr)

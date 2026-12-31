@@ -1,0 +1,62 @@
+{
+  "quest_id": "home_first_flicker",
+  "title": "First Flicker at Home",
+  "world": "Earth_Home",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Speak with George at the garage vehicles or ORYON Robot & Leela by the courtyard relay beacon.",
+      "weather_mood": "dusk_flicker",
+      "allowed_transitions": ["vehicle_link_first", "beacon_first"]
+    },
+    {
+      "id": "vehicle_link_first",
+      "choice": "vehicle_link_first",
+      "objective": "Tune the starter battery & highway transceiver in Thunder or Beetle with George.",
+      "weather_mood": "dusk_flicker",
+      "allowed_transitions": ["vehicle_done_check_beacon"]
+    },
+    {
+      "id": "vehicle_done_check_beacon",
+      "choice": "vehicle_link_first",
+      "objective": "Vehicle link green! Lock the courtyard relay beacon with Robot and Leela to open Puranadu.",
+      "weather_mood": "dusk_clear",
+      "allowed_transitions": ["ending_vehicle_link_first"]
+    },
+    {
+      "id": "beacon_first",
+      "choice": "beacon_first",
+      "objective": "Stabilize the courtyard relay beacon with ORYON Robot and Leela before the gate drops.",
+      "weather_mood": "dusk_flicker",
+      "allowed_transitions": ["beacon_done_check_vehicle"]
+    },
+    {
+      "id": "beacon_done_check_vehicle",
+      "choice": "beacon_first",
+      "objective": "Beacon steady cyan! Run a quick garage departure check with George before leaving.",
+      "weather_mood": "dusk_clear",
+      "allowed_transitions": ["ending_beacon_first"]
+    },
+    {
+      "id": "ending_vehicle_link_first",
+      "choice": "vehicle_link_first",
+      "is_terminal": true,
+      "objective": "Complete: Garage link tuned and Home relay stabilized. Highway gate to Puranadu locked.",
+      "weather_mood": "dusk_clear",
+      "reward_credits": 100,
+      "reward_summary": "Garage work lights glow emerald; George remembers you boosted highway readiness first.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_beacon_first",
+      "choice": "beacon_first",
+      "is_terminal": true,
+      "objective": "Complete: Courtyard beacon shines steady cyan. Highway gate to Puranadu locked.",
+      "weather_mood": "dusk_clear",
+      "reward_credits": 100,
+      "reward_summary": "Steady cyan courtyard beam active; Leela logs bilingual journal notes remembering your choice.",
+      "allowed_transitions": []
+    }
+  ]
+}

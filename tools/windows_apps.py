@@ -5,6 +5,7 @@ from __future__ import annotations
 import configparser
 import difflib
 import json
+import logging
 import os
 import shlex
 import shutil
@@ -13,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from core.memory import OryonMemory, nfc
+
+logger = logging.getLogger(__name__)
 from core.platform import get_platform_info, is_linux, is_windows, open_uri_or_path
 
 
@@ -132,8 +135,8 @@ def _discover_win_apps() -> list[dict[str, str]]:
                 if name and app_id and name.lower() not in seen:
                     seen.add(name.lower())
                     apps.append({"name": name, "target": f"shell:AppsFolder\\{app_id}", "kind": "uwp"})
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("UWP app discovery skipped: %s", exc)
 
     start_dirs = [
         Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
@@ -170,8 +173,8 @@ def _discover_win_apps() -> list[dict[str, str]]:
                     if gname and gname.lower() not in seen:
                         seen.add(gname.lower())
                         apps.append({"name": gname, "target": f"steam://rungameid/{m_id.group(1)}", "kind": "steam_game"})
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Steam manifest scan skipped: %s", exc)
     return apps
 
 
@@ -274,8 +277,8 @@ def _bring_win32_foreground(title_hint: str) -> bool:
             if fg_tid and fg_tid != cur_tid:
                 user32.AttachThreadInput(fg_tid, cur_tid, False)
             return True
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Window focus helper failed: %s", exc)
     return False
 
 
@@ -353,8 +356,8 @@ def launch_target(target: str, focus_hint: str = "") -> dict[str, Any]:
                 return {"status": "done", "target": target, "backend": "gtk-launch"}
         except subprocess.TimeoutExpired:
             return {"status": "unverified", "target": target, "backend": "gtk-launch"}
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("gtk-launch failed for %s: %s", target, exc)
 
     return open_uri_or_path(target)
 
@@ -432,8 +435,8 @@ def close_app_by_name(app_name: str) -> dict[str, Any]:
             if q in pname and "oryon" not in pname:
                 proc.terminate()
                 closed.append(f"{proc.info['name']}({proc.info['pid']})")
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Process terminate skipped: %s", exc)
     return {"status": "done" if closed else "failed", "closed": closed, "count": len(closed)}
 
 
