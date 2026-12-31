@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 import httpx
 import numpy as np
-import sounddevice as sd
 import soundfile as sf
+
+logger = logging.getLogger(__name__)
+try:
+    import sounddevice as sd
+except Exception as _sd_exc:
+    logger.debug("sounddevice unavailable (headless audio): %s", _sd_exc)
+    sd = None  # type: ignore[assignment]
 
 from core.config import ROOT_DIR, load_config
 from core.state import AssistantState, OryonStateMachine
@@ -112,6 +119,9 @@ class AudioPipeline:
             except RuntimeError:
                 pass
 
+        if sd is None:
+            await self.state.broadcast("alert", {"level": "warn", "title": "Microphone", "message": "Audio input unavailable (headless / PortAudio not initialized)"})
+            return
         try:
             stream = sd.InputStream(samplerate=sr, channels=1, dtype="float32", blocksize=chunk_samples, callback=_callback)
             stream.start()

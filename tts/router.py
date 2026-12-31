@@ -13,8 +13,13 @@ logger = logging.getLogger(__name__)
 
 import httpx
 import numpy as np
-import sounddevice as sd
 import soundfile as sf
+
+try:
+    import sounddevice as sd
+except Exception as _sd_exc:
+    logger.debug("sounddevice unavailable (headless audio): %s", _sd_exc)
+    sd = None  # type: ignore[assignment]
 
 from core.config import ROOT_DIR, load_config
 from core.state import AssistantState, OryonStateMachine
@@ -117,6 +122,9 @@ class TTSRouter:
 
     async def play_wav_bytes(self, wav_bytes: bytes, cancel_gen: int) -> None:
         if not wav_bytes or self.state.cancel_generation != cancel_gen:
+            return
+        if sd is None:
+            logger.debug("Skipping audio playback: sounddevice unavailable")
             return
         data, sr = sf.read(io.BytesIO(wav_bytes), dtype="float32")
         if data.ndim > 1:
