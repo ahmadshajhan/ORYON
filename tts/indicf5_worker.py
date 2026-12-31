@@ -20,8 +20,8 @@ if hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[indicf5_worker] UTF-8 reconfigure skipped: {exc}\n")
 
 import numpy as np
 import soundfile as sf

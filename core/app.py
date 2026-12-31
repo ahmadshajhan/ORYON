@@ -25,8 +25,8 @@ if hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("stdio UTF-8 reconfigure skipped: %s", exc)
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -735,15 +735,15 @@ class OryonRuntime:
         if self.state.pending_confirmations:
             self.state.expire_stale_confirmations(CONFIRM_TTL_SECONDS)
         if len(self.state.pending_confirmations) == 1:
-            low = clean_in.lower()
-            yes_words = ("yes", "confirm", "approve", "proceed", "ok", "അതെ", "ശരി", "ചെയ്യൂ")
-            no_words = ("no", "cancel", "stop", "reject", "വേണ്ട", "നിർത്തൂ", "റദ്ദാക്കൂ")
+            low = clean_in.lower().strip()
+            yes_re = re.compile(r"\b(?:yes|confirm|approve|proceed|ok|okay)\b|(?:അതെ|ശരി|ചെയ്യൂ)")
+            no_re = re.compile(r"\b(?:no|cancel|stop|reject)\b|(?:വേണ്ട|നിർത്തൂ|റദ്ദാക്കൂ)")
             conf = next(iter(self.state.pending_confirmations.values()))
-            if any(w in low for w in no_words):
+            if no_re.search(low):
                 conf.approved = False
                 conf.event.set()
                 return {"text": "Cancelled.", "timings": timings.to_dict()}
-            if any(w in low for w in yes_words):
+            if yes_re.search(low):
                 conf.approved = True
                 conf.event.set()
                 return {"text": "Confirmed.", "timings": timings.to_dict()}

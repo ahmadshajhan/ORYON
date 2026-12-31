@@ -2083,8 +2083,8 @@ def _setup_studio(cam_loc: tuple, target: mathutils.Vector, lens: float, res_x: 
         scene.view_settings.view_transform = "AgX"
         scene.view_settings.look = "AgX - Medium High Contrast"
         scene.view_settings.exposure = -0.05
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[build_oryon_cast] AgX color management unavailable: {exc}")
     for o in [o for o in bpy.data.objects if o.type in ("LIGHT", "CAMERA")]:
         bpy.data.objects.remove(o, do_unlink=True)
     if scene.world is None:

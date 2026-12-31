@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any, Awaitable, Callable
 
 from core.config import load_config
@@ -10,6 +11,8 @@ from core.memory import OryonMemory
 from core.state import OryonStateMachine
 from mail.oauth import GmailAuthError
 from mail.pipeline import MailPipeline
+
+logger = logging.getLogger(__name__)
 
 
 class GmailHistoryWatcher:
@@ -82,8 +85,8 @@ class GmailHistoryWatcher:
                                 else f"Ahmad, important email from {sender_clean}: {subj_clean}."
                             )
                             await self.speak_fn(msg)
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            logger.debug("Mail alert speak failed: %s", exc)
                 last_seen.add(mid)
                 processed += 1
             self.memory.set_mail_kv("processed_ids", ",".join(x for x in list(last_seen)[-200:] if x))
@@ -105,8 +108,8 @@ class GmailHistoryWatcher:
         if self.speak_fn is not None:
             try:
                 await self.speak_fn(msg)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Mail re-auth speak failed: %s", exc)
 
     async def start(self) -> None:
         cfg = load_config().get("mail", {})

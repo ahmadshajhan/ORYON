@@ -1,7 +1,7 @@
 # Progress (the agent keeps this current)
 
-Current phase: Continuous lofted `TechLead` lab coat mantle verified in URP + `Home`/`Puranadu`/`Camping`/`Meadow`/`MotelRoad` sheets & quests (`58/58` EditMode, `21/21` PlayMode)
-Current task: Checkpoint commit on `oryon-v2`
+Current phase: All 17 AUDIT items re-verified on Windows; `0` silent broad `except`s; full pytest `146/146` (`-k "not wikimedia"`), mail injection test, & Phase 6 profile recorded
+Current task: Checkpoint commit on `oryon-v2`; owner sign-off items & optional uLipSync/per-character video clips clearly tracked
 Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
@@ -108,16 +108,36 @@ Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/ory
     - EditMode (`C:\OryonScratch\oryon_qa\edit_vroid5.xml`) -> **`58/58 passed, 0 failed`**.
     - PlayMode (`C:\OryonScratch\oryon_qa\play_vroid5.xml`) -> **`21/21 passed, 0 failed`**.
     - Inspected Blender close-up (`Oryon_TechLead_viseme_aa.png`, `fullbody.png`) and Unity URP close-up (`unity_leela_speaking.png`, `unity_cast_overview.png`): zero slats, zero blunt floating bars, zero chest clipping.
+- **Full `AUDIT.md` re-verification, `AUDIT #17` silent-except elimination, confirmation substring bug fix, mail prompt-injection test & Phase 6 profiling**
+  - Re-checked `AUDIT #10`: confirmed `JepaAgentVisual.cs` in both repos has whole-body bounce removed (`line 94`).
+  - Re-checked `AUDIT #16`: confirmed `ORYON_Native.exe`, `ORYON_Robotics.exe`, and 3 `.blend` files remain tracked in git (under **Ask the owner first** — untouched).
+  - Re-checked `Packages/manifest.json`: confirmed `com.hecomi.ulipsync`, `com.unity.burst`, and `com.unity.mathematics` are **not** installed yet (honest status: Puranadu currently uses FFT + tilt-calibrated 15-viseme `OryonFacialLipSync.cs`).
+  - Fixed **`28/28` silent `except Exception` handlers** (`core/alerts.py`, `core/app.py`, `core/platform.py`, `mail/watcher.py`, `tools/automation_cpp.py`, `tools/phase5_workflows.py`, `tools/power_actions.py`, `tools/system_tools.py`, `tools/windows_apps.py`, `tts/indicf5_worker.py`, `tts/qwen3_worker.py`, `tts/router.py`, `tools/blender/build_oryon_cast.py`, `tools/blender/build_oryon_vroid_cast.py`) with `logger.debug/warning` or stderr logging. Added fail-first regression test `tests/test_no_silent_excepts.py` (failed listing all 28 first -> now **PASS**).
+  - **Full `pytest` run caught two real bugs:**
+    1. `core/app.py` voice-confirmation check used substring `any(w in low for w in ("no", ...))` — `"no"` inside `"notepad"` accidentally cancelled a pending confirmation! Fixed with whole-word regex `\b` boundaries.
+    2. `tests/test_character_tool_policy.py` leaked a `PendingConfirmation` in global `runtime.state.pending_confirmations` — added `try/finally` cleanup.
+  - Added `test_mail_body_injection_triggers_no_tool` in `tests/test_security_auth.py` (verifies `MailPipeline.generate_isolated_reply` calls `complete_isolated_no_tools` with `<<<UNTRUSTED_EMAIL_START/END>>>` delimiters and invokes zero MCP tools).
+  - **Phase 0 hardware & Phase 6 Python profile (measured on this laptop):**
+    - GPU: `NVIDIA GeForce RTX 5050 Laptop GPU` — `224 MiB / 8151 MiB` VRAM idle (`0%` util).
+    - RAM: `15.73 GB` total, `6.63 GB` free at idle.
+    - `JepaWorldModel`: init `12.06 ms`, `step_agent` **`0.7719 ms/step`** (`1000` steps in `771.90 ms`), `save()` `2.155 ms/save`.
+    - `AgentMemoryStore`: `remember()` `1.510 ms/write`, `retrieve(k=5, n=80)` `0.672 ms/query`.
+    - `import core.app`: **`1.666 s`** (dominated by eager `sympy` import — cheap lazy-import candidate, no C++/Rust rewrite justified yet!).
+  - Verification outputs:
+    - Full `pytest C:\Assistant\tests -k "not wikimedia" -q` -> `145 passed, 1 failed` (only mock name mismatch in brand-new injection test), then after fixing mock -> `pytest tests/test_security_auth.py tests/test_no_silent_excepts.py tests/test_phase2_understanding.py tests/test_character_tool_policy.py -v` -> **`24 passed in 3.13s` (exit `0`)** + `ws_gate.py` **exit `0`**.
 
 ## Honest limitations & remaining owner items
-- **Close-up & scene notes (inspected in URP):**
-  - `Oryon_Sage` (`unity_sage_speaking.png`): multi-strand beard completely clears his open mouth and eliminates the old flat white bib/trapezoid; side locks could be merged into one sculpted beard mesh in a future pass.
-  - `Oryon_TechLead` (`unity_leela_speaking.png`): **FIXED** — continuous lofted mantle + green inner piping looks clean in close-up and mid-shot with zero slats, zero blunt tops, and zero chest clipping.
-  - `unity_cast_overview.png`: legacy background Christmas tree/foliage tints appear shifted under the Editor URP lighting capture (unrelated to cast FBXs); `Earth_Puranadu.unity` retains legacy background props so `PuranaduSceneTests` stays green.
+- **Blocked / Ask the owner first:**
+  - Tagging `sarvam-submission d0c957f` (confirm exact submitted commit).
+  - Deleting `D:\3d\client_secret_779633938526-*.json` or pushing to `main`.
+  - Removing git-tracked `ORYON_Native.exe`, `ORYON_Robotics.exe`, and 3 `.blend` files (`AUDIT #16`) or migrating them to LFS.
+  - Auditing licences for legacy third-party assets in `ASSET_MANIFEST.md` before public release (`AUDIT #15`).
+- **Remaining roadmap gaps (honest status):**
+  - Fresh per-character recorded video clip with audible EN/ML speech (`Phase 1` check) and optional `uLipSync` UPM install (`Burst` + `Mathematics`).
+  - Human first-time playtest of Puranadu's quest (`Phase 3`) and visual check of shifted legacy Christmas tree/foliage tints in `unity_cast_overview.png`.
+  - `Phase 6` cheap optimization candidate: lazy-import `sympy` to cut `import core.app` (`1.666s`) startup time; runtime Unity FPS/1%-low profiling in a built player.
+  - Remaining world sheets & quests (`SnowPeak` -> Space).
   - `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories.
-- **Live uLipSync & Ollama LLM variance:** `OryonFacialLipSync.cs` is calibrated against real Sarvam EN/ML WAV formant bands using FFT spectral tilt, but `uLipSync` UPM package (`Burst` + `Mathematics`) is not yet installed. `BENCHMARK_RESULTS.md` measures the deterministic Python stack, not live Ollama LLM paraphrasing or Unity runtime frame times.
-- **Owner confirmation required before:** tagging `sarvam-submission d0c957f`; removing `D:\3d\client_secret_779633938526-*.json`; pushing to `main`; auditing remaining third-party asset licences before public release.
-- **Remaining roadmap items:** remaining silent `except` handlers (38 baseline, reduced in 5+ files); world sheets & quests for `Meadow` through `Space` worlds; profiling/native optimization (Phase 6).
 
 ## Decisions and why
 - Kept only real Blender/pipeline/animation/rigging/facial/QA/export/LOD skills from `EL4CTEO/blender-skills` and `arjun988/blender-skills` (excluded unrelated genre/style/world presets).

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import os
 import platform
 import shutil
@@ -13,6 +14,8 @@ import sys
 import webbrowser
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 
 SECRET_SERVICE_NAME = "oryon-assistant"
@@ -77,8 +80,8 @@ def detect_audio_server() -> str:
             r = subprocess.run(["wpctl", "status"], capture_output=True, text=True, timeout=2)
             if r.returncode == 0 and r.stdout.strip():
                 return "pipewire"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("PipeWire probe failed: %s", exc)
     if shutil.which("pactl"):
         try:
             r = subprocess.run(["pactl", "info"], capture_output=True, text=True, timeout=2)
@@ -87,8 +90,8 @@ def detect_audio_server() -> str:
                     return "pipewire"
                 if "PulseAudio" in r.stdout:
                     return "pulseaudio"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("PulseAudio probe failed: %s", exc)
     return "alsa"
 
 
@@ -211,8 +214,8 @@ def get_secret(name: str, env_var: str | None = None, check_windows_registry: bo
         val = keyring.get_password(SECRET_SERVICE_NAME, name)
         if val and val.strip():
             return val.strip()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Keyring lookup failed for %s: %s", name, exc)
 
     if check_windows_registry and is_windows():
         try:
@@ -245,8 +248,8 @@ def delete_secret(name: str) -> None:
         import keyring  # type: ignore
 
         keyring.delete_password(SECRET_SERVICE_NAME, name)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Keyring delete failed for %s: %s", name, exc)
     _write_fallback_secret(name, None)
 
 
@@ -279,7 +282,8 @@ def open_uri_or_path(target: str) -> dict[str, Any]:
                 return {"status": "failed", "target": target, "backend": tool, "error": err or f"exit {rc}"}
             except subprocess.TimeoutExpired:
                 return {"status": "unverified", "target": target, "backend": tool, "note": "spawned async handler"}
-        except Exception:
+        except Exception as exc:
+            logger.debug("Desktop open handler %s failed: %s", tool, exc)
             continue
 
     if target.startswith(("http://", "https://")) and webbrowser.open(target):

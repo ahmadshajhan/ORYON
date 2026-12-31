@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import re
 import time
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 import httpx
 import numpy as np
@@ -242,8 +245,8 @@ class TTSRouter:
                     prod_task.cancel()
                     try:
                         await prod_task
-                    except (asyncio.CancelledError, Exception):
-                        pass
+                    except (asyncio.CancelledError, Exception) as exc:
+                        logger.debug("TTS producer task cancelled/stopped: %s", exc)
                 if self.state.cancel_generation == cancel_gen:
                     await self.state.set_state(done_state, reason="tts_done")
         return first_chunk_ms

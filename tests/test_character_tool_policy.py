@@ -77,10 +77,15 @@ def test_voice_command_enforces_character_allowlist_and_confirmation(monkeypatch
         assert r_ok.status_code == 200 and r_ok.json()["ok"] is True
 
         # Privileged assistant still needs explicit confirmation for sensitive screen_record
+        from core.app import runtime
         r_conf = client.post(
             "/api/agents/voice_command",
             json={"agent_id": "hero", "text": "start screen recording", "synthesize": False},
         )
         assert r_conf.status_code == 409, f"expected 409, got {r_conf.status_code}: {r_conf.text}"
-        assert r_conf.json()["kind"] == "confirmation_required"
-        assert r_conf.json()["confirmation_id"]
+        cid = r_conf.json()["confirmation_id"]
+        try:
+            assert r_conf.json()["kind"] == "confirmation_required"
+            assert cid
+        finally:
+            runtime.state.pending_confirmations.pop(cid, None)

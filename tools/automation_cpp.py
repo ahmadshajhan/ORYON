@@ -10,6 +10,9 @@ Provides:
 from __future__ import annotations
 
 import ctypes
+import logging
+
+logger = logging.getLogger(__name__)
 import json
 import os
 import time
@@ -58,8 +61,8 @@ def log_automation_action(
         }
         with AUDIT_LOG_PATH.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Automation audit log write failed: %s", exc)
 
 
 class CppAutomationBridge:
