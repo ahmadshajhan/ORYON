@@ -65,8 +65,8 @@
       "requires": ["motel_highway"],
       "unlocks_gates": ["Earth_CobaltCity"],
       "initial_state": "dark",
-      "world_sheet": null,
-      "choice_branches": []
+      "world_sheet": "worlds/snowpeak.md",
+      "choice_branches": ["valley_siren_first", "relay_dish_first"]
     },
     {
       "relay_id": "cobalt_port",
@@ -76,8 +76,8 @@
       "requires": ["snowpeak_beacon"],
       "unlocks_gates": ["Earth_LastTide", "Space_OrbitStation"],
       "initial_state": "dark",
-      "world_sheet": null,
-      "choice_branches": []
+      "world_sheet": "worlds/cobaltcity.md",
+      "choice_branches": ["dock_safety_first", "citadel_uplink_first"]
     },
     {
       "relay_id": "lasttide_cove",
@@ -87,8 +87,8 @@
       "requires": ["cobalt_port"],
       "unlocks_gates": ["Earth_BridgeBay"],
       "initial_state": "dark",
-      "world_sheet": null,
-      "choice_branches": []
+      "world_sheet": "worlds/lasttide.md",
+      "choice_branches": ["save_logbook_first", "save_relay_core_first"]
     },
     {
       "relay_id": "bridgebay_span",
@@ -98,8 +98,85 @@
       "requires": ["lasttide_cove"],
       "unlocks_gates": ["Earth_FantasticCity", "Earth_AbandonedCity", "Earth_FantasyVillage"],
       "initial_state": "dark",
-      "world_sheet": null,
-      "choice_branches": []
+      "world_sheet": "worlds/bridgebay.md",
+      "choice_branches": ["span_structure_first", "routing_hub_first"]
+    },
+    {
+      "relay_id": "fantastic_civic",
+      "world": "Earth_FantasticCity",
+      "display_name": "Fantastic City Civic Scheduler Relay",
+      "quest_id": "fantastic_who_turns_switch",
+      "requires": ["bridgebay_span"],
+      "unlocks_gates": ["Space_SolarSystem"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/fantasticcity.md",
+      "choice_branches": ["human_override_first", "transparent_audit_first"]
+    },
+    {
+      "relay_id": "abandoned_substation",
+      "world": "Earth_AbandonedCity",
+      "display_name": "Abandoned City Substation Relay",
+      "quest_id": "abandoned_quiet_street",
+      "requires": ["bridgebay_span"],
+      "unlocks_gates": ["Space_Moon"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/abandonedcity.md",
+      "choice_branches": ["trace_notes_first", "clear_substation_first"]
+    },
+    {
+      "relay_id": "fantasy_waterwheel",
+      "world": "Earth_FantasyVillage",
+      "display_name": "Fantasy Village Waterwheel Relay",
+      "quest_id": "fantasy_two_sides_wheel",
+      "requires": ["bridgebay_span"],
+      "unlocks_gates": ["Space_SolarSystem"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/fantasyvillage.md",
+      "choice_branches": ["shared_schedule_first", "bypass_flume_first"]
+    },
+    {
+      "relay_id": "space_solar_array",
+      "world": "Space_SolarSystem",
+      "display_name": "Solar System Triangulation Array",
+      "quest_id": "solar_triangulate_pulse",
+      "requires": ["cobalt_port"],
+      "unlocks_gates": ["Space_OrbitStation", "Space_Moon", "Space_Taris"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/space_solarsystem.md",
+      "choice_branches": ["inner_orbit_first", "deep_harmonic_first"]
+    },
+    {
+      "relay_id": "space_babbage_dish",
+      "world": "Space_OrbitStation",
+      "display_name": "Babbage Orbit Station Downlink",
+      "quest_id": "orbit_clear_skies",
+      "requires": ["cobalt_port"],
+      "unlocks_gates": ["Space_Moon", "Space_Taris"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/space_orbitstation.md",
+      "choice_branches": ["cool_radiators_first", "beam_buffer_first"]
+    },
+    {
+      "relay_id": "space_lunar_mirror",
+      "world": "Space_Moon",
+      "display_name": "Lunar Crater Reflector Array",
+      "quest_id": "moon_tranquility_dust",
+      "requires": ["space_babbage_dish"],
+      "unlocks_gates": ["Space_Taris"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/space_moon.md",
+      "choice_branches": ["earth_mirror_first", "taris_beam_first"]
+    },
+    {
+      "relay_id": "space_taris_master",
+      "world": "Space_Taris",
+      "display_name": "Taris Master Synchronization Beacon",
+      "quest_id": "taris_signal_source",
+      "requires": ["space_lunar_mirror"],
+      "unlocks_gates": ["Earth_Home"],
+      "initial_state": "dark",
+      "world_sheet": "worlds/space_taris.md",
+      "choice_branches": ["gradual_sync_first", "master_lock_first"]
     }
   ]
 }

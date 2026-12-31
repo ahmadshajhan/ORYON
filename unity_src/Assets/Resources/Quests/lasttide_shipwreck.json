@@ -1,0 +1,62 @@
+{
+  "quest_id": "lasttide_shipwreck",
+  "title": "Logs Beneath the Wreck",
+  "world": "Earth_LastTide",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Speak with Captain Dev & Leela by the hull, or Kai on the low-tide sandbar.",
+      "weather_mood": "rising_tide",
+      "allowed_transitions": ["save_logbook_first", "save_relay_core_first"]
+    },
+    {
+      "id": "save_logbook_first",
+      "choice": "save_logbook_first",
+      "objective": "Retrieve the waterproof brass logbook and sea charts from the hull before high water.",
+      "weather_mood": "rising_tide",
+      "allowed_transitions": ["logbook_done_splice_core"]
+    },
+    {
+      "id": "logbook_done_splice_core",
+      "choice": "save_logbook_first",
+      "objective": "History preserved! Help Kai raise and splice the copper relay core up the cliff.",
+      "weather_mood": "coastal_dusk",
+      "allowed_transitions": ["ending_save_logbook_first"]
+    },
+    {
+      "id": "save_relay_core_first",
+      "choice": "save_relay_core_first",
+      "objective": "Elevate the corroded copper relay core above the surf line with Kai.",
+      "weather_mood": "rising_tide",
+      "allowed_transitions": ["core_done_salvage_logbook"]
+    },
+    {
+      "id": "core_done_salvage_logbook",
+      "choice": "save_relay_core_first",
+      "objective": "Relay dry and humming! Help Captain Dev recover the remaining logbook pages.",
+      "weather_mood": "coastal_dusk",
+      "allowed_transitions": ["ending_save_relay_core_first"]
+    },
+    {
+      "id": "ending_save_logbook_first",
+      "choice": "save_logbook_first",
+      "is_terminal": true,
+      "objective": "Complete: Brass logbook saved intact and Bridge Bay gate online.",
+      "weather_mood": "coastal_dusk",
+      "reward_credits": 190,
+      "reward_summary": "Pier lantern stand holds intact Bridge Bay blueprints; Dev and Leela archive the wreck's story.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_save_relay_core_first",
+      "choice": "save_relay_core_first",
+      "is_terminal": true,
+      "objective": "Complete: Copper relay core raised early at max voltage. Gate to Bridge Bay unlocked.",
+      "weather_mood": "coastal_dusk",
+      "reward_credits": 190,
+      "reward_summary": "Elevated cyan relay tripod shines above the tide; Kai logs boosted voltage for Bridge Bay.",
+      "allowed_transitions": []
+    }
+  ]
+}

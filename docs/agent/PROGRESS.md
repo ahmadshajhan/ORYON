@@ -1,8 +1,8 @@
 # Progress (the agent keeps this current)
 
-Current phase: `oryon-v2` pushed to GitHub (`origin/oryon-v2`), lazy `sympy` (`-37.4%` startup), & 3 real WAV-driven lip-sync MP4 videos captured and verified
-Current task: Ready for owner playtest & review of `demo_{leela_ml,hero_en,kuttan_en}_lipsync.mp4`
-Branch: `oryon-v2` (`C:\Assistant` tracked on `origin/oryon-v2`; `C:\OryonUnity` local-only, no remote configured; `master`/`main`/`fix/oryon-phases` untouched)
+Current phase: All 16/16 world sheets + relay graph complete, 8 DFS-verified quest JSONs, `AUDIT #15` licence table added, CI 100% green on `origin/oryon-v2`
+Current task: Push updated `oryon-v2`, verify GitHub Actions green, and update Issue #3
+Branch: `oryon-v2` (`C:\Assistant` tracked on `origin/oryon-v2`; `C:\OryonUnity` local-only; `master`/`main`/`fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
 - Blender `5.3.1` (`6dba84d904e6`), Python `3.13.13`, Rigify available; Unity `6000.7.1f1`
@@ -135,18 +135,28 @@ Branch: `oryon-v2` (`C:\Assistant` tracked on `origin/oryon-v2`; `C:\OryonUnity`
     - `C:\OryonScratch\oryon_qa\demo_hero_en_lipsync.mp4` (`114,691` B, `maxJaw=89.9`, `endSilenceJaw=0.00`, AAC `22.05kHz`)
     - `C:\OryonScratch\oryon_qa\demo_kuttan_en_lipsync.mp4` (`130,613` B, `maxJaw=90.0`, `endSilenceJaw=0.00`, AAC `24kHz`)
     - Inspected speaking (`f_0025.png`) vs end-silence (`f_0107.png`) frames for all 3 characters: wide vowel (`Leela`/`Hero`), rounded `O` (`Kuttan`), and clean closure to resting smile on silence.
+- **GitHub CI fix (PR #2 green), 16/16 world sheets & relay graph, 8 quest JSONs, and `AUDIT #15` licence summary**
+  - Fixed failing GitHub Actions `python-gates` on `ubuntu-latest`:
+    - `23fc515`: added `libportaudio2`, `libsndfile1`, `sounddevice`, `soundfile`, `cryptography`, `psutil`, `sympy`, `mcp`, `websockets`, and `pillow` to `.github/workflows/ci.yml`; bumped actions to `v7.0.1`/`v7.1.0`; added `run_character_scenarios.py`, `test_no_silent_excepts.py`, `test_character_tool_policy.py`, and `test_world_relays.py`.
+    - `cae6ad0`: guarded `sounddevice` imports in `audio/capture.py` and `tts/router.py` against headless `PortAudioError: PulseAudio_Initialize`. Verified live: `pull_request` run `52870068508` **pass (`36s`)**, `push` run `52870057924` **pass (`1m3s`)**.
+  - Updated PR #2 title/description + comment; opened Issue #3 for owner sign-off & follow-ups.
+  - Checked `unity_cast_overview.png` Christmas tree tint note: `XmasGlow` (`Intensity: 14, Range: 16`) creates warm overhead bloom in the wide courtyard shot, while eye-level `frames_hero/f_0025.png` confirms the tree asset itself renders crisp forest green with red/gold ornaments (no broken material).
+  - Completed all remaining world sheets (`snowpeak.md`, `cobaltcity.md`, `lasttide.md`, `bridgebay.md`, `fantasticcity.md`, `abandonedcity.md`, `fantasyvillage.md`, `space_solarsystem.md`, `space_orbitstation.md`, `space_moon.md`, `space_taris.md`) — **16/16 worlds** cover all 6 `oryon-world-story` sections!
+  - Expanded `worlds/world_relays.json` to all **16 connected relays** and added 4 more Unity quest JSONs (`snowpeak_blizzard_warning.json`, `cobalt_port_strike.json`, `lasttide_shipwreck.json`, `bridgebay_repair.json`, mirrored to `unity_src/`).
+  - Added honest `AUDIT #15` Verified Licence Compliance Summary table at top of `ASSET_MANIFEST.md` (separating verified `CC0 1.0` / project-owned assets from `Unknown` `D:\3d` third-party archives needing EULA review before public release).
 
 ## Honest limitations & remaining owner items
-- **Blocked / Ask the owner first:**
+- **Blocked / Ask the owner first (tracked in GitHub Issue #3):**
   - Tagging `sarvam-submission d0c957f` (confirm exact submitted commit).
-  - Deleting `D:\3d\client_secret_779633938526-*.json` or pushing to `master`/`main`.
+  - Merging PR #2 (`oryon-v2` -> `main`) only **after** Sarvam results are announced.
+  - Deleting `D:\3d\client_secret_779633938526-*.json`.
   - Configuring a GitHub remote for `C:\OryonUnity` (currently local-only, no remote set).
-  - Removing git-tracked `ORYON_Native.exe`, `ORYON_Robotics.exe`, and 3 `.blend` files (`AUDIT #16`) or migrating them to LFS.
-  - Auditing licences for legacy third-party assets in `ASSET_MANIFEST.md` before public release (`AUDIT #15`).
-- **Remaining roadmap gaps (honest status):**
+  - Removing/LFS-migrating git-tracked `ORYON_Native.exe`, `ORYON_Robotics.exe`, and 3 `.blend` files (`AUDIT #16`).
+  - Owner EULA review of `Unknown` third-party `D:\3d` downloads (`AUDIT #15`) before any public release.
+- **Remaining engineering / playtest items:**
   - `C:\OryonUnity\Packages\manifest.json` does **not** install `com.hecomi.ulipsync`, `Burst`, or `Mathematics` yet (Puranadu uses calibrated FFT 15-viseme `OryonFacialLipSync.cs`).
-  - Human first-time playtest of Puranadu's quest (`Phase 3`), built-player runtime FPS/1%-low + 30-min soak, and visual review of shifted legacy Christmas tree/foliage tints in `unity_cast_overview.png`.
-  - Remaining world sheets & quests (`SnowPeak` -> Space).
+  - Human first-time playtest of Puranadu's quest (`Phase 3`), built-player runtime FPS/1%-low + 30-min soak.
+  - Scene-level Unity controllers/wiring for the newly authored world sheets & quest JSONs beyond Puranadu (one world per cycle, per `ROADMAP.md`).
   - `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories.
 
 ## Decisions and why

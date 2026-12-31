@@ -1,0 +1,62 @@
+{
+  "quest_id": "cobalt_port_strike",
+  "title": "Split Tide at Cobalt Harbor",
+  "world": "Earth_CobaltCity",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Hear Captain Dev & Nyx at the working pier, or Officer Stan & Meera at the Citadel bus.",
+      "weather_mood": "coastal_fog",
+      "allowed_transitions": ["dock_safety_first", "citadel_uplink_first"]
+    },
+    {
+      "id": "dock_safety_first",
+      "choice": "dock_safety_first",
+      "objective": "Install redundant storm breakers along the dockside pier with Captain Dev and Nyx.",
+      "weather_mood": "coastal_fog",
+      "allowed_transitions": ["dock_done_sync_citadel"]
+    },
+    {
+      "id": "dock_done_sync_citadel",
+      "choice": "dock_safety_first",
+      "objective": "Harbor crews back online! Sync the Citadel uplink bus with Officer Stan.",
+      "weather_mood": "harbor_clear",
+      "allowed_transitions": ["ending_dock_safety_first"]
+    },
+    {
+      "id": "citadel_uplink_first",
+      "choice": "citadel_uplink_first",
+      "objective": "Lock the Ocean Citadel power bus and orbital telemetry link with Officer Stan and Meera.",
+      "weather_mood": "coastal_fog",
+      "allowed_transitions": ["citadel_done_check_docks"]
+    },
+    {
+      "id": "citadel_done_check_docks",
+      "choice": "citadel_uplink_first",
+      "objective": "Orbital link steady! Reassure the pier crew and reset dock breakers with Captain Dev.",
+      "weather_mood": "harbor_clear",
+      "allowed_transitions": ["ending_citadel_uplink_first"]
+    },
+    {
+      "id": "ending_dock_safety_first",
+      "choice": "dock_safety_first",
+      "is_terminal": true,
+      "objective": "Complete: Pier safety upgraded and Cobalt relay restored. Last Tide & Orbit Station open.",
+      "weather_mood": "harbor_clear",
+      "reward_credits": 180,
+      "reward_summary": "Pier floodlights glow warm-cyan and shuttle ramps lower; Dev remembers you backed the crews first.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_citadel_uplink_first",
+      "choice": "citadel_uplink_first",
+      "is_terminal": true,
+      "objective": "Complete: Citadel orbital spire shining bright. Last Tide & Orbit Station unlocked.",
+      "weather_mood": "harbor_clear",
+      "reward_credits": 180,
+      "reward_summary": "Blue-white telemetry beam locks Orbit Station; Officer Stan logs priority orbital readiness.",
+      "allowed_transitions": []
+    }
+  ]
+}

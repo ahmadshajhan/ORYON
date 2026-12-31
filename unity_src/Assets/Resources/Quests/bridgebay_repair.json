@@ -1,0 +1,62 @@
+{
+  "quest_id": "bridgebay_repair",
+  "title": "One Coil for Three Roads",
+  "world": "Earth_BridgeBay",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Consult Meera & George on the main span deck, or Shadow at the central holo-routing hub.",
+      "weather_mood": "dusk_wind",
+      "allowed_transitions": ["span_structure_first", "routing_hub_first"]
+    },
+    {
+      "id": "span_structure_first",
+      "choice": "span_structure_first",
+      "objective": "Bolt the cracked trusses and seat the prime coil in the bridge deck sensors with George.",
+      "weather_mood": "dusk_wind",
+      "allowed_transitions": ["span_done_link_hub"]
+    },
+    {
+      "id": "span_done_link_hub",
+      "choice": "span_structure_first",
+      "objective": "Deck certified safe! Link the outer district holo-routing hub with Meera and Shadow.",
+      "weather_mood": "clear_night",
+      "allowed_transitions": ["ending_span_structure_first"]
+    },
+    {
+      "id": "routing_hub_first",
+      "choice": "routing_hub_first",
+      "objective": "Power the three-district holo-table hub first with Shadow and Meera to restore telemetry.",
+      "weather_mood": "dusk_wind",
+      "allowed_transitions": ["hub_done_brace_span"]
+    },
+    {
+      "id": "hub_done_brace_span",
+      "choice": "routing_hub_first",
+      "objective": "Outer signals locked! Finish bracing the steel deck trusses with George.",
+      "weather_mood": "clear_night",
+      "allowed_transitions": ["ending_routing_hub_first"]
+    },
+    {
+      "id": "ending_span_structure_first",
+      "choice": "span_structure_first",
+      "is_terminal": true,
+      "objective": "Complete: Span reinforced at full load rating. Three outer Earth districts unlocked.",
+      "weather_mood": "clear_night",
+      "reward_credits": 220,
+      "reward_summary": "Emerald clearance lamps light both lanes; George clears heavy transport to the outer districts.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_routing_hub_first",
+      "choice": "routing_hub_first",
+      "is_terminal": true,
+      "objective": "Complete: Holo-table projects three cyan route arcs. Outer Earth districts unlocked.",
+      "weather_mood": "clear_night",
+      "reward_credits": 220,
+      "reward_summary": "Outer district telemetry active early; Shadow logs incoming signals from Fantastic, Abandoned, and Fantasy worlds.",
+      "allowed_transitions": []
+    }
+  ]
+}

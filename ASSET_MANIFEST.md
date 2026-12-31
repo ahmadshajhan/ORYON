@@ -1,9 +1,17 @@
 # ORYON — Asset Manifest (`D:\3d` originals NEVER modified)
 
-- **Last updated:** 2026-12-27 (Phase 4 — `Earth_Puranadu`)
+- **Last updated:** 2026-12-31 (`oryon-v2` — `AUDIT #15` compliance summary added)
 - **Source folder:** `D:\3d` (`223` files, `15.772 GB` — read-only originals)
 - **Target Unity project:** `C:\OryonUnity` (Git + Git LFS, URP)
 - **Rule:** Every extracted archive goes into its own folder under `C:\OryonUnity\Assets\ThirdParty\[Name]\`. Zero scripts/executables inside archives are executed. Every `.unitypackage` is inspected in a throwaway test project first.
+
+## 0. `AUDIT #15` Licence Compliance Summary (Honest Release Gate)
+- **Verified `CC0 1.0` / Project-Owned (safe for commercial & public builds):**
+  - **ORYON 10-Character Cast (v3):** 9 human anime characters built from strictly verified `CC0` VRoid Studio beta base models (`madjin/vrm-samples`: `licenseName="CC0"`, `commercialUssageName="Allow"`, `allowedUserName="Everyone"`) + project-owned `Oryon_Bot`, accessories, and texture edits (`Assets/ThirdParty/OryonCast/`, `479` files incl. PNGs).
+  - **Quaternius `CC0` pack models:** `Raccoon`, `Robot`, `George`, `Leela`, `Ped_Male/Female/Mike/Stan`, `SportsCar`, `SUV`, `ChristmasTree`, `Cow`, `Chicken`, `WhiteHorse`, `RedFox`, `Stag`, `Rabbit`, `Cat`, `Donkey`, `Frog` (verify exact source page URLs if redistributing standalone asset packs).
+- **`Unknown` / Needs Owner EULA Verification Before Public Release:**
+  - All CGTrader / Sketchfab / archive downloads listed below marked `Unknown` (`HomeCottage`, `Camping`, `CobaltCity`, `LastTide`, `BridgeBay`, `MotelRoad`, `SnowPeak`, `Meadow`, `CoconutPalm`, `KeralaHut`, `LaunchRocket`, `Thunder_UAZ`, `Falcon_GT500`, `Space` planet/station packs, etc.). Keep the repository/release build private or replace any restricted model before commercial distribution.
+- **Excluded for Security:** `D:\3d\client_secret_779633938526-*.json` (never import or commit; owner removes duplicate from `D:\3d` when ready).
 
 Status legend: `pending` | `pending-7z` | `needs-blender-rig` | `needs-blender-export` | `blocked-engine` | `broken-empty` | `missing-deps` | `excluded-security` | `imported-verified` | `replaced`
 

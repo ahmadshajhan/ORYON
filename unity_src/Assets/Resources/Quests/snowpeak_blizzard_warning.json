@@ -1,0 +1,62 @@
+{
+  "quest_id": "snowpeak_blizzard_warning",
+  "title": "Warning Before the Whiteout",
+  "world": "Earth_SnowPeak",
+  "initial_state": "intro",
+  "states": [
+    {
+      "id": "intro",
+      "objective": "Meet Maya at the windbreak lookout, or Titan & ORYON Robot by the frozen relay cabinet.",
+      "weather_mood": "blizzard_approach",
+      "allowed_transitions": ["valley_siren_first", "relay_dish_first"]
+    },
+    {
+      "id": "valley_siren_first",
+      "choice": "valley_siren_first",
+      "objective": "Thaw and trigger the valley warning siren with Maya before the switchback closes.",
+      "weather_mood": "blizzard",
+      "allowed_transitions": ["siren_done_thaw_dish"]
+    },
+    {
+      "id": "siren_done_thaw_dish",
+      "choice": "valley_siren_first",
+      "objective": "Valley sheltered! Clear the heavy rime ice off the Cobalt relay dish with Titan.",
+      "weather_mood": "snow_clear",
+      "allowed_transitions": ["ending_valley_siren_first"]
+    },
+    {
+      "id": "relay_dish_first",
+      "choice": "relay_dish_first",
+      "objective": "Heat the ridge cabinet and clear the Cobalt City transmitter dish with Titan and Robot.",
+      "weather_mood": "blizzard",
+      "allowed_transitions": ["dish_done_sound_siren"]
+    },
+    {
+      "id": "dish_done_sound_siren",
+      "choice": "relay_dish_first",
+      "objective": "Cobalt uplink clear! Sound the valley warning horn with Maya to finish.",
+      "weather_mood": "snow_clear",
+      "allowed_transitions": ["ending_relay_dish_first"]
+    },
+    {
+      "id": "ending_valley_siren_first",
+      "choice": "valley_siren_first",
+      "is_terminal": true,
+      "objective": "Complete: Valley warned early and Cobalt City gate thawed. Corridor open.",
+      "weather_mood": "snow_clear",
+      "reward_credits": 160,
+      "reward_summary": "Shelter flares and emerald warning lamps line the pass; Maya remembers your caution first.",
+      "allowed_transitions": []
+    },
+    {
+      "id": "ending_relay_dish_first",
+      "choice": "relay_dish_first",
+      "is_terminal": true,
+      "objective": "Complete: High-altitude transmitter shining cyan. Gate to Cobalt City unlocked.",
+      "weather_mood": "snow_clear",
+      "reward_credits": 160,
+      "reward_summary": "Heated dish pierces the mist; Officer Stan logs early alpine telemetry in Cobalt City.",
+      "allowed_transitions": []
+    }
+  ]
+}

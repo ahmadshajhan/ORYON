@@ -53,8 +53,26 @@ def test_relay_progression_and_persistence(tmp_path: pathlib.Path) -> None:
     assert reloaded.can_travel_to("Earth_MotelRoad") is True
 
 
-def test_world_sheets_exist_for_first_three_connected_worlds() -> None:
-    for name in ("home.md", "puranadu.md", "camping.md", "meadow.md", "motelroad.md"):
+def test_world_sheets_exist_for_all_16_connected_worlds() -> None:
+    expected_sheets = (
+        "home.md",
+        "puranadu.md",
+        "camping.md",
+        "meadow.md",
+        "motelroad.md",
+        "snowpeak.md",
+        "cobaltcity.md",
+        "lasttide.md",
+        "bridgebay.md",
+        "fantasticcity.md",
+        "abandonedcity.md",
+        "fantasyvillage.md",
+        "space_solarsystem.md",
+        "space_orbitstation.md",
+        "space_moon.md",
+        "space_taris.md",
+    )
+    for name in expected_sheets:
         p = REPO_ROOT / "worlds" / name
         assert p.exists(), f"Missing world sheet {p}"
         txt = p.read_text(encoding="utf-8")
@@ -62,11 +80,27 @@ def test_world_sheets_exist_for_first_three_connected_worlds() -> None:
         for marker in ("## 1.", "## 2.", "## 3.", "## 4.", "## 5.", "## 6."):
             assert marker in txt, f"{name} missing section {marker}"
 
+    reg = WorldRelayRegistry()
+    assert len(reg.relays) == 16
+    for rid, defn in reg.relays.items():
+        assert defn.world_sheet, f"Relay {rid} missing world_sheet"
+        assert (REPO_ROOT / defn.world_sheet).exists(), f"Relay {rid} world_sheet missing: {defn.world_sheet}"
+        assert len(defn.choice_branches) >= 2, f"Relay {rid} needs >= 2 choice_branches"
+
 
 def test_unity_quest_json_graphs_valid() -> None:
     import json
     quest_dir = REPO_ROOT / "unity_src" / "Assets" / "Resources" / "Quests"
-    for fname in ("home_first_flicker.json", "camping_cedar_echoes.json", "meadow_poisoned_pond.json", "motel_stranded_travelers.json"):
+    for fname in (
+        "home_first_flicker.json",
+        "camping_cedar_echoes.json",
+        "meadow_poisoned_pond.json",
+        "motel_stranded_travelers.json",
+        "snowpeak_blizzard_warning.json",
+        "cobalt_port_strike.json",
+        "lasttide_shipwreck.json",
+        "bridgebay_repair.json",
+    ):
         qp = quest_dir / fname
         assert qp.exists(), f"Missing quest JSON {qp}"
         data = json.loads(qp.read_text(encoding="utf-8"))
