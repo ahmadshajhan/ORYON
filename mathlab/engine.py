@@ -2,31 +2,39 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import math
 from typing import Any
 
 import numpy as np
-import sympy as sp
-from sympy.parsing.sympy_parser import (
-    convert_xor,
-    implicit_multiplication_application,
-    parse_expr,
-    standard_transformations,
-)
-
-TRANSFORMS = standard_transformations + (
-    implicit_multiplication_application,
-    convert_xor,
-)
 
 
-def _safe_parse(expr_str: str, local_vars: dict[str, Any] | None = None) -> sp.Expr:
+@lru_cache(maxsize=1)
+def _load_sympy() -> tuple[Any, Any, tuple[Any, ...]]:
+    """Lazy-import SymPy so ORYON startup stays fast when mathlab is unused."""
+    import sympy as sp
+    from sympy.parsing.sympy_parser import (
+        convert_xor,
+        implicit_multiplication_application,
+        parse_expr,
+        standard_transformations,
+    )
+    transforms = standard_transformations + (
+        implicit_multiplication_application,
+        convert_xor,
+    )
+    return sp, parse_expr, transforms
+
+
+def _safe_parse(expr_str: str, local_vars: dict[str, Any] | None = None) -> Any:
+    _, parse_expr, transforms = _load_sympy()
     cleaned = expr_str.strip().replace("^", "**")
-    return parse_expr(cleaned, local_dict=local_vars or {}, transformations=TRANSFORMS)
+    return parse_expr(cleaned, local_dict=local_vars or {}, transformations=transforms)
 
 
 def solve_equation(equation: str, variable: str = "x") -> dict[str, Any]:
     """Solve an algebraic or symbolic equation (supports 'lhs = rhs' or 'expr = 0')."""
+    sp, _, _ = _load_sympy()
     sym = sp.Symbol(variable)
     if "=" in equation:
         lhs_s, rhs_s = equation.split("=", 1)
@@ -60,6 +68,7 @@ def calculus_op(
     point: str = "0",
 ) -> dict[str, Any]:
     """Run simplify, factor, diff, integrate, or limit via SymPy."""
+    sp, _, _ = _load_sympy()
     sym = sp.Symbol(variable)
     expr = _safe_parse(expr_str, {variable: sym})
     op = operation.lower().strip()
@@ -103,6 +112,7 @@ def matrix_op(
     matrix_b: list[list[float]] | None = None,
 ) -> dict[str, Any]:
     """Perform exact/symbolic matrix operations using SymPy."""
+    sp, _, _ = _load_sympy()
     A = sp.Matrix(matrix_a)
     op = operation.lower().strip()
     if op == "det":
@@ -136,6 +146,7 @@ def analyze_vectors(v1: list[float], v2: list[float] | None = None) -> dict[str,
         "vectors": [{"label": "a", "coords": a.tolist(), "color": "#FF6B1A"}],
     }
     if v2 is None:
+        sp, _, _ = _load_sympy()
         out["latex"] = f"\\mathbf{{a}} = {sp.latex(sp.Matrix(a.tolist()))},\\ \\|\\mathbf{{a}}\\| = {norm_a:.4f}"
         return out
 
@@ -186,6 +197,7 @@ def sample_function(
     steps: int = 36,
 ) -> dict[str, Any]:
     """Sample a 2D curve y=f(x) or 3D surface z=f(x,y) for HUD plotting."""
+    sp, _, _ = _load_sympy()
     x, y = sp.symbols("x y")
     expr = _safe_parse(expr_str, {"x": x, "y": y})
     steps = max(12, min(int(steps), 72))

@@ -205,6 +205,104 @@ namespace Oryon.Editor
             Debug.Log($"[UpgradePuranaduV2] Captured Unity screenshots to {ShotDir}");
         }
 
+        [MenuItem("ORYON/Capture Real WAV-Driven LipSync Video Frames")]
+        public static void CaptureLipSyncDemoFrames()
+        {
+            Directory.CreateDirectory(ShotDir);
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid()) throw new InvalidOperationException($"Failed to open {ScenePath}");
+
+            var targets = new (string tag, string goName, float faceY, float camDist)[]
+            {
+                ("leela",  "Puranadu_Leela",  1.44f, 0.72f),
+                ("hero",   "ORYON_Hero_V2",   1.54f, 0.72f),
+                ("kuttan", "Puranadu_Kuttan", 1.52f, 0.78f),
+            };
+
+            const float dt = 1f / 24f;
+            foreach (var (tag, goName, faceY, camDist) in targets)
+            {
+                string csvPath = Path.Combine(ShotDir, $"_viseme_{tag}.csv");
+                if (!File.Exists(csvPath))
+                {
+                    Debug.LogWarning($"[LipSyncDemo] Missing {csvPath}, skipping {tag}");
+                    continue;
+                }
+                var go = GameObject.Find(goName);
+                if (go == null) { Debug.LogWarning($"[LipSyncDemo] Missing {goName}"); continue; }
+                var lip = go.GetComponent<OryonFacialLipSync>();
+                if (lip == null) lip = go.AddComponent<OryonFacialLipSync>();
+                lip.ResolveBindings();
+                var smr = lip.FaceRenderer;
+                if (smr == null || smr.sharedMesh == null) { Debug.LogWarning($"[LipSyncDemo] Missing FaceRenderer on {goName}"); continue; }
+
+                string frameDir = Path.Combine(ShotDir, $"frames_{tag}");
+                if (Directory.Exists(frameDir)) Directory.Delete(frameDir, true);
+                Directory.CreateDirectory(frameDir);
+
+                Vector3 fwd = -go.transform.forward;
+                Vector3 face = go.transform.position + Vector3.up * faceY;
+                var camGo = new GameObject("_LipSyncCam");
+                var cam = camGo.AddComponent<Camera>();
+                cam.transform.position = face + fwd * camDist;
+                cam.transform.LookAt(face);
+                cam.fieldOfView = 32f;
+                cam.nearClipPlane = 0.05f;
+                cam.farClipPlane = 200f;
+                cam.clearFlags = CameraClearFlags.Skybox;
+
+                var rt = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt;
+                var tex = new Texture2D(512, 512, TextureFormat.RGB24, false);
+
+                var lines = File.ReadAllLines(csvPath);
+                float maxJaw = 0f, endJaw = 0f;
+                int rendered = 0;
+                for (int li = 1; li < lines.Length; li++)
+                {
+                    var parts = lines[li].Split(',');
+                    if (parts.Length < 5) continue;
+                    float rms = float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+                    float fLow = float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture);
+                    float fMid = float.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture);
+                    float fHigh = float.Parse(parts[4], System.Globalization.CultureInfo.InvariantCulture);
+
+                    lip.ApplyVowelSample(rms, fLow, fMid, fHigh, dt);
+                    maxJaw = Mathf.Max(maxJaw, lip.CurrentJawOpen);
+                    endJaw = lip.CurrentJawOpen;
+
+                    // Bake deformed morph vertices for exact static EditMode batch rendering
+                    var baked = new Mesh();
+                    smr.BakeMesh(baked);
+                    var preview = new GameObject("_LipBakedFrame");
+                    preview.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                    preview.transform.localScale = Vector3.one;
+                    preview.AddComponent<MeshFilter>().sharedMesh = baked;
+                    preview.AddComponent<MeshRenderer>().sharedMaterials = smr.sharedMaterials;
+                    smr.enabled = false;
+
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, 512, 512), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = null;
+                    File.WriteAllBytes(Path.Combine(frameDir, $"f_{rendered:D4}.png"), tex.EncodeToPNG());
+                    rendered++;
+
+                    smr.enabled = true;
+                    UnityEngine.Object.DestroyImmediate(preview);
+                    UnityEngine.Object.DestroyImmediate(baked);
+                }
+
+                lip.StopAndCloseImmediately();
+                cam.targetTexture = null;
+                UnityEngine.Object.DestroyImmediate(tex);
+                UnityEngine.Object.DestroyImmediate(rt);
+                UnityEngine.Object.DestroyImmediate(camGo);
+                Debug.Log($"[LipSyncDemo] {tag} ({goName}): frames={rendered} maxJaw={maxJaw:F1} endSilenceJaw={endJaw:F2}");
+            }
+        }
+
         private static void CopyAssetsIntoUnity()
         {
             Directory.CreateDirectory(DstDir);

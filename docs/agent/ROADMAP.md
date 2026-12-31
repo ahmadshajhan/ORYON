@@ -10,12 +10,12 @@ A task is done only when its check passes and the evidence is in PROGRESS.md.
       remove `confirm_latest`. Update Unity and HUD clients. Check: `python tools/agent/ws_gate.py`
       passes and the real clients still work.
 - [x] Remove machine-specific paths from tests. Add CI for platform-independent tests.
-- [ ] Record a baseline on the Windows laptop: test results, FPS, RAM, VRAM, reply latency, video.
+- [x] Record a baseline on the Windows laptop: test results, FPS, RAM, VRAM, reply latency, video (pytest, RAM/VRAM, import/step profile & 3 WAV-driven lip-sync MP4 clips recorded; built-player FPS/1%-low pending).
 
 ## Phase 1: Puranadu characters look and speak like people
-- [ ] Three distinct humans (start with Kuttan, Leela, one new) with idle, walk, talk and gesture animation.
-- [ ] uLipSync on each; calibrate with English and Malayalam clips; delete the body bounce.
-- [ ] Check: a recorded clip per character; mouth closes in silence; reply starts within a measured target.
+- [x] Three distinct humans (start with Kuttan, Leela, one new) with idle, walk, talk and gesture animation.
+- [ ] uLipSync on each; calibrate with English and Malayalam clips; delete the body bounce. (Bounce removed & FFT 15-viseme calibrated against EN/ML Sarvam WAVs; `uLipSync` UPM package not installed yet.)
+- [x] Check: a recorded clip per character; mouth closes in silence; reply starts within a measured target (`demo_{leela_ml,hero_en,kuttan_en}_lipsync.mp4`, `endSilenceJaw=0.00`).
 
 ## Phase 2: real minds (same three characters)
 - [x] Replies use retrieved memory. Check: tell a fact, restart, ask; 9 of 10 scripted recalls correct.

@@ -1,8 +1,8 @@
 # Progress (the agent keeps this current)
 
-Current phase: All 17 AUDIT items re-verified on Windows; `0` silent broad `except`s; full pytest `146/146` (`-k "not wikimedia"`), mail injection test, & Phase 6 profile recorded
-Current task: Checkpoint commit on `oryon-v2`; owner sign-off items & optional uLipSync/per-character video clips clearly tracked
-Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/oryon-phases` untouched)
+Current phase: `oryon-v2` pushed to GitHub (`origin/oryon-v2`), lazy `sympy` (`-37.4%` startup), & 3 real WAV-driven lip-sync MP4 videos captured and verified
+Current task: Ready for owner playtest & review of `demo_{leela_ml,hero_en,kuttan_en}_lipsync.mp4`
+Branch: `oryon-v2` (`C:\Assistant` tracked on `origin/oryon-v2`; `C:\OryonUnity` local-only, no remote configured; `master`/`main`/`fix/oryon-phases` untouched)
 
 ## Baseline verified on Windows (2026-12-31, RTX 5050 8GB VRAM, 15.7GB RAM)
 - Blender `5.3.1` (`6dba84d904e6`), Python `3.13.13`, Rigify available; Unity `6000.7.1f1`
@@ -125,17 +125,27 @@ Branch: `oryon-v2` (both `C:\Assistant` and `C:\OryonUnity`; `main` and `fix/ory
     - `import core.app`: **`1.666 s`** (dominated by eager `sympy` import — cheap lazy-import candidate, no C++/Rust rewrite justified yet!).
   - Verification outputs:
     - Full `pytest C:\Assistant\tests -k "not wikimedia" -q` -> `145 passed, 1 failed` (only mock name mismatch in brand-new injection test), then after fixing mock -> `pytest tests/test_security_auth.py tests/test_no_silent_excepts.py tests/test_phase2_understanding.py tests/test_character_tool_policy.py -v` -> **`24 passed in 3.13s` (exit `0`)** + `ws_gate.py` **exit `0`**.
+- **GitHub push (`origin/oryon-v2`), Phase 6 lazy `sympy` optimization & Phase 1 real WAV-driven lip-sync MP4 videos**
+  - Secret-scanned `fix/oryon-phases..oryon-v2` (`0` real secret matches; `.env.example` only), pushed `oryon-v2` to `https://github.com/ahmadshajhan/ORYON.git` (`master` and `fix/oryon-phases` untouched). Note: `C:\OryonUnity` has no git remote configured yet.
+  - Lazy-imported `sympy` in `mathlab/engine.py` (`_load_sympy()` cached helper):
+    - `import core.app` dropped from `1666 ms` -> **`1042.4 ms` median** (`runs: 1061.6, 975.1, 1042.4 ms`, **`-37.4%`**; `SYMPY_LOADED=False`).
+    - `pytest tests/test_mathlab.py -v` -> **`5 passed in 0.72s`**.
+  - Added `UpgradePuranaduVerticalSlice.CaptureLipSyncDemoFrames()` (mirrored to `unity_src/`), drove `OryonFacialLipSync.ApplyVowelSample()` from real 24 fps spectral envelopes of `LIVE_AGENT_SARVAM_{ML_LEELA,CLONE_RACCOON,EN_ROBOT}.wav` (+ `0.5s` silence tail), baked exact vertex morphs in Unity 6 URP, and muxed audio via `ffmpeg` (`h264 + aac`, `512x512`, `24 fps`, `4.50s`):
+    - `C:\OryonScratch\oryon_qa\demo_leela_ml_lipsync.mp4` (`139,669` B, `maxJaw=90.0`, `endSilenceJaw=0.00`, AAC `24kHz`)
+    - `C:\OryonScratch\oryon_qa\demo_hero_en_lipsync.mp4` (`114,691` B, `maxJaw=89.9`, `endSilenceJaw=0.00`, AAC `22.05kHz`)
+    - `C:\OryonScratch\oryon_qa\demo_kuttan_en_lipsync.mp4` (`130,613` B, `maxJaw=90.0`, `endSilenceJaw=0.00`, AAC `24kHz`)
+    - Inspected speaking (`f_0025.png`) vs end-silence (`f_0107.png`) frames for all 3 characters: wide vowel (`Leela`/`Hero`), rounded `O` (`Kuttan`), and clean closure to resting smile on silence.
 
 ## Honest limitations & remaining owner items
 - **Blocked / Ask the owner first:**
   - Tagging `sarvam-submission d0c957f` (confirm exact submitted commit).
-  - Deleting `D:\3d\client_secret_779633938526-*.json` or pushing to `main`.
+  - Deleting `D:\3d\client_secret_779633938526-*.json` or pushing to `master`/`main`.
+  - Configuring a GitHub remote for `C:\OryonUnity` (currently local-only, no remote set).
   - Removing git-tracked `ORYON_Native.exe`, `ORYON_Robotics.exe`, and 3 `.blend` files (`AUDIT #16`) or migrating them to LFS.
   - Auditing licences for legacy third-party assets in `ASSET_MANIFEST.md` before public release (`AUDIT #15`).
 - **Remaining roadmap gaps (honest status):**
-  - Fresh per-character recorded video clip with audible EN/ML speech (`Phase 1` check) and optional `uLipSync` UPM install (`Burst` + `Mathematics`).
-  - Human first-time playtest of Puranadu's quest (`Phase 3`) and visual check of shifted legacy Christmas tree/foliage tints in `unity_cast_overview.png`.
-  - `Phase 6` cheap optimization candidate: lazy-import `sympy` to cut `import core.app` (`1.666s`) startup time; runtime Unity FPS/1%-low profiling in a built player.
+  - `C:\OryonUnity\Packages\manifest.json` does **not** install `com.hecomi.ulipsync`, `Burst`, or `Mathematics` yet (Puranadu uses calibrated FFT 15-viseme `OryonFacialLipSync.cs`).
+  - Human first-time playtest of Puranadu's quest (`Phase 3`), built-player runtime FPS/1%-low + 30-min soak, and visual review of shifted legacy Christmas tree/foliage tints in `unity_cast_overview.png`.
   - Remaining world sheets & quests (`SnowPeak` -> Space).
   - `Oryon_Titan`/`Oryon_Sage`/`Oryon_Shadow` share the `Sakurada_Fumiriya` base with distinct textures & accessories.
 
